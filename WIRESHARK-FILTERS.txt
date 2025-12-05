@@ -1,0 +1,50 @@
+# Wireshark Display Filters for MSI Monitor USB Capture
+
+## Try these filters IN ORDER after capturing everything:
+
+# 1. Most likely - All MSI vendor traffic
+usb.idVendor == 0x1462
+
+# 2. Outgoing data only (commands TO monitor)
+usb.endpoint_address.direction == 0
+
+# 3. Combine: MSI vendor + outgoing
+usb.idVendor == 0x1462 && usb.endpoint_address.direction == 0
+
+# 4. HID interrupt transfers (common for HID devices)
+usb.transfer_type == 0x01
+
+# 5. Control transfers (for initialization/setup)
+usb.transfer_type == 0x02
+
+# 6. All HID class traffic
+usb.bInterfaceClass == 0x03
+
+# 7. Packets with data payload
+usb.data_len > 0
+
+# 8. Look for ASCII protocol in packet data
+usb contains "5b:00:38"
+# or
+usb contains "35:62:30:30:38"
+
+# 9. Show all devices (then manually find MSI)
+usb
+
+# 10. Specific product ID
+usb.idProduct == 0x3fa4
+
+## After Finding Packets:
+
+# Show conversation around a packet
+Right-click packet → Conversation Filter → USB
+
+# Export just these packets
+File → Export Specified Packets → Displayed
+
+## Common Issues:
+
+- If nothing shows with 0x1462: Try removing VID filter entirely
+- If too much data: Add time filter around when you changed KVM mode
+- Check "Leftover Capture Data" in packet details
+- Expand USB URB → HID Data to see report content

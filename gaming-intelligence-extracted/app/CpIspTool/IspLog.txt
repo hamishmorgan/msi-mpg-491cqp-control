@@ -1,0 +1,1317 @@
+[2024-11-05 10:21:00] Set Comm Start
+[2024-11-05 10:21:01] Set Comm end
+[2024-11-05 10:21:01] ......Do ISP Begin......
+[2024-11-05 10:21:01]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-05 10:21:01] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-05 10:21:01] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-05 10:21:01] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-11-05 10:21:02] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-05 10:21:02] EnableIspProgramChannelOneBankMode enumError:0x5305 data: 0x00, 0x00
+[2024-11-05 10:21:03] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0x00, 0x00
+[2024-11-05 10:21:03] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0x00, 0x00
+[2024-11-05 10:21:03] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0x00, 0x00
+[2024-11-05 10:21:03] EnableIspProgramChannelOneBankMode enumError:0x5305 data: 0x00, 0x00
+[2024-11-05 10:21:03] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-05 10:21:03] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-11-05 10:21:04] Ask for Start bank  enumError:0x0 data: 0xCA, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 10:21:04] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-11-05 10:21:04] Ask for User Flag address: ulFlagAddr 0x0
+[2024-11-05 10:21:04] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-11-05 10:21:05] Trying into ISP mode...
+[2024-11-05 10:21:06]  Success
+[2024-11-05 10:21:06] Enter ISP mode Success!
+[2024-11-05 10:21:06] ScalerType: 0x0, IDCode0: 0x0, IDCode1: 0x0
+[2024-11-05 10:21:06]  Read Scaler Type Fail!, ErrorCode: 0xd0d
+[2024-11-05 10:21:06]  DoIsp enumError :0xD0D 
+[2024-11-05 16:16:23] Set Comm Start
+[2024-11-05 16:16:26] Set Comm end
+[2024-11-05 16:16:26] ......Do ISP Begin......
+[2024-11-05 16:16:26]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-05 16:16:26] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-05 16:16:26] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-05 16:16:26] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-11-05 16:16:26] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-05 16:16:26] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-05 16:16:26] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-11-05 16:16:26] Ask for Start bank  enumError:0x5305 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:26] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:27] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:27] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:27] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:27] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:28] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:28] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:28] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:28] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:16:28]  DoIsp enumError :0xD5E 
+[2024-11-05 16:19:37] Set Comm end
+[2024-11-05 16:19:37] ......Do ISP Begin......
+[2024-11-05 16:19:37]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-05 16:19:37] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-05 16:19:37] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-05 16:19:37] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-11-05 16:19:39] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-05 16:19:39] EnableIspProgramChannelOneBankMode enumError:0x5305 data: 0x00, 0x00
+[2024-11-05 16:19:39] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0x00, 0x00
+[2024-11-05 16:19:39] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0x00, 0x00
+[2024-11-05 16:19:40] EnableIspProgramChannelOneBankMode enumError:0x5305 data: 0x00, 0x00
+[2024-11-05 16:19:40] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-05 16:19:40] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-11-05 16:19:40] Ask for Start bank  enumError:0x0 data: 0xCA, 0x00,0x00, Fw code size: 0x00
+[2024-11-05 16:19:40] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-11-05 16:19:41] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-11-05 16:19:41] Ask for User Flag address: ulFlagAddr 0x3A003800
+[2024-11-05 16:19:41] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-11-05 16:19:41] Enter ISP mode Success!
+[2024-11-05 16:19:41] ScalerType: 0x0, IDCode0: 0x0, IDCode1: 0x0
+[2024-11-05 16:19:41]  Read Scaler Type Fail!, ErrorCode: 0xd0d
+[2024-11-05 16:19:41]  DoIsp enumError :0xD0D 
+[2024-11-07 17:03:22] Set Comm Start
+[2024-11-07 17:03:23] Set Comm end
+[2024-11-07 17:03:23] ......Do ISP Begin......
+[2024-11-07 17:03:24]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-07 17:03:24] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-07 17:03:24] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-07 17:03:24] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-11-07 17:03:24] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-07 17:03:24] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-07 17:03:24] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-11-07 17:03:24] Ask for Start bank  enumError:0x0 data: 0xCA, 0x3A,0x00, Fw code size: 0x38
+[2024-11-07 17:03:25] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-11-07 17:03:25] Ask for User Flag address: ulFlagAddr 0x1F304
+[2024-11-07 17:03:25] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-11-07 17:03:25] Enter ISP mode Success!
+[2024-11-07 17:03:25] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-07 17:03:25] Flash IDCode: 0xc8,0x40,0x17,0x16,0x0,0x0,0x0,0x0,
+[2024-11-07 17:03:25] Flash Name: GD25Q64E
+[2024-11-07 17:03:25] hw config 3 bytes mode
+[2024-11-07 17:03:25] ---Deal with Specail Flash Begin---
+[2024-11-07 17:03:25] EraseFlagType: 0x3
+[2024-11-07 17:03:27] ClearFlagBaseOnEraseType Success
+[2024-11-07 17:03:27] Set Range by bin content
+[2024-11-07 17:03:27] Program page count:7451
+[2024-11-07 17:03:27] Bank: 0x71, ProLen: 0xd780, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:27] Bank 113 Erase Success
+[2024-11-07 17:03:30] Bank 113 ISP Success
+[2024-11-07 17:03:31] Bank: 0x70, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:31] Bank 112 Erase Success
+[2024-11-07 17:03:31] Bank 112 ISP Success
+[2024-11-07 17:03:31] Bank: 0x6f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:31] Bank 111 Erase Success
+[2024-11-07 17:03:31] Bank 111 ISP Success
+[2024-11-07 17:03:31] Bank: 0x6e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:31] Bank 110 Erase Success
+[2024-11-07 17:03:31] Bank 110 ISP Success
+[2024-11-07 17:03:31] Bank: 0x6d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:31] Bank 109 Erase Success
+[2024-11-07 17:03:31] Bank 109 ISP Success
+[2024-11-07 17:03:31] Bank: 0x6c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:31] Bank 108 Erase Success
+[2024-11-07 17:03:31] Bank 108 ISP Success
+[2024-11-07 17:03:31] Bank: 0x6b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:31] Bank 107 Erase Success
+[2024-11-07 17:03:31] Bank 107 ISP Success
+[2024-11-07 17:03:31] Bank: 0x6a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:32] Bank 106 Erase Success
+[2024-11-07 17:03:32] Bank 106 ISP Success
+[2024-11-07 17:03:32] Bank: 0x69, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:32] Bank 105 Erase Success
+[2024-11-07 17:03:32] Bank 105 ISP Success
+[2024-11-07 17:03:32] Bank: 0x68, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:32] Bank 104 Erase Success
+[2024-11-07 17:03:32] Bank 104 ISP Success
+[2024-11-07 17:03:32] Bank: 0x67, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:32] Bank 103 Erase Success
+[2024-11-07 17:03:32] Bank 103 ISP Success
+[2024-11-07 17:03:32] Bank: 0x66, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:32] Bank 102 Erase Success
+[2024-11-07 17:03:32] Bank 102 ISP Success
+[2024-11-07 17:03:32] Bank: 0x65, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:32] Bank 101 Erase Success
+[2024-11-07 17:03:32] Bank 101 ISP Success
+[2024-11-07 17:03:32] Bank: 0x64, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:32] Bank 100 Erase Success
+[2024-11-07 17:03:32] Bank 100 ISP Success
+[2024-11-07 17:03:32] Bank: 0x63, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:33] Bank 99 Erase Success
+[2024-11-07 17:03:33] Bank 99 ISP Success
+[2024-11-07 17:03:33] Bank: 0x62, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:33] Bank 98 Erase Success
+[2024-11-07 17:03:33] Bank 98 ISP Success
+[2024-11-07 17:03:33] Bank: 0x61, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:33] Bank 97 Erase Success
+[2024-11-07 17:03:33] Bank 97 ISP Success
+[2024-11-07 17:03:33] Bank: 0x60, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:33] Bank 96 Erase Success
+[2024-11-07 17:03:33] Bank 96 ISP Success
+[2024-11-07 17:03:33] Bank: 0x5f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:33] Bank 95 Erase Success
+[2024-11-07 17:03:33] Bank 95 ISP Success
+[2024-11-07 17:03:33] Bank: 0x5e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:33] Bank 94 Erase Success
+[2024-11-07 17:03:33] Bank 94 ISP Success
+[2024-11-07 17:03:33] Bank: 0x5d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:34] Bank 93 Erase Success
+[2024-11-07 17:03:34] Bank 93 ISP Success
+[2024-11-07 17:03:34] Bank: 0x5c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:34] Bank 92 Erase Success
+[2024-11-07 17:03:34] Bank 92 ISP Success
+[2024-11-07 17:03:34] Bank: 0x5b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:34] Bank 91 Erase Success
+[2024-11-07 17:03:34] Bank 91 ISP Success
+[2024-11-07 17:03:34] Bank: 0x5a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:34] Bank 90 Erase Success
+[2024-11-07 17:03:34] Bank 90 ISP Success
+[2024-11-07 17:03:34] Bank: 0x59, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:34] Bank 89 Erase Success
+[2024-11-07 17:03:34] Bank 89 ISP Success
+[2024-11-07 17:03:34] Bank: 0x58, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:34] Bank 88 Erase Success
+[2024-11-07 17:03:34] Bank 88 ISP Success
+[2024-11-07 17:03:34] Bank: 0x57, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:34] Bank 87 Erase Success
+[2024-11-07 17:03:34] Bank 87 ISP Success
+[2024-11-07 17:03:35] Bank: 0x56, ProLen: 0xff75, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:35] Bank 86 Erase Success
+[2024-11-07 17:03:47] Bank 86 ISP Success
+[2024-11-07 17:03:47] Bank: 0x55, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:03:48] Bank 85 Erase Success
+[2024-11-07 17:04:01] Bank 85 ISP Success
+[2024-11-07 17:04:01] Bank: 0x54, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:04:01] Bank 84 Erase Success
+[2024-11-07 17:04:15] Bank 84 ISP Success
+[2024-11-07 17:04:15] Bank: 0x53, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:04:15] Bank 83 Erase Success
+[2024-11-07 17:04:28] Bank 83 ISP Success
+[2024-11-07 17:04:28] Bank: 0x52, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:04:28] Bank 82 Erase Success
+[2024-11-07 17:04:42] Bank 82 ISP Success
+[2024-11-07 17:04:42] Bank: 0x51, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:04:42] Bank 81 Erase Success
+[2024-11-07 17:04:55] Bank 81 ISP Success
+[2024-11-07 17:04:55] Bank: 0x50, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:04:56] Bank 80 Erase Success
+[2024-11-07 17:05:09] Bank 80 ISP Success
+[2024-11-07 17:05:09] Bank: 0x4f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:05:09] Bank 79 Erase Success
+[2024-11-07 17:05:22] Bank 79 ISP Success
+[2024-11-07 17:05:22] Bank: 0x4e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:05:23] Bank 78 Erase Success
+[2024-11-07 17:05:36] Bank 78 ISP Success
+[2024-11-07 17:05:36] Bank: 0x4d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:05:36] Bank 77 Erase Success
+[2024-11-07 17:05:49] Bank 77 ISP Success
+[2024-11-07 17:05:50] Bank: 0x4c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:05:50] Bank 76 Erase Success
+[2024-11-07 17:06:03] Bank 76 ISP Success
+[2024-11-07 17:06:03] Bank: 0x4b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:06:03] Bank 75 Erase Success
+[2024-11-07 17:06:17] Bank 75 ISP Success
+[2024-11-07 17:06:17] Bank: 0x4a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:06:17] Bank 74 Erase Success
+[2024-11-07 17:06:30] Bank 74 ISP Success
+[2024-11-07 17:06:30] Bank: 0x49, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:06:30] Bank 73 Erase Success
+[2024-11-07 17:06:44] Bank 73 ISP Success
+[2024-11-07 17:06:44] Bank: 0x48, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:06:44] Bank 72 Erase Success
+[2024-11-07 17:06:57] Bank 72 ISP Success
+[2024-11-07 17:06:57] Bank: 0x47, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:06:58] Bank 71 Erase Success
+[2024-11-07 17:07:11] Bank 71 ISP Success
+[2024-11-07 17:07:11] Bank: 0x46, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:07:11] Bank 70 Erase Success
+[2024-11-07 17:07:24] Bank 70 ISP Success
+[2024-11-07 17:07:25] Bank: 0x45, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:07:25] Bank 69 Erase Success
+[2024-11-07 17:07:38] Bank 69 ISP Success
+[2024-11-07 17:07:38] Bank: 0x44, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:07:38] Bank 68 Erase Success
+[2024-11-07 17:07:52] Bank 68 ISP Success
+[2024-11-07 17:07:52] Bank: 0x43, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:07:52] Bank 67 Erase Success
+[2024-11-07 17:08:05] Bank 67 ISP Success
+[2024-11-07 17:08:05] Bank: 0x42, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:08:06] Bank 66 Erase Success
+[2024-11-07 17:08:19] Bank 66 ISP Success
+[2024-11-07 17:08:19] Bank: 0x41, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:08:19] Bank 65 Erase Success
+[2024-11-07 17:08:32] Bank 65 ISP Success
+[2024-11-07 17:08:32] Bank: 0x40, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:08:33] Bank 64 Erase Success
+[2024-11-07 17:08:46] Bank 64 ISP Success
+[2024-11-07 17:08:46] Bank: 0x3f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:08:46] Bank 63 Erase Success
+[2024-11-07 17:08:59] Bank 63 ISP Success
+[2024-11-07 17:08:59] Bank: 0x3e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:09:00] Bank 62 Erase Success
+[2024-11-07 17:09:13] Bank 62 ISP Success
+[2024-11-07 17:09:13] Bank: 0x3d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:09:13] Bank 61 Erase Success
+[2024-11-07 17:09:27] Bank 61 ISP Success
+[2024-11-07 17:09:27] Bank: 0x3c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:09:27] Bank 60 Erase Success
+[2024-11-07 17:09:40] Bank 60 ISP Success
+[2024-11-07 17:09:40] Bank: 0x3b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:09:40] Bank 59 Erase Success
+[2024-11-07 17:09:54] Bank 59 ISP Success
+[2024-11-07 17:09:54] Bank: 0x3a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:09:54] Bank 58 Erase Success
+[2024-11-07 17:10:06] Bank 58 ISP Success
+[2024-11-07 17:10:06]  Write User Flag Start!
+[2024-11-07 17:10:06] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-07 17:10:06] Auto Swtich Code:1 
+[2024-11-07 17:10:06] Isp time : 402672 ms
+[2024-11-07 17:10:06] ......Do ISP End......
+[2024-11-07 17:10:06]  DoIsp enumError :0x0 
+[2024-11-07 17:13:16] Set Comm Start
+[2024-11-07 17:13:17] Set Comm end
+[2024-11-07 17:13:17] ......Do ISP Begin......
+[2024-11-07 17:13:17]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-07 17:13:17] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-07 17:13:17] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-07 17:13:17] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-11-07 17:13:17] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-07 17:13:17] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0x00, 0x00
+[2024-11-07 17:13:17] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-07 17:13:17] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-11-07 17:13:18] Ask for Start bank  enumError:0x0 data: 0xCA, 0x3A,0x00, Fw code size: 0x38
+[2024-11-07 17:13:18] Ask for User Flag address , enumError:0x0 data: 0x3A
+[2024-11-07 17:13:18] Ask for User Flag address , enumError:0x0 data: 0x3A
+[2024-11-07 17:13:18] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-11-07 17:13:18] Ask for User Flag address: ulFlagAddr 0x1F304
+[2024-11-07 17:13:18] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-11-07 17:13:19] Enter ISP mode Success!
+[2024-11-07 17:13:19] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-07 17:13:19] Flash IDCode: 0xc8,0x40,0x17,0x16,0x0,0x0,0x0,0x0,
+[2024-11-07 17:13:19] Flash Name: GD25Q64E
+[2024-11-07 17:13:19] hw config 3 bytes mode
+[2024-11-07 17:13:19] ---Deal with Specail Flash Begin---
+[2024-11-07 17:13:19] EraseFlagType: 0x3
+[2024-11-07 17:13:20] ClearFlagBaseOnEraseType Success
+[2024-11-07 17:13:20] Set Range by bin content
+[2024-11-07 17:13:20] Program page count:7451
+[2024-11-07 17:13:20] Bank: 0x71, ProLen: 0xd780, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:21] Bank 113 Erase Success
+[2024-11-07 17:13:24] Bank 113 ISP Success
+[2024-11-07 17:13:24] Bank: 0x70, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:24] Bank 112 Erase Success
+[2024-11-07 17:13:24] Bank 112 ISP Success
+[2024-11-07 17:13:24] Bank: 0x6f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:24] Bank 111 Erase Success
+[2024-11-07 17:13:24] Bank 111 ISP Success
+[2024-11-07 17:13:24] Bank: 0x6e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:24] Bank 110 Erase Success
+[2024-11-07 17:13:24] Bank 110 ISP Success
+[2024-11-07 17:13:24] Bank: 0x6d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:25] Bank 109 Erase Success
+[2024-11-07 17:13:25] Bank 109 ISP Success
+[2024-11-07 17:13:25] Bank: 0x6c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:25] Bank 108 Erase Success
+[2024-11-07 17:13:25] Bank 108 ISP Success
+[2024-11-07 17:13:25] Bank: 0x6b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:25] Bank 107 Erase Success
+[2024-11-07 17:13:25] Bank 107 ISP Success
+[2024-11-07 17:13:25] Bank: 0x6a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:25] Bank 106 Erase Success
+[2024-11-07 17:13:25] Bank 106 ISP Success
+[2024-11-07 17:13:25] Bank: 0x69, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:25] Bank 105 Erase Success
+[2024-11-07 17:13:25] Bank 105 ISP Success
+[2024-11-07 17:13:25] Bank: 0x68, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:25] Bank 104 Erase Success
+[2024-11-07 17:13:25] Bank 104 ISP Success
+[2024-11-07 17:13:25] Bank: 0x67, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:26] Bank 103 Erase Success
+[2024-11-07 17:13:26] Bank 103 ISP Success
+[2024-11-07 17:13:26] Bank: 0x66, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:26] Bank 102 Erase Success
+[2024-11-07 17:13:26] Bank 102 ISP Success
+[2024-11-07 17:13:26] Bank: 0x65, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:26] Bank 101 Erase Success
+[2024-11-07 17:13:26] Bank 101 ISP Success
+[2024-11-07 17:13:26] Bank: 0x64, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:26] Bank 100 Erase Success
+[2024-11-07 17:13:26] Bank 100 ISP Success
+[2024-11-07 17:13:26] Bank: 0x63, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:26] Bank 99 Erase Success
+[2024-11-07 17:13:26] Bank 99 ISP Success
+[2024-11-07 17:13:26] Bank: 0x62, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:27] Bank 98 Erase Success
+[2024-11-07 17:13:27] Bank 98 ISP Success
+[2024-11-07 17:13:27] Bank: 0x61, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:27] Bank 97 Erase Success
+[2024-11-07 17:13:27] Bank 97 ISP Success
+[2024-11-07 17:13:27] Bank: 0x60, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:27] Bank 96 Erase Success
+[2024-11-07 17:13:27] Bank 96 ISP Success
+[2024-11-07 17:13:27] Bank: 0x5f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:27] Bank 95 Erase Success
+[2024-11-07 17:13:27] Bank 95 ISP Success
+[2024-11-07 17:13:27] Bank: 0x5e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:27] Bank 94 Erase Success
+[2024-11-07 17:13:27] Bank 94 ISP Success
+[2024-11-07 17:13:27] Bank: 0x5d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:27] Bank 93 Erase Success
+[2024-11-07 17:13:27] Bank 93 ISP Success
+[2024-11-07 17:13:27] Bank: 0x5c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:28] Bank 92 Erase Success
+[2024-11-07 17:13:28] Bank 92 ISP Success
+[2024-11-07 17:13:28] Bank: 0x5b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:28] Bank 91 Erase Success
+[2024-11-07 17:13:28] Bank 91 ISP Success
+[2024-11-07 17:13:28] Bank: 0x5a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:28] Bank 90 Erase Success
+[2024-11-07 17:13:28] Bank 90 ISP Success
+[2024-11-07 17:13:28] Bank: 0x59, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:28] Bank 89 Erase Success
+[2024-11-07 17:13:28] Bank 89 ISP Success
+[2024-11-07 17:13:28] Bank: 0x58, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:28] Bank 88 Erase Success
+[2024-11-07 17:13:28] Bank 88 ISP Success
+[2024-11-07 17:13:28] Bank: 0x57, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:28] Bank 87 Erase Success
+[2024-11-07 17:13:28] Bank 87 ISP Success
+[2024-11-07 17:13:28] Bank: 0x56, ProLen: 0xff9d, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:29] Bank 86 Erase Success
+[2024-11-07 17:13:41] Bank 86 ISP Success
+[2024-11-07 17:13:41] Bank: 0x55, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:41] Bank 85 Erase Success
+[2024-11-07 17:13:55] Bank 85 ISP Success
+[2024-11-07 17:13:55] Bank: 0x54, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:13:55] Bank 84 Erase Success
+[2024-11-07 17:14:08] Bank 84 ISP Success
+[2024-11-07 17:14:08] Bank: 0x53, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:14:08] Bank 83 Erase Success
+[2024-11-07 17:14:22] Bank 83 ISP Success
+[2024-11-07 17:14:22] Bank: 0x52, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:14:22] Bank 82 Erase Success
+[2024-11-07 17:14:35] Bank 82 ISP Success
+[2024-11-07 17:14:35] Bank: 0x51, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:14:35] Bank 81 Erase Success
+[2024-11-07 17:14:48] Bank 81 ISP Success
+[2024-11-07 17:14:48] Bank: 0x50, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:14:49] Bank 80 Erase Success
+[2024-11-07 17:15:02] Bank 80 ISP Success
+[2024-11-07 17:15:02] Bank: 0x4f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:15:02] Bank 79 Erase Success
+[2024-11-07 17:15:15] Bank 79 ISP Success
+[2024-11-07 17:15:15] Bank: 0x4e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:15:15] Bank 78 Erase Success
+[2024-11-07 17:15:29] Bank 78 ISP Success
+[2024-11-07 17:15:29] Bank: 0x4d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:15:29] Bank 77 Erase Success
+[2024-11-07 17:15:42] Bank 77 ISP Success
+[2024-11-07 17:15:42] Bank: 0x4c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:15:42] Bank 76 Erase Success
+[2024-11-07 17:15:55] Bank 76 ISP Success
+[2024-11-07 17:15:55] Bank: 0x4b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:15:55] Bank 75 Erase Success
+[2024-11-07 17:16:09] Bank 75 ISP Success
+[2024-11-07 17:16:09] Bank: 0x4a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:16:09] Bank 74 Erase Success
+[2024-11-07 17:16:22] Bank 74 ISP Success
+[2024-11-07 17:16:22] Bank: 0x49, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:16:22] Bank 73 Erase Success
+[2024-11-07 17:16:35] Bank 73 ISP Success
+[2024-11-07 17:16:35] Bank: 0x48, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:16:36] Bank 72 Erase Success
+[2024-11-07 17:16:49] Bank 72 ISP Success
+[2024-11-07 17:16:49] Bank: 0x47, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:16:49] Bank 71 Erase Success
+[2024-11-07 17:17:02] Bank 71 ISP Success
+[2024-11-07 17:17:02] Bank: 0x46, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:17:02] Bank 70 Erase Success
+[2024-11-07 17:17:16] Bank 70 ISP Success
+[2024-11-07 17:17:16] Bank: 0x45, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:17:16] Bank 69 Erase Success
+[2024-11-07 17:17:29] Bank 69 ISP Success
+[2024-11-07 17:17:29] Bank: 0x44, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:17:29] Bank 68 Erase Success
+[2024-11-07 17:17:42] Bank 68 ISP Success
+[2024-11-07 17:17:42] Bank: 0x43, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:17:43] Bank 67 Erase Success
+[2024-11-07 17:17:56] Bank 67 ISP Success
+[2024-11-07 17:17:56] Bank: 0x42, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:17:56] Bank 66 Erase Success
+[2024-11-07 17:18:09] Bank 66 ISP Success
+[2024-11-07 17:18:09] Bank: 0x41, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:18:09] Bank 65 Erase Success
+[2024-11-07 17:18:23] Bank 65 ISP Success
+[2024-11-07 17:18:23] Bank: 0x40, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:18:23] Bank 64 Erase Success
+[2024-11-07 17:18:36] Bank 64 ISP Success
+[2024-11-07 17:18:36] Bank: 0x3f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:18:36] Bank 63 Erase Success
+[2024-11-07 17:18:49] Bank 63 ISP Success
+[2024-11-07 17:18:49] Bank: 0x3e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:18:50] Bank 62 Erase Success
+[2024-11-07 17:19:03] Bank 62 ISP Success
+[2024-11-07 17:19:03] Bank: 0x3d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:19:03] Bank 61 Erase Success
+[2024-11-07 17:19:16] Bank 61 ISP Success
+[2024-11-07 17:19:16] Bank: 0x3c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:19:16] Bank 60 Erase Success
+[2024-11-07 17:19:30] Bank 60 ISP Success
+[2024-11-07 17:19:30] Bank: 0x3b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:19:30] Bank 59 Erase Success
+[2024-11-07 17:19:43] Bank 59 ISP Success
+[2024-11-07 17:19:43] Bank: 0x3a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-07 17:19:43] Bank 58 Erase Success
+[2024-11-07 17:19:55] Bank 58 ISP Success
+[2024-11-07 17:19:55]  Write User Flag Start!
+[2024-11-07 17:19:55] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-07 17:19:55] Auto Swtich Code:1 
+[2024-11-07 17:19:56] Isp time : 398921 ms
+[2024-11-07 17:19:56] ......Do ISP End......
+[2024-11-07 17:19:56]  DoIsp enumError :0x0 
+[2024-11-08 09:51:02] Set Comm end
+[2024-11-08 09:51:02] ......Do ISP Begin......
+[2024-11-08 09:51:02]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-08 09:51:02] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-08 09:51:02] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-08 09:51:02] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-11-08 09:51:02] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-08 09:51:03] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-08 09:51:03] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-11-08 09:51:03] Ask for Start bank  enumError:0x5305 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:03] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:03] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:04] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:04] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:04] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:04] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:05] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:05] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:05] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 09:51:05]  DoIsp enumError :0xD5E 
+[2024-11-08 09:51:35] Set Comm end
+[2024-11-08 09:51:35] ......Do ISP Begin......
+[2024-11-08 09:51:35]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-08 09:51:35] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-08 09:51:35] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-08 09:51:36] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-08 09:51:36] HandshakeInitalBeforeISPGetAckSlave Get 0x6A
+[2024-11-08 09:51:36] Ask for Start bank  enumError:0x0 data: 0xCA, 0x02,0x00, Fw code size: 0x38
+[2024-11-08 09:51:36] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-11-08 09:51:36] Ask for User Flag address: ulFlagAddr 0x1E304
+[2024-11-08 09:51:36] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-11-08 09:51:36] Enter ISP mode Success!
+[2024-11-08 09:51:36] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-08 09:51:36] Flash IDCode: 0xc8,0x40,0x17,0x16,0x0,0x0,0x0,0x0,
+[2024-11-08 09:51:36] Flash Name: GD25Q64E
+[2024-11-08 09:51:36] hw config 3 bytes mode
+[2024-11-08 09:51:36] ---Deal with Specail Flash Begin---
+[2024-11-08 09:51:36] EraseFlagType: 0x3
+[2024-11-08 09:51:38] ClearFlagBaseOnEraseType Success
+[2024-11-08 09:51:38] Set Range by bin content
+[2024-11-08 09:51:38] Program page count:7451
+[2024-11-08 09:51:38] Bank: 0x39, ProLen: 0xd780, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:38] Bank 57 Erase Success
+[2024-11-08 09:51:42] Bank 57 ISP Success
+[2024-11-08 09:51:42] Bank: 0x38, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:42] Bank 56 Erase Success
+[2024-11-08 09:51:42] Bank 56 ISP Success
+[2024-11-08 09:51:42] Bank: 0x37, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:42] Bank 55 Erase Success
+[2024-11-08 09:51:42] Bank 55 ISP Success
+[2024-11-08 09:51:42] Bank: 0x36, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:42] Bank 54 Erase Success
+[2024-11-08 09:51:42] Bank 54 ISP Success
+[2024-11-08 09:51:42] Bank: 0x35, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:42] Bank 53 Erase Success
+[2024-11-08 09:51:42] Bank 53 ISP Success
+[2024-11-08 09:51:42] Bank: 0x34, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:42] Bank 52 Erase Success
+[2024-11-08 09:51:42] Bank 52 ISP Success
+[2024-11-08 09:51:42] Bank: 0x33, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:43] Bank 51 Erase Success
+[2024-11-08 09:51:43] Bank 51 ISP Success
+[2024-11-08 09:51:43] Bank: 0x32, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:43] Bank 50 Erase Success
+[2024-11-08 09:51:43] Bank 50 ISP Success
+[2024-11-08 09:51:43] Bank: 0x31, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:43] Bank 49 Erase Success
+[2024-11-08 09:51:43] Bank 49 ISP Success
+[2024-11-08 09:51:43] Bank: 0x30, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:43] Bank 48 Erase Success
+[2024-11-08 09:51:43] Bank 48 ISP Success
+[2024-11-08 09:51:43] Bank: 0x2f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:43] Bank 47 Erase Success
+[2024-11-08 09:51:43] Bank 47 ISP Success
+[2024-11-08 09:51:43] Bank: 0x2e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:43] Bank 46 Erase Success
+[2024-11-08 09:51:43] Bank 46 ISP Success
+[2024-11-08 09:51:43] Bank: 0x2d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:44] Bank 45 Erase Success
+[2024-11-08 09:51:44] Bank 45 ISP Success
+[2024-11-08 09:51:44] Bank: 0x2c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:44] Bank 44 Erase Success
+[2024-11-08 09:51:44] Bank 44 ISP Success
+[2024-11-08 09:51:44] Bank: 0x2b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:44] Bank 43 Erase Success
+[2024-11-08 09:51:44] Bank 43 ISP Success
+[2024-11-08 09:51:44] Bank: 0x2a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:44] Bank 42 Erase Success
+[2024-11-08 09:51:44] Bank 42 ISP Success
+[2024-11-08 09:51:44] Bank: 0x29, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:44] Bank 41 Erase Success
+[2024-11-08 09:51:44] Bank 41 ISP Success
+[2024-11-08 09:51:44] Bank: 0x28, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:44] Bank 40 Erase Success
+[2024-11-08 09:51:44] Bank 40 ISP Success
+[2024-11-08 09:51:44] Bank: 0x27, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:44] Bank 39 Erase Success
+[2024-11-08 09:51:44] Bank 39 ISP Success
+[2024-11-08 09:51:45] Bank: 0x26, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:45] Bank 38 Erase Success
+[2024-11-08 09:51:45] Bank 38 ISP Success
+[2024-11-08 09:51:45] Bank: 0x25, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:45] Bank 37 Erase Success
+[2024-11-08 09:51:45] Bank 37 ISP Success
+[2024-11-08 09:51:45] Bank: 0x24, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:45] Bank 36 Erase Success
+[2024-11-08 09:51:45] Bank 36 ISP Success
+[2024-11-08 09:51:45] Bank: 0x23, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:45] Bank 35 Erase Success
+[2024-11-08 09:51:45] Bank 35 ISP Success
+[2024-11-08 09:51:45] Bank: 0x22, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:45] Bank 34 Erase Success
+[2024-11-08 09:51:45] Bank 34 ISP Success
+[2024-11-08 09:51:45] Bank: 0x21, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:45] Bank 33 Erase Success
+[2024-11-08 09:51:45] Bank 33 ISP Success
+[2024-11-08 09:51:46] Bank: 0x20, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:46] Bank 32 Erase Success
+[2024-11-08 09:51:46] Bank 32 ISP Success
+[2024-11-08 09:51:46] Bank: 0x1f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:46] Bank 31 Erase Success
+[2024-11-08 09:51:46] Bank 31 ISP Success
+[2024-11-08 09:51:46] Bank: 0x1e, ProLen: 0xff75, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:46] Bank 30 Erase Success
+[2024-11-08 09:51:59] Bank 30 ISP Success
+[2024-11-08 09:51:59] Bank: 0x1d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:51:59] Bank 29 Erase Success
+[2024-11-08 09:52:12] Bank 29 ISP Success
+[2024-11-08 09:52:12] Bank: 0x1c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:52:13] Bank 28 Erase Success
+[2024-11-08 09:52:26] Bank 28 ISP Success
+[2024-11-08 09:52:26] Bank: 0x1b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:52:26] Bank 27 Erase Success
+[2024-11-08 09:52:40] Bank 27 ISP Success
+[2024-11-08 09:52:40] Bank: 0x1a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:52:40] Bank 26 Erase Success
+[2024-11-08 09:52:53] Bank 26 ISP Success
+[2024-11-08 09:52:53] Bank: 0x19, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:52:53] Bank 25 Erase Success
+[2024-11-08 09:53:07] Bank 25 ISP Success
+[2024-11-08 09:53:07] Bank: 0x18, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:53:07] Bank 24 Erase Success
+[2024-11-08 09:53:20] Bank 24 ISP Success
+[2024-11-08 09:53:20] Bank: 0x17, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:53:20] Bank 23 Erase Success
+[2024-11-08 09:53:34] Bank 23 ISP Success
+[2024-11-08 09:53:34] Bank: 0x16, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:53:34] Bank 22 Erase Success
+[2024-11-08 09:53:47] Bank 22 ISP Success
+[2024-11-08 09:53:47] Bank: 0x15, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:53:47] Bank 21 Erase Success
+[2024-11-08 09:54:01] Bank 21 ISP Success
+[2024-11-08 09:54:01] Bank: 0x14, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:54:01] Bank 20 Erase Success
+[2024-11-08 09:54:14] Bank 20 ISP Success
+[2024-11-08 09:54:14] Bank: 0x13, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:54:15] Bank 19 Erase Success
+[2024-11-08 09:54:28] Bank 19 ISP Success
+[2024-11-08 09:54:28] Bank: 0x12, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:54:28] Bank 18 Erase Success
+[2024-11-08 09:54:41] Bank 18 ISP Success
+[2024-11-08 09:54:41] Bank: 0x11, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:54:42] Bank 17 Erase Success
+[2024-11-08 09:54:55] Bank 17 ISP Success
+[2024-11-08 09:54:55] Bank: 0x10, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:54:55] Bank 16 Erase Success
+[2024-11-08 09:55:09] Bank 16 ISP Success
+[2024-11-08 09:55:09] Bank: 0xf, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:55:09] Bank 15 Erase Success
+[2024-11-08 09:55:22] Bank 15 ISP Success
+[2024-11-08 09:55:22] Bank: 0xe, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:55:22] Bank 14 Erase Success
+[2024-11-08 09:55:36] Bank 14 ISP Success
+[2024-11-08 09:55:36] Bank: 0xd, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:55:36] Bank 13 Erase Success
+[2024-11-08 09:55:49] Bank 13 ISP Success
+[2024-11-08 09:55:49] Bank: 0xc, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:55:50] Bank 12 Erase Success
+[2024-11-08 09:56:03] Bank 12 ISP Success
+[2024-11-08 09:56:03] Bank: 0xb, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:56:03] Bank 11 Erase Success
+[2024-11-08 09:56:16] Bank 11 ISP Success
+[2024-11-08 09:56:16] Bank: 0xa, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:56:17] Bank 10 Erase Success
+[2024-11-08 09:56:30] Bank 10 ISP Success
+[2024-11-08 09:56:30] Bank: 0x9, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:56:30] Bank 9 Erase Success
+[2024-11-08 09:56:44] Bank 9 ISP Success
+[2024-11-08 09:56:44] Bank: 0x8, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:56:44] Bank 8 Erase Success
+[2024-11-08 09:56:57] Bank 8 ISP Success
+[2024-11-08 09:56:57] Bank: 0x7, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:56:57] Bank 7 Erase Success
+[2024-11-08 09:57:11] Bank 7 ISP Success
+[2024-11-08 09:57:11] Bank: 0x6, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:57:11] Bank 6 Erase Success
+[2024-11-08 09:57:24] Bank 6 ISP Success
+[2024-11-08 09:57:24] Bank: 0x5, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:57:24] Bank 5 Erase Success
+[2024-11-08 09:57:38] Bank 5 ISP Success
+[2024-11-08 09:57:38] Bank: 0x4, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:57:38] Bank 4 Erase Success
+[2024-11-08 09:57:51] Bank 4 ISP Success
+[2024-11-08 09:57:51] Bank: 0x3, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:57:51] Bank 3 Erase Success
+[2024-11-08 09:58:05] Bank 3 ISP Success
+[2024-11-08 09:58:05] Bank: 0x2, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 09:58:05] Bank 2 Erase Success
+[2024-11-08 09:58:17] Bank 2 ISP Success
+[2024-11-08 09:58:17]  Write User Flag Start!
+[2024-11-08 09:58:17] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-08 09:58:17] Auto Swtich Code:1 
+[2024-11-08 09:58:17] Isp time : 401859 ms
+[2024-11-08 09:58:17] ......Do ISP End......
+[2024-11-08 09:58:17]  DoIsp enumError :0x0 
+[2024-11-08 10:27:51] Set Comm Start
+[2024-11-08 10:27:52] Set Comm end
+[2024-11-08 10:27:52] ......Do ISP Begin......
+[2024-11-08 10:27:52]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-08 10:27:52] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-08 10:27:52] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-08 10:27:52] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-11-08 10:27:52] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-08 10:27:53] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-08 10:27:53] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-11-08 10:27:53] Ask for Start bank  enumError:0x5305 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:53] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:53] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:53] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:54] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:54] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:54] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:54] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:55] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:55] Ask for Start bank  enumError:0x0 data: 0x00, 0x00,0x00, Fw code size: 0x00
+[2024-11-08 10:27:55]  DoIsp enumError :0xD5E 
+[2024-11-08 10:28:14] Set Comm Start
+[2024-11-08 10:28:14] Set Comm end
+[2024-11-08 10:28:14] ......Do ISP Begin......
+[2024-11-08 10:28:14]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-11-08 10:28:14] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-11-08 10:28:14] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-11-08 10:28:15] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-11-08 10:28:15] HandshakeInitalBeforeISPGetAckSlave Get 0x6A
+[2024-11-08 10:28:15] Ask for Start bank  enumError:0x0 data: 0xCA, 0x3A,0x00, Fw code size: 0x38
+[2024-11-08 10:28:15] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-11-08 10:28:15] Ask for User Flag address: ulFlagAddr 0x1F304
+[2024-11-08 10:28:15] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-11-08 10:28:15] Enter ISP mode Success!
+[2024-11-08 10:28:15] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-08 10:28:15] Flash IDCode: 0xc8,0x40,0x17,0x16,0x0,0x0,0x0,0x0,
+[2024-11-08 10:28:15] Flash Name: GD25Q64E
+[2024-11-08 10:28:15] hw config 3 bytes mode
+[2024-11-08 10:28:15] ---Deal with Specail Flash Begin---
+[2024-11-08 10:28:15] EraseFlagType: 0x3
+[2024-11-08 10:28:17] ClearFlagBaseOnEraseType Success
+[2024-11-08 10:28:17] Set Range by bin content
+[2024-11-08 10:28:17] Program page count:7451
+[2024-11-08 10:28:17] Bank: 0x71, ProLen: 0xd780, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:17] Bank 113 Erase Success
+[2024-11-08 10:28:21] Bank 113 ISP Success
+[2024-11-08 10:28:21] Bank: 0x70, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:21] Bank 112 Erase Success
+[2024-11-08 10:28:21] Bank 112 ISP Success
+[2024-11-08 10:28:21] Bank: 0x6f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:21] Bank 111 Erase Success
+[2024-11-08 10:28:21] Bank 111 ISP Success
+[2024-11-08 10:28:21] Bank: 0x6e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:21] Bank 110 Erase Success
+[2024-11-08 10:28:21] Bank 110 ISP Success
+[2024-11-08 10:28:21] Bank: 0x6d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:21] Bank 109 Erase Success
+[2024-11-08 10:28:21] Bank 109 ISP Success
+[2024-11-08 10:28:21] Bank: 0x6c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:21] Bank 108 Erase Success
+[2024-11-08 10:28:21] Bank 108 ISP Success
+[2024-11-08 10:28:21] Bank: 0x6b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:22] Bank 107 Erase Success
+[2024-11-08 10:28:22] Bank 107 ISP Success
+[2024-11-08 10:28:22] Bank: 0x6a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:22] Bank 106 Erase Success
+[2024-11-08 10:28:22] Bank 106 ISP Success
+[2024-11-08 10:28:22] Bank: 0x69, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:22] Bank 105 Erase Success
+[2024-11-08 10:28:22] Bank 105 ISP Success
+[2024-11-08 10:28:22] Bank: 0x68, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:22] Bank 104 Erase Success
+[2024-11-08 10:28:22] Bank 104 ISP Success
+[2024-11-08 10:28:22] Bank: 0x67, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:22] Bank 103 Erase Success
+[2024-11-08 10:28:22] Bank 103 ISP Success
+[2024-11-08 10:28:22] Bank: 0x66, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:22] Bank 102 Erase Success
+[2024-11-08 10:28:22] Bank 102 ISP Success
+[2024-11-08 10:28:22] Bank: 0x65, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 101 Erase Success
+[2024-11-08 10:28:23] Bank 101 ISP Success
+[2024-11-08 10:28:23] Bank: 0x64, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 100 Erase Success
+[2024-11-08 10:28:23] Bank 100 ISP Success
+[2024-11-08 10:28:23] Bank: 0x63, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 99 Erase Success
+[2024-11-08 10:28:23] Bank 99 ISP Success
+[2024-11-08 10:28:23] Bank: 0x62, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 98 Erase Success
+[2024-11-08 10:28:23] Bank 98 ISP Success
+[2024-11-08 10:28:23] Bank: 0x61, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 97 Erase Success
+[2024-11-08 10:28:23] Bank 97 ISP Success
+[2024-11-08 10:28:23] Bank: 0x60, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 96 Erase Success
+[2024-11-08 10:28:23] Bank 96 ISP Success
+[2024-11-08 10:28:23] Bank: 0x5f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 95 Erase Success
+[2024-11-08 10:28:23] Bank 95 ISP Success
+[2024-11-08 10:28:23] Bank: 0x5e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:23] Bank 94 Erase Success
+[2024-11-08 10:28:24] Bank 94 ISP Success
+[2024-11-08 10:28:24] Bank: 0x5d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:24] Bank 93 Erase Success
+[2024-11-08 10:28:24] Bank 93 ISP Success
+[2024-11-08 10:28:24] Bank: 0x5c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:24] Bank 92 Erase Success
+[2024-11-08 10:28:24] Bank 92 ISP Success
+[2024-11-08 10:28:24] Bank: 0x5b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:24] Bank 91 Erase Success
+[2024-11-08 10:28:24] Bank 91 ISP Success
+[2024-11-08 10:28:24] Bank: 0x5a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:24] Bank 90 Erase Success
+[2024-11-08 10:28:24] Bank 90 ISP Success
+[2024-11-08 10:28:24] Bank: 0x59, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:24] Bank 89 Erase Success
+[2024-11-08 10:28:24] Bank 89 ISP Success
+[2024-11-08 10:28:24] Bank: 0x58, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:24] Bank 88 Erase Success
+[2024-11-08 10:28:24] Bank 88 ISP Success
+[2024-11-08 10:28:24] Bank: 0x57, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:25] Bank 87 Erase Success
+[2024-11-08 10:28:25] Bank 87 ISP Success
+[2024-11-08 10:28:25] Bank: 0x56, ProLen: 0xff9d, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:25] Bank 86 Erase Success
+[2024-11-08 10:28:37] Bank 86 ISP Success
+[2024-11-08 10:28:37] Bank: 0x55, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:38] Bank 85 Erase Success
+[2024-11-08 10:28:51] Bank 85 ISP Success
+[2024-11-08 10:28:51] Bank: 0x54, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:28:51] Bank 84 Erase Success
+[2024-11-08 10:29:05] Bank 84 ISP Success
+[2024-11-08 10:29:05] Bank: 0x53, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:29:05] Bank 83 Erase Success
+[2024-11-08 10:29:18] Bank 83 ISP Success
+[2024-11-08 10:29:18] Bank: 0x52, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:29:18] Bank 82 Erase Success
+[2024-11-08 10:29:32] Bank 82 ISP Success
+[2024-11-08 10:29:32] Bank: 0x51, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:29:32] Bank 81 Erase Success
+[2024-11-08 10:29:45] Bank 81 ISP Success
+[2024-11-08 10:29:45] Bank: 0x50, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:29:45] Bank 80 Erase Success
+[2024-11-08 10:29:59] Bank 80 ISP Success
+[2024-11-08 10:29:59] Bank: 0x4f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:29:59] Bank 79 Erase Success
+[2024-11-08 10:30:12] Bank 79 ISP Success
+[2024-11-08 10:30:12] Bank: 0x4e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:30:13] Bank 78 Erase Success
+[2024-11-08 10:30:26] Bank 78 ISP Success
+[2024-11-08 10:30:26] Bank: 0x4d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:30:26] Bank 77 Erase Success
+[2024-11-08 10:30:39] Bank 77 ISP Success
+[2024-11-08 10:30:39] Bank: 0x4c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:30:40] Bank 76 Erase Success
+[2024-11-08 10:30:53] Bank 76 ISP Success
+[2024-11-08 10:30:53] Bank: 0x4b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:30:53] Bank 75 Erase Success
+[2024-11-08 10:31:06] Bank 75 ISP Success
+[2024-11-08 10:31:06] Bank: 0x4a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:31:07] Bank 74 Erase Success
+[2024-11-08 10:31:20] Bank 74 ISP Success
+[2024-11-08 10:31:20] Bank: 0x49, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:31:20] Bank 73 Erase Success
+[2024-11-08 10:31:34] Bank 73 ISP Success
+[2024-11-08 10:31:34] Bank: 0x48, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:31:34] Bank 72 Erase Success
+[2024-11-08 10:31:47] Bank 72 ISP Success
+[2024-11-08 10:31:47] Bank: 0x47, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:31:47] Bank 71 Erase Success
+[2024-11-08 10:32:01] Bank 71 ISP Success
+[2024-11-08 10:32:01] Bank: 0x46, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:32:01] Bank 70 Erase Success
+[2024-11-08 10:32:14] Bank 70 ISP Success
+[2024-11-08 10:32:14] Bank: 0x45, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:32:15] Bank 69 Erase Success
+[2024-11-08 10:32:28] Bank 69 ISP Success
+[2024-11-08 10:32:28] Bank: 0x44, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:32:28] Bank 68 Erase Success
+[2024-11-08 10:32:41] Bank 68 ISP Success
+[2024-11-08 10:32:41] Bank: 0x43, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:32:42] Bank 67 Erase Success
+[2024-11-08 10:32:55] Bank 67 ISP Success
+[2024-11-08 10:32:55] Bank: 0x42, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:32:55] Bank 66 Erase Success
+[2024-11-08 10:33:09] Bank 66 ISP Success
+[2024-11-08 10:33:09] Bank: 0x41, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:33:09] Bank 65 Erase Success
+[2024-11-08 10:33:22] Bank 65 ISP Success
+[2024-11-08 10:33:22] Bank: 0x40, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:33:22] Bank 64 Erase Success
+[2024-11-08 10:33:36] Bank 64 ISP Success
+[2024-11-08 10:33:36] Bank: 0x3f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:33:36] Bank 63 Erase Success
+[2024-11-08 10:33:49] Bank 63 ISP Success
+[2024-11-08 10:33:49] Bank: 0x3e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:33:50] Bank 62 Erase Success
+[2024-11-08 10:34:03] Bank 62 ISP Success
+[2024-11-08 10:34:03] Bank: 0x3d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:34:03] Bank 61 Erase Success
+[2024-11-08 10:34:17] Bank 61 ISP Success
+[2024-11-08 10:34:17] Bank: 0x3c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:34:17] Bank 60 Erase Success
+[2024-11-08 10:34:30] Bank 60 ISP Success
+[2024-11-08 10:34:30] Bank: 0x3b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:34:30] Bank 59 Erase Success
+[2024-11-08 10:34:44] Bank 59 ISP Success
+[2024-11-08 10:34:44] Bank: 0x3a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-11-08 10:34:44] Bank 58 Erase Success
+[2024-11-08 10:34:56] Bank 58 ISP Success
+[2024-11-08 10:34:56]  Write User Flag Start!
+[2024-11-08 10:34:56] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-11-08 10:34:56] Auto Swtich Code:1 
+[2024-11-08 10:34:56] Isp time : 401688 ms
+[2024-11-08 10:34:56] ......Do ISP End......
+[2024-11-08 10:34:56]  DoIsp enumError :0x0 
+[2024-12-26 09:45:36] Set Comm Start
+[2024-12-26 09:45:37] Set Comm end
+[2024-12-26 09:45:37] ......Do ISP Begin......
+[2024-12-26 09:45:37]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-12-26 09:45:37] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-12-26 09:45:37] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-12-26 09:45:37] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-12-26 09:45:37] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-12-26 09:45:37] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-12-26 09:45:37] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-12-26 09:45:37] Ask for Start bank  enumError:0x0 data: 0xCA, 0x02,0x00, Fw code size: 0x38
+[2024-12-26 09:45:38] Ask for User Flag address , enumError:0x5305 data: 0xCA
+[2024-12-26 09:45:38] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:38] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:38] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:38] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:39] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:39] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:39] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:39] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:40] Ask for User Flag address , enumError:0x0 data: 0x00
+[2024-12-26 09:45:40]  DoIsp enumError :0xD60 
+[2024-12-26 10:52:22] Set Comm Start
+[2024-12-26 10:52:23] Set Comm end
+[2024-12-26 10:52:23] ......Do ISP Begin......
+[2024-12-26 10:52:23]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-12-26 10:52:23] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-12-26 10:52:23] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-12-26 10:52:23] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-12-26 10:52:23] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-12-26 10:52:23] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-12-26 10:52:23] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-12-26 10:52:23] Ask for Start bank  enumError:0x0 data: 0xCA, 0x02,0x00, Fw code size: 0x38
+[2024-12-26 10:52:24] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-12-26 10:52:24] Ask for User Flag address: ulFlagAddr 0x1E304
+[2024-12-26 10:52:24] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-12-26 10:52:24] Enter ISP mode Success!
+[2024-12-26 10:52:24] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-12-26 10:52:24] Flash IDCode: 0xc8,0x40,0x17,0x16,0x0,0x0,0x0,0x0,
+[2024-12-26 10:52:24] Flash Name: GD25Q64E
+[2024-12-26 10:52:24] hw config 3 bytes mode
+[2024-12-26 10:52:24] ---Deal with Specail Flash Begin---
+[2024-12-26 10:52:24] EraseFlagType: 0x3
+[2024-12-26 10:52:26] ClearFlagBaseOnEraseType Success
+[2024-12-26 10:52:26] Set Range by bin content
+[2024-12-26 10:52:26] Program page count:7508
+[2024-12-26 10:52:26] Bank: 0x39, ProLen: 0xd780, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:26] Bank 57 Erase Success
+[2024-12-26 10:52:29] Bank 57 ISP Success
+[2024-12-26 10:52:29] Bank: 0x38, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:30] Bank 56 Erase Success
+[2024-12-26 10:52:30] Bank 56 ISP Success
+[2024-12-26 10:52:30] Bank: 0x37, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:30] Bank 55 Erase Success
+[2024-12-26 10:52:30] Bank 55 ISP Success
+[2024-12-26 10:52:30] Bank: 0x36, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:30] Bank 54 Erase Success
+[2024-12-26 10:52:30] Bank 54 ISP Success
+[2024-12-26 10:52:30] Bank: 0x35, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:30] Bank 53 Erase Success
+[2024-12-26 10:52:30] Bank 53 ISP Success
+[2024-12-26 10:52:30] Bank: 0x34, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:30] Bank 52 Erase Success
+[2024-12-26 10:52:30] Bank 52 ISP Success
+[2024-12-26 10:52:30] Bank: 0x33, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:30] Bank 51 Erase Success
+[2024-12-26 10:52:30] Bank 51 ISP Success
+[2024-12-26 10:52:30] Bank: 0x32, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:30] Bank 50 Erase Success
+[2024-12-26 10:52:30] Bank 50 ISP Success
+[2024-12-26 10:52:30] Bank: 0x31, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:31] Bank 49 Erase Success
+[2024-12-26 10:52:31] Bank 49 ISP Success
+[2024-12-26 10:52:31] Bank: 0x30, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:31] Bank 48 Erase Success
+[2024-12-26 10:52:31] Bank 48 ISP Success
+[2024-12-26 10:52:31] Bank: 0x2f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:31] Bank 47 Erase Success
+[2024-12-26 10:52:31] Bank 47 ISP Success
+[2024-12-26 10:52:31] Bank: 0x2e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:31] Bank 46 Erase Success
+[2024-12-26 10:52:31] Bank 46 ISP Success
+[2024-12-26 10:52:31] Bank: 0x2d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:31] Bank 45 Erase Success
+[2024-12-26 10:52:31] Bank 45 ISP Success
+[2024-12-26 10:52:31] Bank: 0x2c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:31] Bank 44 Erase Success
+[2024-12-26 10:52:31] Bank 44 ISP Success
+[2024-12-26 10:52:31] Bank: 0x2b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:31] Bank 43 Erase Success
+[2024-12-26 10:52:31] Bank 43 ISP Success
+[2024-12-26 10:52:31] Bank: 0x2a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:32] Bank 42 Erase Success
+[2024-12-26 10:52:32] Bank 42 ISP Success
+[2024-12-26 10:52:32] Bank: 0x29, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:32] Bank 41 Erase Success
+[2024-12-26 10:52:32] Bank 41 ISP Success
+[2024-12-26 10:52:32] Bank: 0x28, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:32] Bank 40 Erase Success
+[2024-12-26 10:52:32] Bank 40 ISP Success
+[2024-12-26 10:52:32] Bank: 0x27, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:32] Bank 39 Erase Success
+[2024-12-26 10:52:32] Bank 39 ISP Success
+[2024-12-26 10:52:32] Bank: 0x26, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:32] Bank 38 Erase Success
+[2024-12-26 10:52:32] Bank 38 ISP Success
+[2024-12-26 10:52:32] Bank: 0x25, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:32] Bank 37 Erase Success
+[2024-12-26 10:52:32] Bank 37 ISP Success
+[2024-12-26 10:52:32] Bank: 0x24, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:32] Bank 36 Erase Success
+[2024-12-26 10:52:32] Bank 36 ISP Success
+[2024-12-26 10:52:32] Bank: 0x23, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:33] Bank 35 Erase Success
+[2024-12-26 10:52:33] Bank 35 ISP Success
+[2024-12-26 10:52:33] Bank: 0x22, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:33] Bank 34 Erase Success
+[2024-12-26 10:52:33] Bank 34 ISP Success
+[2024-12-26 10:52:33] Bank: 0x21, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:33] Bank 33 Erase Success
+[2024-12-26 10:52:33] Bank 33 ISP Success
+[2024-12-26 10:52:33] Bank: 0x20, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:33] Bank 32 Erase Success
+[2024-12-26 10:52:33] Bank 32 ISP Success
+[2024-12-26 10:52:33] Bank: 0x1f, ProLen: 0x38d1, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:33] Bank 31 Erase Success
+[2024-12-26 10:52:36] Bank 31 ISP Success
+[2024-12-26 10:52:36] Bank: 0x1e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:36] Bank 30 Erase Success
+[2024-12-26 10:52:49] Bank 30 ISP Success
+[2024-12-26 10:52:49] Bank: 0x1d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:52:50] Bank 29 Erase Success
+[2024-12-26 10:53:03] Bank 29 ISP Success
+[2024-12-26 10:53:03] Bank: 0x1c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:53:03] Bank 28 Erase Success
+[2024-12-26 10:53:17] Bank 28 ISP Success
+[2024-12-26 10:53:17] Bank: 0x1b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:53:17] Bank 27 Erase Success
+[2024-12-26 10:53:30] Bank 27 ISP Success
+[2024-12-26 10:53:30] Bank: 0x1a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:53:30] Bank 26 Erase Success
+[2024-12-26 10:53:44] Bank 26 ISP Success
+[2024-12-26 10:53:44] Bank: 0x19, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:53:44] Bank 25 Erase Success
+[2024-12-26 10:53:57] Bank 25 ISP Success
+[2024-12-26 10:53:57] Bank: 0x18, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:53:57] Bank 24 Erase Success
+[2024-12-26 10:54:11] Bank 24 ISP Success
+[2024-12-26 10:54:11] Bank: 0x17, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:54:11] Bank 23 Erase Success
+[2024-12-26 10:54:24] Bank 23 ISP Success
+[2024-12-26 10:54:24] Bank: 0x16, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:54:24] Bank 22 Erase Success
+[2024-12-26 10:54:38] Bank 22 ISP Success
+[2024-12-26 10:54:38] Bank: 0x15, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:54:38] Bank 21 Erase Success
+[2024-12-26 10:54:51] Bank 21 ISP Success
+[2024-12-26 10:54:51] Bank: 0x14, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:54:52] Bank 20 Erase Success
+[2024-12-26 10:55:05] Bank 20 ISP Success
+[2024-12-26 10:55:05] Bank: 0x13, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:55:05] Bank 19 Erase Success
+[2024-12-26 10:55:18] Bank 19 ISP Success
+[2024-12-26 10:55:18] Bank: 0x12, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:55:19] Bank 18 Erase Success
+[2024-12-26 10:55:32] Bank 18 ISP Success
+[2024-12-26 10:55:32] Bank: 0x11, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:55:32] Bank 17 Erase Success
+[2024-12-26 10:55:45] Bank 17 ISP Success
+[2024-12-26 10:55:45] Bank: 0x10, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:55:46] Bank 16 Erase Success
+[2024-12-26 10:55:59] Bank 16 ISP Success
+[2024-12-26 10:55:59] Bank: 0xf, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:55:59] Bank 15 Erase Success
+[2024-12-26 10:56:13] Bank 15 ISP Success
+[2024-12-26 10:56:13] Bank: 0xe, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:56:13] Bank 14 Erase Success
+[2024-12-26 10:56:26] Bank 14 ISP Success
+[2024-12-26 10:56:26] Bank: 0xd, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:56:26] Bank 13 Erase Success
+[2024-12-26 10:56:40] Bank 13 ISP Success
+[2024-12-26 10:56:40] Bank: 0xc, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:56:40] Bank 12 Erase Success
+[2024-12-26 10:56:53] Bank 12 ISP Success
+[2024-12-26 10:56:53] Bank: 0xb, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:56:54] Bank 11 Erase Success
+[2024-12-26 10:57:07] Bank 11 ISP Success
+[2024-12-26 10:57:07] Bank: 0xa, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:57:07] Bank 10 Erase Success
+[2024-12-26 10:57:20] Bank 10 ISP Success
+[2024-12-26 10:57:20] Bank: 0x9, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:57:21] Bank 9 Erase Success
+[2024-12-26 10:57:34] Bank 9 ISP Success
+[2024-12-26 10:57:34] Bank: 0x8, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:57:34] Bank 8 Erase Success
+[2024-12-26 10:57:47] Bank 8 ISP Success
+[2024-12-26 10:57:47] Bank: 0x7, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:57:48] Bank 7 Erase Success
+[2024-12-26 10:58:01] Bank 7 ISP Success
+[2024-12-26 10:58:01] Bank: 0x6, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:58:01] Bank 6 Erase Success
+[2024-12-26 10:58:15] Bank 6 ISP Success
+[2024-12-26 10:58:15] Bank: 0x5, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:58:15] Bank 5 Erase Success
+[2024-12-26 10:58:28] Bank 5 ISP Success
+[2024-12-26 10:58:28] Bank: 0x4, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:58:28] Bank 4 Erase Success
+[2024-12-26 10:58:42] Bank 4 ISP Success
+[2024-12-26 10:58:42] Bank: 0x3, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:58:42] Bank 3 Erase Success
+[2024-12-26 10:58:55] Bank 3 ISP Success
+[2024-12-26 10:58:55] Bank: 0x2, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 10:58:56] Bank 2 Erase Success
+[2024-12-26 10:59:07] Bank 2 ISP Success
+[2024-12-26 10:59:07]  Write User Flag Start!
+[2024-12-26 10:59:08] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-12-26 10:59:08] Auto Swtich Code:1 
+[2024-12-26 10:59:08] Isp time : 405000 ms
+[2024-12-26 10:59:08] ......Do ISP End......
+[2024-12-26 10:59:08]  DoIsp enumError :0x0 
+[2024-12-26 11:02:31] Set Comm Start
+[2024-12-26 11:02:32] Set Comm end
+[2024-12-26 11:02:32] ......Do ISP Begin......
+[2024-12-26 11:02:32]  enumActionType : 6, enumSignType:0, enumIspMode:1, enumOneBankMode:1 
+[2024-12-26 11:02:32] HandshakeInitalBeforeISPGetAckSlave Try 0x6A
+[2024-12-26 11:02:32] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-12-26 11:02:32] HandshakeInitalBeforeISPGetAckSlave Try 0x6E
+[2024-12-26 11:02:32] SwitchToDebugModeOneBankMode enumError:0x0
+[2024-12-26 11:02:32] EnableIspProgramChannelOneBankMode enumError:0x0 data: 0xCA, 0x00
+[2024-12-26 11:02:32] HandshakeInitalBeforeISPGetAckSlave Get 0x6E
+[2024-12-26 11:02:32] Ask for Start bank  enumError:0x0 data: 0xCA, 0x3A,0x00, Fw code size: 0x38
+[2024-12-26 11:02:33] Ask for User Flag address , enumError:0x0 data: 0xCA
+[2024-12-26 11:02:33] Ask for User Flag address: ulFlagAddr 0x1F304
+[2024-12-26 11:02:33] SetupIspProgramAddressOneBankMode end : enumError 0x0
+[2024-12-26 11:02:33] Enter ISP mode Success!
+[2024-12-26 11:02:33] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-12-26 11:02:33] Flash IDCode: 0xc8,0x40,0x17,0x16,0x0,0x0,0x0,0x0,
+[2024-12-26 11:02:33] Flash Name: GD25Q64E
+[2024-12-26 11:02:33] hw config 3 bytes mode
+[2024-12-26 11:02:33] ---Deal with Specail Flash Begin---
+[2024-12-26 11:02:33] EraseFlagType: 0x3
+[2024-12-26 11:02:35] ClearFlagBaseOnEraseType Success
+[2024-12-26 11:02:35] Set Range by bin content
+[2024-12-26 11:02:35] Program page count:7451
+[2024-12-26 11:02:35] Bank: 0x71, ProLen: 0xd780, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:35] Bank 113 Erase Success
+[2024-12-26 11:02:38] Bank 113 ISP Success
+[2024-12-26 11:02:38] Bank: 0x70, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:38] Bank 112 Erase Success
+[2024-12-26 11:02:38] Bank 112 ISP Success
+[2024-12-26 11:02:38] Bank: 0x6f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:39] Bank 111 Erase Success
+[2024-12-26 11:02:39] Bank 111 ISP Success
+[2024-12-26 11:02:39] Bank: 0x6e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:39] Bank 110 Erase Success
+[2024-12-26 11:02:39] Bank 110 ISP Success
+[2024-12-26 11:02:39] Bank: 0x6d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:39] Bank 109 Erase Success
+[2024-12-26 11:02:39] Bank 109 ISP Success
+[2024-12-26 11:02:39] Bank: 0x6c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:39] Bank 108 Erase Success
+[2024-12-26 11:02:39] Bank 108 ISP Success
+[2024-12-26 11:02:39] Bank: 0x6b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:39] Bank 107 Erase Success
+[2024-12-26 11:02:39] Bank 107 ISP Success
+[2024-12-26 11:02:39] Bank: 0x6a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:39] Bank 106 Erase Success
+[2024-12-26 11:02:39] Bank 106 ISP Success
+[2024-12-26 11:02:39] Bank: 0x69, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:39] Bank 105 Erase Success
+[2024-12-26 11:02:39] Bank 105 ISP Success
+[2024-12-26 11:02:39] Bank: 0x68, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:40] Bank 104 Erase Success
+[2024-12-26 11:02:40] Bank 104 ISP Success
+[2024-12-26 11:02:40] Bank: 0x67, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:40] Bank 103 Erase Success
+[2024-12-26 11:02:40] Bank 103 ISP Success
+[2024-12-26 11:02:40] Bank: 0x66, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:40] Bank 102 Erase Success
+[2024-12-26 11:02:40] Bank 102 ISP Success
+[2024-12-26 11:02:40] Bank: 0x65, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:40] Bank 101 Erase Success
+[2024-12-26 11:02:40] Bank 101 ISP Success
+[2024-12-26 11:02:40] Bank: 0x64, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:40] Bank 100 Erase Success
+[2024-12-26 11:02:40] Bank 100 ISP Success
+[2024-12-26 11:02:40] Bank: 0x63, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:40] Bank 99 Erase Success
+[2024-12-26 11:02:40] Bank 99 ISP Success
+[2024-12-26 11:02:40] Bank: 0x62, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:40] Bank 98 Erase Success
+[2024-12-26 11:02:40] Bank 98 ISP Success
+[2024-12-26 11:02:40] Bank: 0x61, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:41] Bank 97 Erase Success
+[2024-12-26 11:02:41] Bank 97 ISP Success
+[2024-12-26 11:02:41] Bank: 0x60, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:41] Bank 96 Erase Success
+[2024-12-26 11:02:41] Bank 96 ISP Success
+[2024-12-26 11:02:41] Bank: 0x5f, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:41] Bank 95 Erase Success
+[2024-12-26 11:02:41] Bank 95 ISP Success
+[2024-12-26 11:02:41] Bank: 0x5e, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:41] Bank 94 Erase Success
+[2024-12-26 11:02:41] Bank 94 ISP Success
+[2024-12-26 11:02:41] Bank: 0x5d, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:41] Bank 93 Erase Success
+[2024-12-26 11:02:41] Bank 93 ISP Success
+[2024-12-26 11:02:41] Bank: 0x5c, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:41] Bank 92 Erase Success
+[2024-12-26 11:02:41] Bank 92 ISP Success
+[2024-12-26 11:02:41] Bank: 0x5b, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:42] Bank 91 Erase Success
+[2024-12-26 11:02:42] Bank 91 ISP Success
+[2024-12-26 11:02:42] Bank: 0x5a, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:42] Bank 90 Erase Success
+[2024-12-26 11:02:42] Bank 90 ISP Success
+[2024-12-26 11:02:42] Bank: 0x59, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:42] Bank 89 Erase Success
+[2024-12-26 11:02:42] Bank 89 ISP Success
+[2024-12-26 11:02:42] Bank: 0x58, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:42] Bank 88 Erase Success
+[2024-12-26 11:02:42] Bank 88 ISP Success
+[2024-12-26 11:02:42] Bank: 0x57, ProLen: 0x0, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:42] Bank 87 Erase Success
+[2024-12-26 11:02:42] Bank 87 ISP Success
+[2024-12-26 11:02:42] Bank: 0x56, ProLen: 0xff9d, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:42] Bank 86 Erase Success
+[2024-12-26 11:02:55] Bank 86 ISP Success
+[2024-12-26 11:02:55] Bank: 0x55, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:02:55] Bank 85 Erase Success
+[2024-12-26 11:03:09] Bank 85 ISP Success
+[2024-12-26 11:03:09] Bank: 0x54, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:03:09] Bank 84 Erase Success
+[2024-12-26 11:03:22] Bank 84 ISP Success
+[2024-12-26 11:03:22] Bank: 0x53, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:03:22] Bank 83 Erase Success
+[2024-12-26 11:03:36] Bank 83 ISP Success
+[2024-12-26 11:03:36] Bank: 0x52, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:03:36] Bank 82 Erase Success
+[2024-12-26 11:03:49] Bank 82 ISP Success
+[2024-12-26 11:03:49] Bank: 0x51, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:03:50] Bank 81 Erase Success
+[2024-12-26 11:04:03] Bank 81 ISP Success
+[2024-12-26 11:04:03] Bank: 0x50, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:04:03] Bank 80 Erase Success
+[2024-12-26 11:04:16] Bank 80 ISP Success
+[2024-12-26 11:04:16] Bank: 0x4f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:04:17] Bank 79 Erase Success
+[2024-12-26 11:04:30] Bank 79 ISP Success
+[2024-12-26 11:04:30] Bank: 0x4e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:04:30] Bank 78 Erase Success
+[2024-12-26 11:04:43] Bank 78 ISP Success
+[2024-12-26 11:04:43] Bank: 0x4d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:04:44] Bank 77 Erase Success
+[2024-12-26 11:04:57] Bank 77 ISP Success
+[2024-12-26 11:04:57] Bank: 0x4c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:04:57] Bank 76 Erase Success
+[2024-12-26 11:05:10] Bank 76 ISP Success
+[2024-12-26 11:05:10] Bank: 0x4b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:05:11] Bank 75 Erase Success
+[2024-12-26 11:05:24] Bank 75 ISP Success
+[2024-12-26 11:05:24] Bank: 0x4a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:05:24] Bank 74 Erase Success
+[2024-12-26 11:05:37] Bank 74 ISP Success
+[2024-12-26 11:05:37] Bank: 0x49, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:05:38] Bank 73 Erase Success
+[2024-12-26 11:05:51] Bank 73 ISP Success
+[2024-12-26 11:05:51] Bank: 0x48, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:05:51] Bank 72 Erase Success
+[2024-12-26 11:06:04] Bank 72 ISP Success
+[2024-12-26 11:06:04] Bank: 0x47, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:06:05] Bank 71 Erase Success
+[2024-12-26 11:06:18] Bank 71 ISP Success
+[2024-12-26 11:06:18] Bank: 0x46, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:06:18] Bank 70 Erase Success
+[2024-12-26 11:06:31] Bank 70 ISP Success
+[2024-12-26 11:06:31] Bank: 0x45, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:06:32] Bank 69 Erase Success
+[2024-12-26 11:06:45] Bank 69 ISP Success
+[2024-12-26 11:06:45] Bank: 0x44, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:06:45] Bank 68 Erase Success
+[2024-12-26 11:06:59] Bank 68 ISP Success
+[2024-12-26 11:06:59] Bank: 0x43, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:06:59] Bank 67 Erase Success
+[2024-12-26 11:07:12] Bank 67 ISP Success
+[2024-12-26 11:07:12] Bank: 0x42, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:07:12] Bank 66 Erase Success
+[2024-12-26 11:07:26] Bank 66 ISP Success
+[2024-12-26 11:07:26] Bank: 0x41, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:07:26] Bank 65 Erase Success
+[2024-12-26 11:07:39] Bank 65 ISP Success
+[2024-12-26 11:07:39] Bank: 0x40, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:07:40] Bank 64 Erase Success
+[2024-12-26 11:07:53] Bank 64 ISP Success
+[2024-12-26 11:07:53] Bank: 0x3f, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:07:53] Bank 63 Erase Success
+[2024-12-26 11:08:06] Bank 63 ISP Success
+[2024-12-26 11:08:06] Bank: 0x3e, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:08:07] Bank 62 Erase Success
+[2024-12-26 11:08:20] Bank 62 ISP Success
+[2024-12-26 11:08:20] Bank: 0x3d, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:08:20] Bank 61 Erase Success
+[2024-12-26 11:08:33] Bank 61 ISP Success
+[2024-12-26 11:08:33] Bank: 0x3c, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:08:34] Bank 60 Erase Success
+[2024-12-26 11:08:47] Bank 60 ISP Success
+[2024-12-26 11:08:47] Bank: 0x3b, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:08:47] Bank 59 Erase Success
+[2024-12-26 11:09:00] Bank 59 ISP Success
+[2024-12-26 11:09:00] Bank: 0x3a, ProLen: 0x10000, SectorErase: 0x0, SectorEraseCount: 0x0
+[2024-12-26 11:09:01] Bank 58 Erase Success
+[2024-12-26 11:09:13] Bank 58 ISP Success
+[2024-12-26 11:09:13]  Write User Flag Start!
+[2024-12-26 11:09:13] ScalerType: 0x47, IDCode0: 0xd4, IDCode1: 0x12
+[2024-12-26 11:09:13] Auto Swtich Code:1 
+[2024-12-26 11:09:13] Isp time : 401219 ms
+[2024-12-26 11:09:13] ......Do ISP End......
+[2024-12-26 11:09:13]  DoIsp enumError :0x0 
