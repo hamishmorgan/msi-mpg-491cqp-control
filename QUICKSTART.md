@@ -1,25 +1,34 @@
 # Quick Start Guide
 
-## Project Setup Complete ✓
+## KVM Control Solution ✓
 
-The project is now configured with `uv` for Python dependency management.
+The MSI MPG 491CQP KVM can be fully controlled via DDC/CI when in Auto mode!
 
-## Available Commands
+## Setup
 
-### Video Input Switching (DDC/CI)
+1. **Install dependencies** (if not done already):
+   ```bash
+   sudo apt install ddcutil libusb-1.0-0-dev libudev-dev
+   uv sync
+   ```
+
+2. **Set monitor KVM to "Auto" mode** (via monitor OSD - one time setup)
+
+## Usage
+
+### Full KVM Switching (Video + USB)
 ```bash
 # Check current input
 uv run msi-kvm status
 
-# Switch inputs
-uv run msi-kvm switch hdmi1
-uv run msi-kvm switch hdmi2
-uv run msi-kvm switch dp1
-uv run msi-kvm switch dp2
-
-# Check vendor codes
-uv run msi-kvm vendor
+# Switch KVM (video + USB automatically follows in Auto mode)
+uv run msi-kvm switch hdmi1    # Switch to HDMI-1
+uv run msi-kvm switch hdmi2    # Switch to HDMI-2
+uv run msi-kvm switch dp1      # Switch to DisplayPort-1
+uv run msi-kvm switch dp2      # Switch to DisplayPort-2
 ```
+
+**Note:** USB switching takes ~5 seconds (physical disconnect/reconnect)
 
 ### Monitor VCP Codes
 ```bash

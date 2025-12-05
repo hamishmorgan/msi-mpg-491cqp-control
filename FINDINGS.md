@@ -57,13 +57,40 @@ If no software control exists:
 - Focus on DDC/CI for video switching only
 - Document that USB switching is automatic or manual-only
 
-## Recommended Test
+## Test Results
 
-**Test Auto Mode behavior:**
-1. Set KVM to "Auto" mode in monitor OSD
-2. Connect USB devices to monitor's USB ports
-3. Use DDC/CI to switch video inputs: `ddcutil setvcp 60 0x11`
-4. Check if USB devices follow video input automatically
+**Test: Auto Mode behavior**
+1. Set KVM to "Auto" mode in monitor OSD ✓
+2. Connect USB devices to monitor's USB ports ✓
+3. Use DDC/CI to switch video inputs: `ddcutil setvcp 60 0x11` ✓
+4. Check if USB devices follow video input automatically ✓
 
-If YES → KVM can be controlled indirectly via VCP 0x60
-If NO → KVM is purely physical/manual
+**Result: SUCCESS!** USB devices follow video input when KVM is in Auto mode.
+
+## Final Solution
+
+### KVM Control Method
+**DDC/CI (VCP 0x60) + Auto Mode**
+
+1. **One-time setup:** Set monitor KVM to "Auto" mode via OSD
+2. **Control:** Use DDC/CI to switch video inputs
+3. **Result:** USB automatically follows video input
+
+### Commands
+```bash
+uv run msi-kvm switch hdmi1    # Full KVM switch to HDMI-1
+uv run msi-kvm switch hdmi2    # Full KVM switch to HDMI-2
+uv run msi-kvm switch dp1      # Full KVM switch to DP-1
+uv run msi-kvm switch dp2      # Full KVM switch to DP-2
+```
+
+### How It Works
+- **VCP 0x60** switches video input via DDC/CI over HDMI
+- **Auto mode** makes USB follow video input automatically
+- **Physical switch** happens ~5 seconds after video switch (USB disconnects/reconnects)
+- **No USB HID control needed** - the HID device is not involved in KVM switching
+
+### Limitations
+- Requires KVM set to "Auto" mode (cannot programmatically change KVM mode)
+- USB switching has ~5 second delay (physical disconnect/reconnect)
+- If KVM is set to manual mode (Upstream/Type-C), USB won't follow video
