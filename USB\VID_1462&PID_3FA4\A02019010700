@@ -1,0 +1,248 @@
+
+    =========================== USB Port3 ===========================
+
+Connection Status        : 0x01 (Device is connected)
+Port Chain               : 1-2-3
+Properties               : 0x00
+ IsUserConnectable       : no
+ PortIsDebugCapable      : no
+ PortHasMultiCompanions  : no
+ PortConnectorIsTypeC    : no
+ConnectionIndex          : 0x03 (Port 3)
+
+      ========================== Summary =========================
+Vendor ID                : 0x1462 (Bright Computech Co., Ltd.)
+Product ID               : 0x3FA4
+Manufacturer String      : "MS"
+Product String           : "MSI Gaming Controller"
+Serial                   : "A02019010700"
+USB Version              : 1.1 (12 Mbit/s FullSpeed)
+Port maximum Speed       : High-Speed
+Device maximum Speed     : Full-Speed
+Device Connection Speed  : Full-Speed
+Self powered             : no
+Demanded Current         : 100 mA
+Used Endpoints           : 3
+
+      ======================== USB Device ========================
+
+        +++++++++++++++++ Device Information ++++++++++++++++++
+Device Description       : USB Input Device
+BusReported Device Desc  : MSI Gaming Controller
+Device Path              : \\?\USB#VID_1462&PID_3FA4#A02019010700#{a5dcbf10-6530-11d2-901f-00c04fb951ed} (GUID_DEVINTERFACE_USB_DEVICE)
+Kernel Name              : \Device\USBPDO-10
+Device ID                : USB\VID_1462&PID_3FA4\A02019010700
+Hardware IDs             : USB\VID_1462&PID_3FA4&REV_0000 USB\VID_1462&PID_3FA4
+Driver KeyName           : {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0052 (GUID_DEVCLASS_HIDCLASS)
+Driver                   : \SystemRoot\System32\drivers\hidusb.sys (Version: 10.0.22621.4111  Date: 2024-09-11  Company: Microsoft Corporation)
+Driver Inf               : C:\WINDOWS\inf\input.inf
+Legacy BusType           : PNPBus
+Class                    : HIDClass
+Class GUID               : {745a17a0-74d3-11d0-b6fe-00a0c90f57da} (GUID_DEVCLASS_HIDCLASS)
+Service                  : HidUsb
+Enumerator               : USB
+Location Info            : Port_#0003.Hub_#0006
+Address                  : 3
+Location IDs             : PCIROOT(0)#PCI(0801)#PCI(0003)#USBROOT(0)#USB(2)#USB(3), ACPI(_SB_)#ACPI(PCI0)#ACPI(GP13)#ACPI(XHC0)#ACPI(RHUB)#ACPI(PRT2)#USB(3)
+Container ID             : {5879f1d0-47a5-51ec-86d7-d9b86556e1c6}
+Manufacturer Info        : (Standard system devices)
+Capabilities             : 0x94 (Removable, UniqueID, SurpriseRemovalOK)
+Status                   : 0x0180600A (DN_DRIVER_LOADED, DN_STARTED, DN_DISABLEABLE, DN_REMOVABLE, DN_NT_ENUMERATOR, DN_NT_DRIVER)
+First Install Date       : 2024-08-09 21:17:32
+Last Arrival Date        : 2025-12-05 16:50:09
+Bus Relations            : HID\VID_1462&PID_3FA4\8&31b27b46&0&0000
+SelectiveSuspendEnabled  : 0
+EnhancedPowerMgmtEnabled : 1
+Power State              : D0 (supported: D0, D2, D3, wake from D0, wake from D2)
+
+        ---------------- Connection Information ---------------
+Connection Index         : 0x03 (Port 3)
+Connection Status        : 0x01 (DeviceConnected)
+Current Config Value     : 0x01 (Configuration 1)
+Device Address           : 0x04 (4)
+Is Hub                   : 0x00 (no)
+Device Bus Speed         : 0x01 (Full-Speed)
+Number of open Pipes     : 0x02 (2 pipes to data endpoints)
+Pipe[0]                  : EndpointID=1  Direction=IN   ScheduleOffset=0  Type=Interrupt  wMaxPacketSize=0x40    bInterval=1   -> 718 Bits/ms = 89750 Bytes/s
+Pipe[1]                  : EndpointID=2  Direction=OUT  ScheduleOffset=0  Type=Interrupt  wMaxPacketSize=0x40    bInterval=1   -> 718 Bits/ms = 89750 Bytes/s
+
+        --------------- Connection Information V2 -------------
+Connection Index         : 0x03 (3)
+Length                   : 0x10 (16 bytes)
+SupportedUsbProtocols    : 0x03
+ Usb110                  : 1 (yes, port supports USB 1.1)
+ Usb200                  : 1 (yes, port supports USB 2.0)
+ Usb300                  : 0 (no, port not supports USB 3.0)
+ ReservedMBZ             : 0x00
+Flags                    : 0x00
+ DevIsOpAtSsOrHigher     : 0 (Device is not operating at SuperSpeed or higher)
+ DevIsSsCapOrHigher      : 0 (Device is not SuperSpeed capable or higher)
+ DevIsOpAtSsPlusOrHigher : 0 (Device is not operating at SuperSpeedPlus or higher)
+ DevIsSsPlusCapOrHigher  : 0 (Device is not SuperSpeedPlus capable or higher)
+ ReservedMBZ             : 0x00
+
+    ---------------------- Device Descriptor ----------------------
+bLength                  : 0x12 (18 bytes)
+bDescriptorType          : 0x01 (Device Descriptor)
+bcdUSB                   : 0x110 (USB Version 1.1)
+bDeviceClass             : 0x00 (defined by the interface descriptors)
+bDeviceSubClass          : 0x00
+bDeviceProtocol          : 0x00
+bMaxPacketSize0          : 0x08 (8 bytes)
+idVendor                 : 0x1462 (Bright Computech Co., Ltd.)
+idProduct                : 0x3FA4
+bcdDevice                : 0x0000
+iManufacturer            : 0x01 (String Descriptor 1)
+ Language 0x0409         : "MS"
+iProduct                 : 0x02 (String Descriptor 2)
+ Language 0x0409         : "MSI Gaming Controller"
+iSerialNumber            : 0x03 (String Descriptor 3)
+ Language 0x0409         : "A02019010700"
+bNumConfigurations       : 0x01 (1 Configuration)
+
+    ------------------ Configuration Descriptor -------------------
+bLength                  : 0x09 (9 bytes)
+bDescriptorType          : 0x02 (Configuration Descriptor)
+wTotalLength             : 0x0029 (41 bytes)
+bNumInterfaces           : 0x01 (1 Interface)
+bConfigurationValue      : 0x01 (Configuration 1)
+iConfiguration           : 0x00 (No String Descriptor)
+bmAttributes             : 0x80
+ D7: Reserved, set 1     : 0x01
+ D6: Self Powered        : 0x00 (no)
+ D5: Remote Wakeup       : 0x00 (no)
+ D4..0: Reserved, set 0  : 0x00
+MaxPower                 : 0x32 (100 mA)
+
+        ---------------- Interface Descriptor -----------------
+bLength                  : 0x09 (9 bytes)
+bDescriptorType          : 0x04 (Interface Descriptor)
+bInterfaceNumber         : 0x00 (Interface 0)
+bAlternateSetting        : 0x00
+bNumEndpoints            : 0x02 (2 Endpoints)
+bInterfaceClass          : 0x03 (HID - Human Interface Device)
+bInterfaceSubClass       : 0x00 (None)
+bInterfaceProtocol       : 0x00 (None)
+iInterface               : 0x00 (No String Descriptor)
+
+        ------------------- HID Descriptor --------------------
+bLength                  : 0x09 (9 bytes)
+bDescriptorType          : 0x21 (HID Descriptor)
+bcdHID                   : 0x0110 (HID Version 1.10)
+bCountryCode             : 0x00 (00 = not localized)
+bNumDescriptors          : 0x01
+Descriptor 1:
+bDescriptorType          : 0x22 (Class=Report)
+wDescriptorLength        : 0x005F (95 bytes)
+  05 01             Usage Page (Generic Desktop Controls)
+  09 00             Usage (Undefined)
+  A1 01             Collection (Application)
+  85 01               Report ID (0x01)
+  15 00               Logical Minimum (0)
+  25 FF               Logical Maximum (-1)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  95 3F               Report Count (63)
+  75 08               Report Size (8)
+  81 02               Input (Var)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  91 02               Output (Var)
+  85 02               Report ID (0x02)
+  15 00               Logical Minimum (0)
+  25 FF               Logical Maximum (-1)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  95 3F               Report Count (63)
+  75 08               Report Size (8)
+  81 02               Input (Var)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  91 02               Output (Var)
+  85 03               Report ID (0x03)
+  15 00               Logical Minimum (0)
+  25 FF               Logical Maximum (-1)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  95 3F               Report Count (63)
+  75 08               Report Size (8)
+  81 02               Input (Var)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  91 02               Output (Var)
+  85 04               Report ID (0x04)
+  15 00               Logical Minimum (0)
+  25 FF               Logical Maximum (-1)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  95 3F               Report Count (63)
+  75 08               Report Size (8)
+  81 02               Input (Var)
+  19 01               Usage Minimum (1)
+  29 08               Usage Maximum (8)
+  91 02               Output (Var)
+  C0                End Collection
+
+        ----------------- Endpoint Descriptor -----------------
+bLength                  : 0x07 (7 bytes)
+bDescriptorType          : 0x05 (Endpoint Descriptor)
+bEndpointAddress         : 0x81 (Direction=IN EndpointID=1)
+bmAttributes             : 0x03 (TransferType=Interrupt)
+wMaxPacketSize           : 0x0040 (64 bytes)
+bInterval                : 0x01 (1 ms)
+
+        ----------------- Endpoint Descriptor -----------------
+bLength                  : 0x07 (7 bytes)
+bDescriptorType          : 0x05 (Endpoint Descriptor)
+bEndpointAddress         : 0x02 (Direction=OUT EndpointID=2)
+bmAttributes             : 0x03 (TransferType=Interrupt)
+wMaxPacketSize           : 0x0040 (64 bytes)
+bInterval                : 0x01 (1 ms)
+
+      -------------------- String Descriptors -------------------
+             ------ String Descriptor 0 ------
+bLength                  : 0x04 (4 bytes)
+bDescriptorType          : 0x03 (String Descriptor)
+Language ID[0]           : 0x0409 (English - United States)
+             ------ String Descriptor 1 ------
+bLength                  : 0x06 (6 bytes)
+bDescriptorType          : 0x03 (String Descriptor)
+Language 0x0409          : "MS"
+             ------ String Descriptor 2 ------
+bLength                  : 0x2C (44 bytes)
+bDescriptorType          : 0x03 (String Descriptor)
+Language 0x0409          : "MSI Gaming Controller"
+             ------ String Descriptor 3 ------
+bLength                  : 0x1A (26 bytes)
+bDescriptorType          : 0x03 (String Descriptor)
+Language 0x0409          : "A02019010700"
+
+        +++++++++++++++++ Device Information ++++++++++++++++++
+Device Description       : HID-compliant device
+Device Path              : \\?\HID#VID_1462&PID_3FA4#8&31b27b46&0&0000#{4d1e55b2-f16f-11cf-88cb-001111000030} (GUID_DEVINTERFACE_HID)
+Kernel Name              : \Device\00000147
+Device ID                : HID\VID_1462&PID_3FA4\8&31B27B46&0&0000
+Hardware IDs             : HID\VID_1462&PID_3FA4&REV_0000 HID\VID_1462&PID_3FA4 HID\VID_1462&UP:0001_U:0000 HID_DEVICE_UP:0001_U:0000 HID_DEVICE
+Driver KeyName           : {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0053 (GUID_DEVCLASS_HIDCLASS)
+Driver Inf               : C:\WINDOWS\inf\input.inf
+Legacy BusType           : PNPBus
+Class                    : HIDClass
+Class GUID               : {745a17a0-74d3-11d0-b6fe-00a0c90f57da} (GUID_DEVCLASS_HIDCLASS)
+Service                  : -
+Enumerator               : HID
+Location Info            : -
+Address                  : 1
+Manufacturer Info        : (Standard system devices)
+Capabilities             : 0xE0 (SilentInstall, RawDeviceOK, SurpriseRemovalOK)
+Status                   : 0x0180200A (DN_DRIVER_LOADED, DN_STARTED, DN_DISABLEABLE, DN_NT_ENUMERATOR, DN_NT_DRIVER)
+First Install Date       : 2024-08-09 23:10:48
+Last Arrival Date        : 2025-12-05 16:50:09
+EnhancedPowerMgmtEnabled : 0
+Power State              : D0 (supported: D0, D2, D3, wake from D0, wake from D2)
+
+             ++++++++++++++ HID Information +++++++++++++++
+Manufacturer             : MS
+Product                  : MSI Gaming Controller
+Serial Number            : A02019010700
+UsagePage                : 0x01 (Generic Desktop Controls)
+Usage                    : 0x00 (Undefined)
