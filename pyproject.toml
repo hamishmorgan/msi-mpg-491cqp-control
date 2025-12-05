@@ -11,6 +11,7 @@ dependencies = [
 msi-kvm = "msi_mpg_control.msi_kvm:main"
 hid-probe = "msi_mpg_control.hid_probe:main"
 watch-kvm-codes = "msi_mpg_control.watch_kvm_codes:main"
+test-kvm-control = "msi_mpg_control.test_kvm_control:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/msi_mpg_control"]
