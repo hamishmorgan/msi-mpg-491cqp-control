@@ -2,6 +2,20 @@
 
 Linux/macOS controller for the MSI MPG 491CQP monitor's KVM functionality.
 
+## Quick Start - KVM Control
+
+**One-time setup:** Set monitor KVM to "Auto" mode via OSD
+
+**Then control KVM from command line:**
+```bash
+uv run msi-kvm switch hdmi1    # Switch to HDMI-1 (video + USB)
+uv run msi-kvm switch hdmi2    # Switch to HDMI-2 (video + USB)
+uv run msi-kvm switch dp1      # Switch to DisplayPort-1 (video + USB)
+uv run msi-kvm switch dp2      # Switch to DisplayPort-2 (video + USB)
+```
+
+In Auto mode, USB follows video input automatically via DDC/CI control.
+
 ## Hardware Details
 - **Model:** MSI MPG 491C OLED (Model code: FALCON)
 - **Product Code:** 16296 (0x3fa8)
