@@ -110,16 +110,16 @@ class MSI_MPG_491CQP:
     #     pass
 
 
-if __name__ == "__main__":
+def main():
     import sys
 
     monitor = MSI_MPG_491CQP()
 
     if len(sys.argv) < 2:
         print("Usage:")
-        print("  ./msi_kvm.py status              - Show current state")
-        print("  ./msi_kvm.py switch <input>      - Switch input (dp1, dp2, hdmi1, hdmi2)")
-        print("  ./msi_kvm.py vendor              - Read vendor codes")
+        print("  msi-kvm status              - Show current state")
+        print("  msi-kvm switch <input>      - Switch input (dp1, dp2, hdmi1, hdmi2)")
+        print("  msi-kvm vendor              - Read vendor codes")
         sys.exit(1)
 
     cmd = sys.argv[1]
@@ -160,3 +160,7 @@ if __name__ == "__main__":
     else:
         print(f"Unknown command: {cmd}")
         sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

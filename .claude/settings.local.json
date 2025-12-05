@@ -3,7 +3,13 @@
     "allow": [
       "Bash(ddcutil detect:*)",
       "Bash(ddcutil:*)",
-      "Bash(chmod:*)"
+      "Bash(chmod:*)",
+      "Bash(lsusb:*)",
+      "Bash(udevadm info:*)",
+      "Bash(getfacl:*)",
+      "Bash(python3:*)",
+      "Bash(lsmod:*)",
+      "Bash(dmesg:*)"
     ],
     "deny": [],
     "ask": []

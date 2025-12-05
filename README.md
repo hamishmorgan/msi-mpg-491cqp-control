@@ -90,9 +90,29 @@ Once protocol is understood:
 
 ## Dependencies
 
+### System packages
 ```bash
-sudo apt install ddcutil ddccontrol
+sudo apt install ddcutil ddccontrol libusb-1.0-0-dev libudev-dev
 ```
+
+### Python dependencies (managed by uv)
+```bash
+# Install uv if not already installed
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Sync dependencies
+uv sync
+```
+
+### HID device permissions
+To access the monitor's HID device without sudo:
+```bash
+sudo cp 99-msi-monitor.rules /etc/udev/rules.d/
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
+Then unplug and replug the monitor's USB cable, or reboot.
 
 ## Monitor Capabilities Summary
 

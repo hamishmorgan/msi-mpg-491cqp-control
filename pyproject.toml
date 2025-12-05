@@ -1,0 +1,20 @@
+[project]
+name = "msi-mpg-control"
+version = "0.1.0"
+description = "Linux/macOS controller for MSI MPG 491CQP monitor KVM functionality"
+requires-python = ">=3.8"
+dependencies = [
+    "hidapi>=0.14.0",
+]
+
+[project.scripts]
+msi-kvm = "msi_mpg_control.msi_kvm:main"
+hid-probe = "msi_mpg_control.hid_probe:main"
+watch-kvm-codes = "msi_mpg_control.watch_kvm_codes:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/msi_mpg_control"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
