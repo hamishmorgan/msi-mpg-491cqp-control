@@ -7,7 +7,9 @@
       "Bash(tshark:*)",
       "Bash(ffprobe:*)",
       "Bash(tesseract:*)",
-      "Bash(ffmpeg:*)"
+      "Bash(ffmpeg:*)",
+      "Bash(chmod:*)",
+      "Bash(python3:*)"
     ],
     "deny": [],
     "ask": []
