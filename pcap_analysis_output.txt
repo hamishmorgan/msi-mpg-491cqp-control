@@ -1,0 +1,754 @@
+Extracting USB HID data from comprehensive capture...
+This may take a minute...
+
+Total HID commands found: 9871
+  GET commands: 3122 (66 unique)
+  SET commands: 3452 (99 unique features)
+  STATUS commands: 1649 (1 unique)
+  Unknown commands: 1648
+
+======================================================================
+UNIQUE GET COMMANDS
+======================================================================
+5800110              (feature 00110 ) - seen 1649 times
+5800120              (feature 00120 ) - seen    5 times
+5800130              (feature 00130 ) - seen    3 times
+5800140              (feature 00140 ) - seen    3 times
+5800150              (feature 00150 ) - seen    3 times
+5800170              (feature 00170 ) - seen    8 times
+5800190              (feature 00190 ) - seen  192 times
+58001<0              (feature 001<0 ) - seen    1 times
+5800200              (feature 00200 ) - seen    1 times
+5800230              (feature 00230 ) - seen    1 times
+5800240              (feature 00240 ) - seen    1 times
+5800250              (feature 00250 ) - seen    1 times
+5800251              (feature 00251 ) - seen    1 times
+5800260              (feature 00260 ) - seen    1 times
+5800263              (feature 00263 ) - seen    1 times
+5800270              (feature 00270 ) - seen    1 times
+5800271              (feature 00271 ) - seen    1 times
+5800280              (feature 00280 ) - seen  180 times
+58002:0              (feature 002:0 ) - seen  174 times
+58002;0              (feature 002;0 ) - seen    1 times
+58002A0              (feature 002A0 ) - seen  178 times
+58002A1              (feature 002A1 ) - seen    4 times
+58002A2              (feature 002A2 ) - seen    4 times
+58002B0              (feature 002B0 ) - seen   17 times
+5800300              (feature 00300 ) - seen    1 times
+5800310              (feature 00310 ) - seen    1 times
+5800340              (feature 00340 ) - seen    1 times
+5800400              (feature 00400 ) - seen    1 times
+5800410              (feature 00410 ) - seen    1 times
+5800420              (feature 00420 ) - seen    1 times
+5800430              (feature 00430 ) - seen    1 times
+5800434              (feature 00434 ) - seen    1 times
+58004:0              (feature 004:0 ) - seen   17 times
+5800500              (feature 00500 ) - seen  182 times
+5800510              (feature 00510 ) - seen    1 times
+5800600              (feature 00600 ) - seen  176 times
+5800611              (feature 00611 ) - seen    1 times
+5800612              (feature 00612 ) - seen    1 times
+5800620              (feature 00620 ) - seen    1 times
+5800630              (feature 00630 ) - seen    4 times
+5800640              (feature 00640 ) - seen    1 times
+58006=0              (feature 006=0 ) - seen    1 times
+5800810              (feature 00810 ) - seen    1 times
+5800820              (feature 00820 ) - seen    1 times
+5800830              (feature 00830 ) - seen    1 times
+5800880              (feature 00880 ) - seen    1 times
+58008:0              (feature 008:0 ) - seen    1 times
+58008>0              (feature 008>0 ) - seen   17 times
+58008@0              (feature 008@0 ) - seen   51 times
+58008A0              (feature 008A0 ) - seen   17 times
+5800900              (feature 00900 ) - seen    1 times
+5800910              (feature 00910 ) - seen    1 times
+5800920              (feature 00920 ) - seen    1 times
+5800930              (feature 00930 ) - seen    1 times
+5800;00              (feature 00;00 ) - seen   17 times
+5800;20              (feature 00;20 ) - seen   17 times
+5800;21              (feature 00;21 ) - seen   17 times
+5800;22              (feature 00;22 ) - seen   17 times
+5800;23              (feature 00;23 ) - seen   17 times
+5800;50              (feature 00;50 ) - seen   17 times
+5800;51              (feature 00;51 ) - seen   17 times
+5800;60              (feature 00;60 ) - seen   17 times
+5800;61              (feature 00;61 ) - seen   17 times
+5800;70              (feature 00;70 ) - seen   17 times
+5800;71              (feature 00;71 ) - seen   17 times
+5800;90              (feature 00;90 ) - seen   17 times
+
+======================================================================
+SET COMMANDS WITH VALUE RANGES
+======================================================================
+
+Feature       :
+  Command prefix: 5b00
+  Unique values: 2
+    4340 (seen 1 times)
+    434b (seen 1 times)
+
+Feature 1     :
+  Command prefix: 5b001
+  Unique values: 1
+    4000 (seen 3 times)
+
+Feature 11    :
+  Command prefix: 5b0011
+  Unique values: 1
+    0000 (seen 1648 times)
+
+Feature 12    :
+  Command prefix: 5b0012
+  Unique values: 1
+    0017 (seen 5 times)
+
+Feature 130FA8T03410:
+  Command prefix: 5b00130FA8T03410
+  Unique values: 1
+    0037 (seen 3 times)
+
+Feature 15    :
+  Command prefix: 5b0015
+  Unique values: 1
+    0V59 (seen 3 times)
+
+Feature 17    :
+  Command prefix: 5b0017
+  Unique values: 1
+    0144 (seen 8 times)
+
+Feature 19    :
+  Command prefix: 5b0019
+  Unique values: 1
+    0000 (seen 192 times)
+
+Feature 1<    :
+  Command prefix: 5b001<
+  Unique values: 1
+    0013 (seen 1 times)
+
+Feature 1e0000000g0:
+  Command prefix: 5b001e0000000g0
+  Unique values: 1
+    1bbb (seen 1 times)
+
+Feature 1e0000000vv0:
+  Command prefix: 5b001e0000000vv0
+  Unique values: 1
+    1bbb (seen 8 times)
+
+Feature 1e00000014:
+  Command prefix: 5b001e00000014
+  Unique values: 1
+    1bbb (seen 1 times)
+
+Feature 1e0000001l2:
+  Command prefix: 5b001e0000001l2
+  Unique values: 1
+    1bbb (seen 1 times)
+
+Feature 1e0000001v0:
+  Command prefix: 5b001e0000001v0
+  Unique values: 1
+    1bbb (seen 1 times)
+
+Feature 1e0000002v2:
+  Command prefix: 5b001e0000002v2
+  Unique values: 1
+    1bbb (seen 1 times)
+
+Feature 1e00000040:
+  Command prefix: 5b001e00000040
+  Unique values: 1
+    1bbb (seen 1 times)
+
+Feature 1e0000010ll3:
+  Command prefix: 5b001e0000010ll3
+  Unique values: 1
+    1bbb (seen 1 times)
+
+Feature 1e0004000:
+  Command prefix: 5b001e0004000
+  Unique values: 1
+    pq01 (seen 1 times)
+
+Feature 1f01N0]0l01000000:
+  Command prefix: 5b001f01N0]0l01000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 1f10N0]0l01000000:
+  Command prefix: 5b001f10N0]0l01000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 1f11N0]0l01000000:
+  Command prefix: 5b001f11N0]0l01000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 1f?0N0]0l01000000:
+  Command prefix: 5b001f?0N0]0l01000000
+  Unique values: 1
+    0000 (seen 3 times)
+
+Feature 1f?0N0]0l02000000:
+  Command prefix: 5b001f?0N0]0l02000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 1f?0N0]0l03000000:
+  Command prefix: 5b001f?0N0]0l03000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 1g100100000000000:
+  Command prefix: 5b001g100100000000000
+  Unique values: 1
+    0000 (seen 2 times)
+
+Feature 1g200000000000000:
+  Command prefix: 5b001g200000000000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 1n100300000000000:
+  Command prefix: 5b001n100300000000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 20    :
+  Command prefix: 5b0020
+  Unique values: 6
+    0000 (seen 1 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 1 times)
+    0004 (seen 2 times)
+    0005 (seen 1 times)
+
+Feature 23    :
+  Command prefix: 5b0023
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 24    :
+  Command prefix: 5b0024
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 25    :
+  Command prefix: 5b0025
+  Unique values: 7
+    0000 (seen 3 times)
+    0001 (seen 2 times)
+    1000 (seen 2 times)
+    1001 (seen 1 times)
+    1002 (seen 1 times)
+    1003 (seen 1 times)
+    1004 (seen 1 times)
+
+Feature 26    :
+  Command prefix: 5b0026
+  Unique values: 6
+    0000 (seen 2 times)
+    3000 (seen 2 times)
+    3001 (seen 1 times)
+    3002 (seen 1 times)
+    3003 (seen 1 times)
+    3004 (seen 8 times)
+
+Feature 27    :
+  Command prefix: 5b0027
+  Unique values: 10
+    0000 (seen 6 times)
+    0001 (seen 3 times)
+    0002 (seen 1 times)
+    0003 (seen 1 times)
+    0004 (seen 1 times)
+    0005 (seen 1 times)
+    0006 (seen 1 times)
+    1000 (seen 1 times)
+    1001 (seen 1 times)
+    1002 (seen 9 times)
+
+Feature 28    :
+  Command prefix: 5b0028
+  Unique values: 2
+    0000 (seen 128 times)
+    0001 (seen 55 times)
+
+Feature 2:    :
+  Command prefix: 5b002:
+  Unique values: 5
+    0000 (seen 57 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 2 times)
+    0006 (seen 118 times)
+
+Feature 2;    :
+  Command prefix: 5b002;
+  Unique values: 5
+    0000 (seen 14 times)
+    0001 (seen 3 times)
+    0002 (seen 2 times)
+    0003 (seen 2 times)
+    0004 (seen 5 times)
+
+Feature 2<151811290000000:
+  Command prefix: 5b002<151811290000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2<253006850000000:
+  Command prefix: 5b002<253006850000000
+  Unique values: 1
+    0000 (seen 25 times)
+
+Feature 2<390002800000000:
+  Command prefix: 5b002<390002800000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2<390006850000000:
+  Command prefix: 5b002<390006850000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2<390011290000000:
+  Command prefix: 5b002<390011290000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2>000000000000000:
+  Command prefix: 5b002>000000000000000
+  Unique values: 1
+    0000 (seen 9 times)
+
+Feature 2>000000380000000:
+  Command prefix: 5b002>000000380000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2>013600000000000:
+  Command prefix: 5b002>013600000000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2>013600380000000:
+  Command prefix: 5b002>013600380000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2?000000000000000:
+  Command prefix: 5b002?000000000000000
+  Unique values: 1
+    0000 (seen 2 times)
+
+Feature 2?000000270000000:
+  Command prefix: 5b002?000000270000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2?000000380000000:
+  Command prefix: 5b002?000000380000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2?003900000000000:
+  Command prefix: 5b002?003900000000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2?003900270000000:
+  Command prefix: 5b002?003900270000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2?006300140000000:
+  Command prefix: 5b002?006300140000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2?006300380000000:
+  Command prefix: 5b002?006300380000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2?013800380000000:
+  Command prefix: 5b002?013800380000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 2A    :
+  Command prefix: 5b002A
+  Unique values: 8
+    0000 (seen 179 times)
+    0001 (seen 4 times)
+    1000 (seen 5 times)
+    1001 (seen 2 times)
+    1002 (seen 2 times)
+    2000 (seen 2 times)
+    2001 (seen 4 times)
+    2002 (seen 3 times)
+
+Feature 2B    :
+  Command prefix: 5b002B
+  Unique values: 2
+    0000 (seen 17 times)
+    0001 (seen 2 times)
+
+Feature 30    :
+  Command prefix: 5b0030
+  Unique values: 7
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 1 times)
+    0004 (seen 1 times)
+    0005 (seen 1 times)
+    0006 (seen 1 times)
+    0007 (seen 5 times)
+
+Feature 31    :
+  Command prefix: 5b0031
+  Unique values: 2
+    0000 (seen 2 times)
+    0001 (seen 1 times)
+
+Feature 34    :
+  Command prefix: 5b0034
+  Unique values: 5
+    0000 (seen 2 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 1 times)
+    0004 (seen 1 times)
+
+Feature 4     :
+  Command prefix: 5b004
+  Unique values: 2
+    340b (seen 1 times)
+    34bb (seen 1 times)
+
+Feature 40    :
+  Command prefix: 5b0040
+  Unique values: 6
+    0000 (seen 1 times)
+    0036 (seen 1 times)
+    0064 (seen 2 times)
+    0067 (seen 1 times)
+    0070 (seen 1 times)
+    0100 (seen 1 times)
+
+Feature 41    :
+  Command prefix: 5b0041
+  Unique values: 6
+    0000 (seen 1 times)
+    0047 (seen 1 times)
+    0065 (seen 1 times)
+    0066 (seen 1 times)
+    0070 (seen 1 times)
+    0100 (seen 1 times)
+
+Feature 42    :
+  Command prefix: 5b0042
+  Unique values: 6
+    0000 (seen 3 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 1 times)
+    0004 (seen 1 times)
+    0005 (seen 1 times)
+
+Feature 43    :
+  Command prefix: 5b0043
+  Unique values: 5
+    0000 (seen 1 times)
+    0001 (seen 2 times)
+    0002 (seen 1 times)
+    40bb (seen 1 times)
+    4bbb (seen 2 times)
+
+Feature 434   :
+  Command prefix: 5b00434
+  Unique values: 1
+    None (seen 1 times)
+
+Feature 4:    :
+  Command prefix: 5b004:
+  Unique values: 2
+    0000 (seen 18 times)
+    0001 (seen 1 times)
+
+Feature 50    :
+  Command prefix: 5b0050
+  Unique values: 4
+    0000 (seen 181 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 2 times)
+
+Feature 51    :
+  Command prefix: 5b0051
+  Unique values: 2
+    0000 (seen 1 times)
+    0001 (seen 2 times)
+
+Feature 60    :
+  Command prefix: 5b0060
+  Unique values: 3
+    0000 (seen 136 times)
+    0001 (seen 5 times)
+    0002 (seen 36 times)
+
+Feature 61    :
+  Command prefix: 5b0061
+  Unique values: 4
+    1000 (seen 2 times)
+    1003 (seen 1 times)
+    2000 (seen 2 times)
+    2003 (seen 1 times)
+
+Feature 62    :
+  Command prefix: 5b0062
+  Unique values: 2
+    0000 (seen 1 times)
+    0003 (seen 1 times)
+
+Feature 63    :
+  Command prefix: 5b0063
+  Unique values: 3
+    0000 (seen 1 times)
+    0001 (seen 5 times)
+    0002 (seen 2 times)
+
+Feature 64    :
+  Command prefix: 5b0064
+  Unique values: 4
+    0000 (seen 2 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0004 (seen 1 times)
+
+Feature 65    :
+  Command prefix: 5b0065
+  Unique values: 1
+    0001 (seen 2 times)
+
+Feature 66    :
+  Command prefix: 5b0066
+  Unique values: 1
+    0001 (seen 3 times)
+
+Feature 6<000000000000000:
+  Command prefix: 5b006<000000000000000
+  Unique values: 1
+    0000 (seen 2 times)
+
+Feature 6<000002620000000:
+  Command prefix: 5b006<000002620000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 6<142800000000000:
+  Command prefix: 5b006<142800000000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 6<142802620000000:
+  Command prefix: 5b006<142802620000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 6<142805620000000:
+  Command prefix: 5b006<142805620000000
+  Unique values: 1
+    0000 (seen 1 times)
+
+Feature 6=    :
+  Command prefix: 5b006=
+  Unique values: 3
+    0000 (seen 2 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+
+Feature 6>    :
+  Command prefix: 5b006>
+  Unique values: 4
+    0000 (seen 1 times)
+    0001 (seen 1 times)
+    0002 (seen 6 times)
+    0003 (seen 21 times)
+
+Feature 81    :
+  Command prefix: 5b0081
+  Unique values: 6
+    0000 (seen 1 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 1 times)
+    0004 (seen 1 times)
+    0005 (seen 1 times)
+
+Feature 82    :
+  Command prefix: 5b0082
+  Unique values: 6
+    0005 (seen 1 times)
+    0010 (seen 1 times)
+    0015 (seen 1 times)
+    0020 (seen 2 times)
+    0025 (seen 1 times)
+    0030 (seen 1 times)
+
+Feature 83    :
+  Command prefix: 5b0083
+  Unique values: 2
+    0000 (seen 2 times)
+    0001 (seen 1 times)
+
+Feature 88    :
+  Command prefix: 5b0088
+  Unique values: 2
+    0000 (seen 2 times)
+    0001 (seen 1 times)
+
+Feature 8:    :
+  Command prefix: 5b008:
+  Unique values: 2
+    0000 (seen 2 times)
+    0001 (seen 1 times)
+
+Feature 8>    :
+  Command prefix: 5b008>
+  Unique values: 3
+    0000 (seen 15 times)
+    0001 (seen 3 times)
+    0002 (seen 1 times)
+
+Feature 8@    :
+  Command prefix: 5b008@
+  Unique values: 2
+    0000 (seen 1 times)
+    0001 (seen 2 times)
+
+Feature 8A    :
+  Command prefix: 5b008A
+  Unique values: 2
+    0000 (seen 18 times)
+    0001 (seen 1 times)
+
+Feature 90    :
+  Command prefix: 5b0090
+  Unique values: 12
+    0000 (seen 1 times)
+    0001 (seen 2 times)
+    0002 (seen 2 times)
+    0003 (seen 1 times)
+    0004 (seen 1 times)
+    0005 (seen 1 times)
+    0006 (seen 1 times)
+    0007 (seen 1 times)
+    0008 (seen 1 times)
+    0009 (seen 1 times)
+    0010 (seen 1 times)
+    0011 (seen 1 times)
+
+Feature 91    :
+  Command prefix: 5b0091
+  Unique values: 12
+    0000 (seen 1 times)
+    0001 (seen 1 times)
+    0002 (seen 1 times)
+    0003 (seen 3 times)
+    0004 (seen 1 times)
+    0005 (seen 1 times)
+    0006 (seen 1 times)
+    0007 (seen 1 times)
+    0008 (seen 1 times)
+    0009 (seen 1 times)
+    0010 (seen 1 times)
+    0011 (seen 1 times)
+
+Feature 92    :
+  Command prefix: 5b0092
+  Unique values: 3
+    0000 (seen 1 times)
+    0001 (seen 1 times)
+    0011 (seen 3 times)
+
+Feature 93    :
+  Command prefix: 5b0093
+  Unique values: 3
+    0000 (seen 1 times)
+    0005 (seen 3 times)
+    0011 (seen 1 times)
+
+Feature ;0    :
+  Command prefix: 5b00;0
+  Unique values: 3
+    0000 (seen 1 times)
+    0001 (seen 19 times)
+    0002 (seen 1 times)
+
+Feature ;2    :
+  Command prefix: 5b00;2
+  Unique values: 12
+    0000 (seen 18 times)
+    1000 (seen 18 times)
+    1001 (seen 1 times)
+    2000 (seen 18 times)
+    2001 (seen 1 times)
+    3000 (seen 1 times)
+    3001 (seen 1 times)
+    3002 (seen 1 times)
+    3003 (seen 18 times)
+    3004 (seen 1 times)
+    3005 (seen 1 times)
+    3006 (seen 1 times)
+
+Feature ;5    :
+  Command prefix: 5b00;5
+  Unique values: 4
+    0000 (seen 17 times)
+    0001 (seen 3 times)
+    1000 (seen 17 times)
+    1001 (seen 3 times)
+
+Feature ;6    :
+  Command prefix: 5b00;6
+  Unique values: 5
+    0000 (seen 17 times)
+    0001 (seen 3 times)
+    1000 (seen 16 times)
+    1001 (seen 1 times)
+    1002 (seen 2 times)
+
+Feature ;7    :
+  Command prefix: 5b00;7
+  Unique values: 5
+    0000 (seen 17 times)
+    0001 (seen 3 times)
+    1000 (seen 17 times)
+    1001 (seen 1 times)
+    1002 (seen 3 times)
+
+Feature ;9    :
+  Command prefix: 5b00;9
+  Unique values: 2
+    0000 (seen 18 times)
+    0001 (seen 1 times)
+
+======================================================================
+STATUS COMMANDS (68...)
+======================================================================
+6800;30              - seen 1649 times
+
+======================================================================
+UNKNOWN COMMAND TYPES
+======================================================================
+6b00;30000           - seen 1648 times
+
+======================================================================
+✓ Detailed analysis saved to: wireshark_comprehensive_analysis.json
+======================================================================

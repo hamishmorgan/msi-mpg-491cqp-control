@@ -1,0 +1,18 @@
+======================================================================
+VIDEO TIMELINE EXTRACTION
+======================================================================
+Video duration: 1838.2 seconds (30.6 minutes)
+Extracting frames every 10 seconds...
+Traceback (most recent call last):
+  File "/home/hamish/src/msi-mpg-491cqp-control/extract_video_timeline.py", line 198, in <module>
+    main()
+    ~~~~^^
+  File "/home/hamish/src/msi-mpg-491cqp-control/extract_video_timeline.py", line 174, in main
+    frames, timestamps = extract_frames(video_path, output_dir, interval_seconds=10)
+                         ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/hamish/src/msi-mpg-491cqp-control/extract_video_timeline.py", line 41, in extract_frames
+    result = subprocess.run(cmd, capture_output=True, stderr=subprocess.PIPE)
+  File "/home/hamish/.local/share/uv/python/cpython-3.14.0-linux-x86_64-gnu/lib/python3.14/subprocess.py", line 549, in run
+    raise ValueError('stdout and stderr arguments may not be used '
+                     'with capture_output.')
+ValueError: stdout and stderr arguments may not be used with capture_output.
