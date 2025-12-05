@@ -19,7 +19,12 @@
       "Bash(do printf \"%s = \" \"$val\":*)",
       "Bash(.venv/bin/python3:*)",
       "Bash(/home/hamish/.dotnet/tools/ilspycmd app/MonitorControlLibrary.dll -o decompiled/ -p)",
-      "Bash(objdump:*)"
+      "Bash(objdump:*)",
+      "Bash(tshark:*)",
+      "Bash(/tmp/decode_hid.sh:*)",
+      "Bash(while read num data)",
+      "Bash(do [ -n \"$data\" ])",
+      "Bash(./test_kvm_fixed.py:*)"
     ],
     "deny": [],
     "ask": []

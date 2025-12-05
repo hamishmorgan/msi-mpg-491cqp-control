@@ -4,14 +4,23 @@ Linux/macOS controller for the MSI MPG 491CQP monitor's KVM functionality.
 
 ## Quick Start - KVM Control
 
-**One-time setup:** Set monitor KVM to "Auto" mode via OSD
-
-**Then control KVM from command line:**
+### Switch Video + USB Together (Recommended)
 ```bash
+# First, enable Auto mode (USB follows video input)
+uv run msi-kvm kvm auto
+
+# Then switch inputs (video + USB automatically follow)
 uv run msi-kvm switch hdmi1    # Switch to HDMI-1 (video + USB)
 uv run msi-kvm switch hdmi2    # Switch to HDMI-2 (video + USB)
 uv run msi-kvm switch dp1      # Switch to DisplayPort-1 (video + USB)
 uv run msi-kvm switch dp2      # Switch to DisplayPort-2 (video + USB)
+```
+
+### Manual KVM Mode Control
+```bash
+uv run msi-kvm kvm auto        # Auto-switch USB with video (recommended)
+uv run msi-kvm kvm upstream    # Lock USB to upstream port
+uv run msi-kvm kvm typec       # Lock USB to Type-C port
 ```
 
 In Auto mode, USB follows video input automatically via DDC/CI control.
@@ -66,13 +75,13 @@ See `SLEEP-WORKAROUNDS.md` for setup details.
 
 ## Investigation Results
 
-Extensive reverse engineering determined:
+Extensive reverse engineering successfully completed:
 
 ✅ **Video switching** - VCP 0x60 works perfectly
 ✅ **USB switching** - Works via monitor's Auto mode
+✅ **KVM mode control** - USB HID protocol reverse engineered and working!
 ✅ **Windows utility** - Uses DDC/CI for video switching (VCP 0x60)
 ✅ **Wake-on-LAN** - Solves sleeping computer issue
-🔍 **KVM mode control** - Windows utility CAN change this, commands not yet discovered
 
 ### What We Tested
 
@@ -82,13 +91,19 @@ Extensive reverse engineering determined:
 4. **Direct code testing** - Codes 0x5C, 0x69, 0x83-0x87 all return "unsupported"
 5. **Manual analysis** - Confirmed three KVM modes (Auto/Upstream/Type C)
 
-### Current Status
+### Protocol Discovery
 
-**User confirmed:** Windows utility DOES programmatically change KVM mode (no OSD, 1-2 seconds, direct command).
+**Method:** Reverse engineering via:
+1. Decompiled MSI Gaming Intelligence .NET application
+2. Windows USB packet capture (Wireshark/USBPcap)
+3. Protocol analysis and testing
 
-**Next step:** Capture actual DDC/CI commands from Windows utility using API Monitor or hardware I2C capture.
+**Discovery:** Monitor uses custom ASCII protocol over USB HID device (1462:3fa4):
+- **Report ID:** 0x01 (critical - 0x00 doesn't work!)
+- **Command format:** `5b008>VVVV\r` where VVVV = mode (0000=Auto, 0001=Upstream, 0002=Type-C)
+- **Transport:** USB HID interrupt endpoint, 65-byte reports
 
-See `WINDOWS-DDC-CAPTURE.md` and `PROJECT-STATUS.md` for detailed investigation findings and next steps.
+See `USB-CAPTURE-ANALYSIS.md` and `KVM-PROTOCOL-DISCOVERED.md` for complete technical details.
 
 ## Manufacturer-Specific VCP Codes
 
