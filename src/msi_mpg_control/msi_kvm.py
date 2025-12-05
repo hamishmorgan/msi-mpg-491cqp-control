@@ -9,6 +9,7 @@ import subprocess
 import re
 from enum import IntEnum
 from typing import Optional
+import hid
 
 
 class Input(IntEnum):
@@ -19,8 +20,19 @@ class Input(IntEnum):
     HDMI2 = 0x12
 
 
+class KVMMode(IntEnum):
+    """KVM switching modes"""
+    AUTO = 0       # Auto-switch based on active video input
+    UPSTREAM = 1   # Fixed to upstream port
+    TYPEC = 2      # Fixed to Type-C port
+
+
 class MSI_MPG_491CQP:
     """Controller for MSI MPG 491CQP monitor"""
+
+    # USB HID device IDs for KVM control
+    USB_VID = 0x1462
+    USB_PID = 0x3FA4
 
     def __init__(self, i2c_bus: str = "/dev/i2c-0"):
         self.i2c_bus = i2c_bus
@@ -104,10 +116,65 @@ class MSI_MPG_491CQP:
         result = self.get_vcp(0xFF)
         return (result['mh'] << 24) | (result['ml'] << 16) | (result['sh'] << 8) | result['sl']
 
-    # TODO: Add KVM control methods once protocol is reverse engineered
-    # def switch_kvm(self, port: int):
-    #     """Switch KVM to specified port (USB + video)"""
-    #     pass
+    def _send_hid_command(self, command: str) -> bool:
+        """
+        Send command to monitor via USB HID interface.
+
+        The monitor uses a custom ASCII protocol over USB HID:
+        - Report ID: 0x01
+        - Command format: ASCII string terminated with \\r
+        - Packet size: 65 bytes (1 byte report ID + 64 byte payload)
+
+        Args:
+            command: ASCII command string (without \\r, will be added)
+
+        Returns:
+            True if command sent successfully
+
+        Raises:
+            RuntimeError: If HID device cannot be opened or write fails
+        """
+        try:
+            device = hid.device()
+            device.open(self.USB_VID, self.USB_PID)
+
+            # Build HID report
+            # Byte 0: Report ID = 0x01 (critical - 0x00 doesn't work!)
+            # Bytes 1+: ASCII command with \\r terminator
+            # Remaining bytes: Zero padding to 64 bytes payload
+            cmd_bytes = (command + '\r').encode('ascii')
+            report = bytearray(65)  # Report ID + 64 bytes payload
+            report[0] = 0x01  # Report ID must be 0x01
+            report[1:1+len(cmd_bytes)] = cmd_bytes
+
+            device.write(bytes(report))
+            device.close()
+            return True
+
+        except Exception as e:
+            raise RuntimeError(f"HID command failed: {e}")
+
+    def set_kvm_mode(self, mode: KVMMode):
+        """
+        Set KVM switching mode.
+
+        This controls how the monitor switches USB keyboard/mouse between computers:
+        - AUTO: Automatically follows video input (default behavior)
+        - UPSTREAM: Fixed to upstream USB port (doesn't switch with video)
+        - TYPEC: Fixed to Type-C USB port (doesn't switch with video)
+
+        Args:
+            mode: KVM mode to set
+
+        Note: This uses the MSI Gaming Controller USB HID device (1462:3fa4).
+              If you switch to a mode that routes USB to a different computer,
+              this function will lose access to the device.
+        """
+        # Protocol discovered via USB capture and reverse engineering:
+        # SET command format: "5b008>VVVV\\r" where VVVV is mode value as 4-digit decimal
+        value = f"{mode:04d}"
+        command = f"5b008>{value}"
+        self._send_hid_command(command)
 
 
 def main():
@@ -117,8 +184,9 @@ def main():
 
     if len(sys.argv) < 2:
         print("Usage:")
-        print("  msi-kvm status              - Show current state")
+        print("  msi-kvm status              - Show current video input")
         print("  msi-kvm switch <input>      - Switch input (dp1, dp2, hdmi1, hdmi2)")
+        print("  msi-kvm kvm <mode>          - Set KVM mode (auto, upstream, typec)")
         print("  msi-kvm vendor              - Read vendor codes")
         sys.exit(1)
 
@@ -148,6 +216,33 @@ def main():
         print(f"Switching to {target.name}...")
         monitor.set_input(target)
         print("Done")
+
+    elif cmd == "kvm":
+        if len(sys.argv) < 3:
+            print("Error: specify KVM mode (auto, upstream, typec)")
+            sys.exit(1)
+
+        mode_map = {
+            'auto': KVMMode.AUTO,
+            'upstream': KVMMode.UPSTREAM,
+            'typec': KVMMode.TYPEC,
+            'type-c': KVMMode.TYPEC,
+        }
+
+        target = mode_map.get(sys.argv[2].lower())
+        if target is None:
+            print(f"Error: invalid KVM mode '{sys.argv[2]}'")
+            sys.exit(1)
+
+        print(f"Setting KVM mode to {target.name}...")
+        try:
+            monitor.set_kvm_mode(target)
+            print("Done")
+            if target != KVMMode.AUTO:
+                print(f"Note: USB switched to {target.name} port (may lose access to this computer)")
+        except RuntimeError as e:
+            print(f"Error: {e}")
+            sys.exit(1)
 
     elif cmd == "vendor":
         print("Vendor-specific codes:")

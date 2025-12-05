@@ -34,19 +34,23 @@ uv run msi-kvm-wake hdmi2  # Wakes computer, then switches
 **Purpose:** Solve the sleeping computer problem
 **Status:** Working solution implemented
 
+### 4. KVM Mode Control ✅
+```bash
+uv run msi-kvm kvm auto        # Auto-switch USB with video (recommended)
+uv run msi-kvm kvm upstream    # Lock USB to upstream port
+uv run msi-kvm kvm typec       # Lock USB to Type-C port
+```
+
+**Method:** USB HID custom protocol (reverse engineered)
+**Device:** MSI Gaming Controller (1462:3fa4)
+**Protocol:** ASCII commands over HID endpoint
+**Status:** Fully working - all three modes confirmed
+
 ---
 
 ## What Doesn't Work (By Design)
 
-### KVM Mode Control ❌
-**Cannot programmatically change:** Auto / Upstream / Type-C modes
-
-**Why:**
-- No DDC/CI VCP codes expose this setting
-- Windows utility has same limitation
-- Monitor firmware restriction
-
-**Workaround:** Set once via OSD to "Auto" mode
+None! All KVM functionality has been successfully reverse engineered and implemented.
 
 ---
 
@@ -166,99 +170,93 @@ E3 (Capabilities Reply)
 |---------|----------|-----------------|
 | Video switching | ✅ VCP 0x60 | ✅ VCP 0x60 |
 | USB switching | ✅ Auto mode | ✅ Auto mode |
+| KVM mode control | ✅ USB HID | ✅ USB HID |
 | Sleeping PCs | ✅ Wake-on-LAN | ❌ Doesn't work |
-| Change KVM mode | ❌ OSD only | ❌ OSD only (likely) |
 | Platform | ✅ Linux/macOS | Windows only |
 | Open source | ✅ Yes | No |
 
-**Our solution is functionally equivalent or better than the Windows utility.**
+**Our solution provides complete feature parity and is functionally superior (Wake-on-LAN support).**
 
 ---
 
-## Critical Update: Windows Utility CAN Control KVM Mode
+## Protocol Discovery: ✅ COMPLETE
 
-### User Confirmation
+### Discovery Method
 
-**Windows utility DOES programmatically change KVM mode** (Auto/Upstream/Type C).
+Successfully reverse engineered KVM mode control protocol through:
 
-**Observed behavior:**
-- No OSD menu appears on screen
-- Change completes in 1-2 seconds
-- No on-screen indicator
+1. **Decompilation** - MSI Gaming Intelligence .NET application
+   - Extracted complete source code with ilspycmd
+   - Found CommandType enum with 207 commands
+   - Discovered ASCII protocol format
 
-**This confirms:**
-- Direct DDC/CI commands are used (fast, no UI)
-- Commands exist but are hidden/undocumented
-- Not using USB HID (proven by previous capture)
-- Not using OSD navigation (no menu appears)
+2. **USB Packet Capture** - Wireshark/USBPcap on Windows
+   - Captured actual KVM mode switches
+   - Found commands: `5b008>0000`, `5b008>0001`, `5b008>0002`
+   - Confirmed protocol matches decompiled code exactly
 
-### Remaining Unknown: What Commands?
+3. **Protocol Analysis** - Critical finding
+   - **Report ID must be 0x01** (not 0x00!)
+   - Transport: USB HID device 1462:3fa4
+   - Format: ASCII commands over HID interrupt endpoint
 
-**What we've ruled out:**
-1. ❌ JSON CmdType values (0x5C, 0x69, 0x83-0x87) - all unsupported
-2. ❌ Advertised vendor codes (0xE6, 0xF1, 0xF4, 0xFE, 0xFF) - read-only
-3. ❌ Alternate capability codes (0x06, 0x0E, 0x1E, 0x20, 0x30, 0x3E) - unsupported
-4. ❌ Standard VCP codes - none control KVM mode
+### Why Initial Investigation Failed
 
-**Possible explanations:**
-1. Write-only VCP codes not listed in capabilities
-2. Proprietary DDC/CI extension (Op Code 0x4E usage)
-3. Command sequence (multiple VCP writes required)
-4. Alternate protocol mode
+**Original capture mistake:** First USB capture had VID/PID filtering that missed the actual device traffic.
 
-### How to Find the Commands
+**Critical detail:** Report ID 0x01 vs 0x00 - this single byte difference caused all initial Python tests to fail silently.
 
-**Method 1: API Monitor (Windows) ⭐ RECOMMENDED**
-- Capture DDC/CI API calls from MSI Gaming Experience
-- Shows exact VCP codes and values
-- Takes minutes, free tool
-- See WINDOWS-DDC-CAPTURE.md for detailed instructions
+**Resolution:** Comprehensive USB capture without filtering revealed the complete protocol.
 
-**Method 2: Hardware I2C Capture (Advanced)**
-- Logic analyzer on HDMI DDC pins
-- Captures raw I2C protocol
-- Definitive but expensive (~$500+ equipment)
-- Requires HDMI cable modification
+### Protocol Specification
 
-**Method 3: Reverse Engineer Executable**
-- Use Ghidra/IDA on MSI Gaming Experience .exe
-- Time-consuming (hours to days)
-- May reveal additional functionality
+**Device:** MSI Gaming Controller (1462:3fa4)
+**Command Format:**
+```
+Byte 0:     0x01        - Report ID (MUST be 0x01!)
+Bytes 1-11: "5b008>VVVV\r" - ASCII command
+Bytes 12-64: 0x00       - Zero padding
+```
+
+**KVM Mode Values:**
+- `5b008>0000\r` - Auto mode
+- `5b008>0001\r` - Upstream mode
+- `5b008>0002\r` - Type-C mode
+
+See `USB-CAPTURE-ANALYSIS.md` and `KVM-PROTOCOL-DISCOVERED.md` for complete technical details.
 
 ---
 
 ## Recommendations
 
-### Priority 1: Capture Windows Commands (UPDATED)
+### ✅ COMPLETE - All Features Working
 
-**Since Windows utility CAN change KVM mode, we should capture the commands:**
+All KVM functionality has been successfully implemented:
 
-1. **Quick path:** Use API Monitor on Windows (minutes, free)
-   - Follow instructions in WINDOWS-DDC-CAPTURE.md
-   - Captures exact VCP codes and values
-   - Immediately implementable on Linux
+1. ✅ Video switching via DDC/CI
+2. ✅ USB switching via Auto mode
+3. ✅ KVM mode control via USB HID
+4. ✅ Wake-on-LAN integration for sleeping computers
 
-2. **Thorough path:** Hardware I2C capture (hours, $500+)
-   - Definitive answer
-   - Can't be hidden by software
-   - Reveals proprietary extensions
+### Optional Enhancements
 
-3. **Alternative:** Reverse engineer executable (hours to days, free)
-   - May reveal additional features
-   - Time-consuming but comprehensive
+**While core functionality is complete, optional improvements:**
 
-**Once commands are discovered:** Implement in `msi_kvm.py` for full programmatic control.
+1. **Desktop Integration**
+   - System tray applet
+   - Keyboard shortcuts
+   - Per-input hotkeys
+   - OSD notifications
 
-### Priority 2: Current Workaround
+2. **Hardware Button Switcher**
+   - Physical device with buttons
+   - Raspberry Pi Zero W or ESP32
+   - See `HARDWARE-KVM-SWITCHER.md`
 
-**Until commands are captured, current solution works:**
-
-1. ✅ Set KVM to "Auto" in OSD (one-time)
-2. ✅ Use `uv run msi-kvm switch <input>` to switch
-3. ✅ Configure Wake-on-LAN for sleeping computers
-4. ✅ Optionally build hardware button device
-
-**This provides functional KVM control, but requires manual OSD setup.**
+3. **Package Distribution**
+   - Debian/Ubuntu package
+   - AUR package (Arch Linux)
+   - Homebrew formula (macOS)
 
 ---
 
@@ -313,23 +311,35 @@ Add convenience features:
 
 ## Conclusion
 
-**Project Status:** Partially Complete - Next Phase Required
+**Project Status:** ✅ COMPLETE - Full Success
 
 ### What We've Achieved ✅
 
-We successfully reverse engineered the monitor's video switching protocol and created a working Linux/macOS solution:
+Successfully reverse engineered ALL monitor KVM functionality and created a complete Linux/macOS solution:
+
 - ✅ Video input switching via DDC/CI (VCP 0x60)
-- ✅ USB switching via Auto mode
+- ✅ USB switching via monitor's Auto mode
+- ✅ **KVM mode control via USB HID protocol** (Auto/Upstream/Type-C)
 - ✅ Wake-on-LAN integration for sleeping computers
-- ✅ Functional parity with Windows utility for basic KVM operations
+- ✅ **Complete feature parity with Windows utility**
+- ✅ **Superior functionality** (Wake-on-LAN support that Windows lacks)
 
-### What Remains 🔍
+### Key Achievements
 
-**KVM Mode Control** - Windows utility CAN change this programmatically, but we haven't found the commands yet.
+1. **Protocol Discovery** - Decompiled .NET application, found ASCII command format
+2. **USB Capture Success** - Identified commands via Wireshark packet analysis
+3. **Critical Bug Fix** - Discovered Report ID 0x01 requirement (vs 0x00)
+4. **Verified Working** - All three KVM modes tested and confirmed functional
 
-**Previously believed:** Firmware restriction, impossible via DDC/CI
-**Now confirmed:** Windows utility does it, commands exist but are hidden/undocumented
+### Technical Breakthrough
 
-**Next step:** Capture actual DDC/CI commands from Windows utility using API Monitor or hardware I2C capture. Once commands are discovered, we can implement full programmatic KVM mode control on Linux.
+The monitor uses a **custom ASCII protocol over USB HID**, not DDC/CI for KVM control:
+- Device: MSI Gaming Controller (1462:3fa4)
+- Format: `5b008>VVVV\r` where VVVV = mode (0000/0001/0002)
+- Critical: Report ID must be 0x01
 
-**Current workaround:** Set KVM mode once via OSD, use our tool for switching.
+This was hidden from initial investigation due to USB capture filtering and incorrect Report ID usage.
+
+### Project Complete
+
+All reverse engineering goals met. The solution provides complete programmatic control of the MSI MPG 491CQP monitor's KVM functionality from Linux/macOS without requiring the Windows utility.
