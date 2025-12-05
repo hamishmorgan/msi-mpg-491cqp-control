@@ -1,31 +1,13 @@
 {
   "permissions": {
     "allow": [
-      "Bash(ddcutil detect:*)",
-      "Bash(ddcutil:*)",
-      "Bash(chmod:*)",
-      "Bash(lsusb:*)",
-      "Bash(udevadm info:*)",
-      "Bash(getfacl:*)",
-      "Bash(python3:*)",
-      "Bash(lsmod:*)",
-      "Bash(dmesg:*)",
-      "Bash(xxd:*)",
-      "Bash(for val in \"ADAw\" \"ADAx\" \"ADAy\" \"ADAz\" \"ADA0\" \"ADA1\" \"ADE0\" \"ADE1\" \"ADE2\")",
-      "Bash(do echo -n \"$val: \")",
-      "Bash(done)",
-      "Bash(do echo \"$val:\")",
-      "Bash(while read val)",
-      "Bash(do printf \"%s = \" \"$val\":*)",
-      "Bash(.venv/bin/python3:*)",
-      "Bash(/home/hamish/.dotnet/tools/ilspycmd app/MonitorControlLibrary.dll -o decompiled/ -p)",
-      "Bash(objdump:*)",
+      "Bash(tee:*)",
+      "Bash(for cmd in AIDualMode AmbientRGBLight AspectRatio AudioVolume AutoBrightnessControl DPKVMSetting HDMI1KVMSetting HDMI2KVMSetting TypeCKVMSetting)",
+      "Bash(do echo -n \"$cmd: \")",
       "Bash(tshark:*)",
-      "Bash(/tmp/decode_hid.sh:*)",
-      "Bash(while read num data)",
-      "Bash(do [ -n \"$data\" ])",
-      "Bash(./test_kvm_fixed.py:*)",
-      "Bash(VVVVr\"\n- **Critical finding:** Report ID must be 0x01 (not 0x00!)\n\n### Protocol Specification\n- Device: MSI Gaming Controller (1462:3fa4)\n- Transport: USB HID interrupt endpoint\n- Report structure: [0x01][ASCII command][padding to 64 bytes]\n- Commands:\n  - 5b008>0000\\r = Auto mode\n  - 5b008>0001\\r = Upstream mode\n  - 5b008>0002\\r = Type-C mode\n\n### New Files\n- test_kvm_fixed.py - Working test script with correct Report ID\n- USB-CAPTURE-ANALYSIS.md - Complete protocol analysis and findings\n\n### Updated Files\n- src/msi_mpg_control/msi_kvm.py - Added KVM control methods\n- README.md - Updated quick start, added KVM commands, marked complete\n- PROJECT-STATUS.md - Changed status to COMPLETE, added protocol details\n\n## Why Previous Tests Failed\n\n1. Initial USB capture used VID/PID filtering that missed traffic\n2. Python tests used Report ID 0x00 instead of required 0x01\n3. Single-byte difference caused commands to be silently ignored\n\n## Testing Confirmed\n\n✅ Auto mode - switches USB with video input\n✅ Upstream mode - locks USB to upstream port  \n✅ Type-C mode - locks USB to Type-C port\n\n## Project Status\n\n🎉 COMPLETE - All reverse engineering goals achieved!\n\nFull programmatic control of MSI MPG 491CQP KVM functionality from\nLinux/macOS without Windows utility.\n\n🚀 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
+      "Bash(ffprobe:*)",
+      "Bash(tesseract:*)",
+      "Bash(ffmpeg:*)"
     ],
     "deny": [],
     "ask": []

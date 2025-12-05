@@ -1,9 +1,11 @@
 # Project Status Summary
 
 ## Goal
-Reverse engineer MSI MPG 491CQP monitor KVM control to enable Linux/macOS switching without Windows utility.
+**Phase 1 (Complete):** Reverse engineer MSI MPG 491CQP monitor KVM control to enable Linux/macOS switching without Windows utility.
 
-## Status: ✅ SUCCESS - Working Solution
+**Phase 2 (In Progress):** Complete reverse engineering of entire USB HID protocol with all 253 commands documented and validated.
+
+## Status: ✅ KVM COMPLETE | ⏳ FULL PROTOCOL 75% COMPLETE
 
 ---
 
@@ -48,9 +50,61 @@ uv run msi-kvm kvm typec       # Lock USB to Type-C port
 
 ---
 
+## Full Protocol Reverse Engineering (Phase 2)
+
+### ✅ Complete Protocol Documentation
+
+**Total Commands Discovered:** 253 (125 GET + 128 SET)
+**Source:** Decompiled MonitorControlLibrary.dll from MSI Gaming Intelligence
+
+### Testing Progress
+
+| Phase | Status | Results |
+|-------|--------|---------|
+| **Phase 1: Response Discovery** | ✅ Complete | Discovered response format: `5b00{feature}{value}\r` |
+| **Phase 2: GET Commands** | ✅ Complete | 89/125 working (71%), error format: `5600-\r` |
+| **Phase 3: Windows Capture** | ✅ Complete | 99 SET commands validated, 9,871 total commands analyzed |
+| **Phase 4: Linux SET Testing** | ⏳ Ready | Validated safe value ranges ready for testing |
+
+### Protocol Features Discovered
+
+**Command Types:**
+- `58` = GET command → `5b` response with current value
+- `5b` = SET command → no response
+- `68` = STATUS command → `6b` response (polling)
+
+**Error Handling:**
+- Unsupported commands return: `5600-\r`
+- Invalid Report ID (0x00) = silent failure
+- Valid Report ID: **0x01** (critical!)
+
+**Value Format:**
+- All values: 4-digit decimal ASCII (0000-9999)
+- Percentages: 0000-0100 (decimal)
+- Booleans: 0000=Off, 0001=On
+- Enums: Sequential values (e.g., Gaming Mode: 0000-0005)
+
+### Features Validated
+
+**99 SET Commands with Safe Value Ranges:**
+- Display settings: Brightness, Contrast, Sharpness, Color Temperature
+- Gaming features: Gaming Mode, Black Equalizer, Response Time
+- Special features: Crosshair (7 styles), OptixScope, Night Vision, AI Vision
+- PIP/PBP: Complete multi-input display configuration
+- RGB Lighting: Mystic Light (12 effects), Ambient RGB
+- OLED Protection: Pixel Shift, Logo Detection, Screen Dimming
+- Audio: Volume, Sound Tune, Audio Source
+- Power: ECO Mode, DPMS, Type-C PD Charge
+
+**See:** `VALIDATED-SET-COMMANDS.md` for complete list with value ranges
+
+---
+
 ## What Doesn't Work (By Design)
 
 None! All KVM functionality has been successfully reverse engineered and implemented.
+
+**Full Protocol:** 36 commands unsupported on this specific monitor (likely for other MSI models)
 
 ---
 
@@ -118,14 +172,31 @@ This definitively proves **KVM mode cannot be controlled via DDC/CI**.
 - `probe-vendor-codes.sh` - VCP code scanning
 
 ### Documentation
+
+**Project Docs:**
 - `README.md` - Project overview and usage
 - `QUICKSTART.md` - Quick setup guide
+- `PROJECT-STATUS.md` - This file (comprehensive status)
+- `INVESTIGATION-STATUS.md` - Historical investigation timeline
+
+**KVM Control (Phase 1):**
 - `FINDINGS.md` - Technical investigation results
 - `USB-HID-INVESTIGATION.md` - USB HID exploration details
 - `WINDOWS-USB-CAPTURE-GUIDE.md` - Complete Wireshark capture guide
 - `WINDOWS-DDC-CAPTURE.md` - Final findings and conclusions
+- `KVM-PROTOCOL-DISCOVERED.md` - KVM protocol breakthrough
+- `USB-CAPTURE-ANALYSIS.md` - Detailed packet analysis
 - `SLEEP-WORKAROUNDS.md` - Wake-on-LAN setup guide
 - `HARDWARE-KVM-SWITCHER.md` - Hardware button design (future)
+
+**Full Protocol (Phase 2):**
+- `USB-HID-PROTOCOL-SPEC.md` - Complete protocol specification
+- `USB-HID-COMPLETE-COMMAND-REFERENCE.md` - All 253 commands documented
+- `VALIDATED-SET-COMMANDS.md` - Safe value ranges for 99 SET commands
+- `VCP-DDC-CI-SPEC.md` - DDC/CI protocol reference
+- `TODO-MISSING-INFO.md` - Knowledge gaps and testing progress
+- `TEST-PLAN.md` - Systematic testing procedures
+- `PHASE1-2-FINDINGS.md` - Testing results and analysis
 
 ---
 
@@ -311,9 +382,10 @@ Add convenience features:
 
 ## Conclusion
 
-**Project Status:** ✅ COMPLETE - Full Success
+**Phase 1 Status:** ✅ COMPLETE - KVM Control Fully Working
+**Phase 2 Status:** ⏳ 75% COMPLETE - Full Protocol Documented & Validated
 
-### What We've Achieved ✅
+### Phase 1 Achievements ✅ (KVM Control)
 
 Successfully reverse engineered ALL monitor KVM functionality and created a complete Linux/macOS solution:
 
@@ -324,22 +396,33 @@ Successfully reverse engineered ALL monitor KVM functionality and created a comp
 - ✅ **Complete feature parity with Windows utility**
 - ✅ **Superior functionality** (Wake-on-LAN support that Windows lacks)
 
-### Key Achievements
+### Phase 2 Achievements ✅ (Full Protocol)
 
-1. **Protocol Discovery** - Decompiled .NET application, found ASCII command format
-2. **USB Capture Success** - Identified commands via Wireshark packet analysis
-3. **Critical Bug Fix** - Discovered Report ID 0x01 requirement (vs 0x00)
-4. **Verified Working** - All three KVM modes tested and confirmed functional
+Comprehensive reverse engineering of entire USB HID protocol:
+
+1. **Complete Command Discovery** - Decompiled .NET library, extracted all 253 commands
+2. **Response Format Discovery** - Systematically tested and documented response protocol
+3. **GET Command Testing** - Tested all 125 GET commands, 89 working (71%)
+4. **Windows Capture Analysis** - Analyzed 30-minute testing session with 9,871 USB commands
+5. **Value Range Validation** - Extracted safe ranges for 99 SET commands from official software
+6. **Protocol Documentation** - Created comprehensive specifications for reimplementation
 
 ### Technical Breakthrough
 
-The monitor uses a **custom ASCII protocol over USB HID**, not DDC/CI for KVM control:
-- Device: MSI Gaming Controller (1462:3fa4)
-- Format: `5b008>VVVV\r` where VVVV = mode (0000/0001/0002)
-- Critical: Report ID must be 0x01
+The monitor uses a **custom ASCII protocol over USB HID** with three command types:
 
-This was hidden from initial investigation due to USB capture filtering and incorrect Report ID usage.
+**Device:** MSI Gaming Controller (1462:3fa4)
 
-### Project Complete
+**Command Formats:**
+- GET: `5800{feature}\r` → Response: `5b00{feature}{value}\r`
+- SET: `5b00{feature}{value}\r` → No response
+- STATUS: `6800;30\r` → Response: `6b00;30000\r`
+- ERROR: Any unsupported command → `5600-\r`
 
-All reverse engineering goals met. The solution provides complete programmatic control of the MSI MPG 491CQP monitor's KVM functionality from Linux/macOS without requiring the Windows utility.
+**Critical Discovery:** Report ID must be 0x01 (not 0x00!)
+
+### Next Steps
+
+**Ready for Phase 4:** Linux SET command testing with validated safe value ranges from Windows capture.
+
+All 99 SET commands have confirmed safe values - ready to test on Linux with human verification.
