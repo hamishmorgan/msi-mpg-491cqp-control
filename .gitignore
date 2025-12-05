@@ -14,3 +14,6 @@ build/
 .uv_cache/
 .python-version
 uv.lock
+extracted-installer/[0]
+extracted-installer/
+*.setup.exe

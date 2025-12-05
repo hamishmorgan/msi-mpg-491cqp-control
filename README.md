@@ -46,56 +46,63 @@ In Auto mode, USB follows video input automatically via DDC/CI control.
 - Power mode (0xD6)
 - OSD settings (0xCA, 0xCC)
 
+## How It Works
+
+### Video Input Switching
+Uses standard DDC/CI VCP code **0x60** (Input Source) to switch monitor video input.
+
+### USB Switching
+Monitor has built-in **KVM Auto mode** that automatically switches USB devices to follow the active video input. No additional USB commands needed.
+
+**One-time setup:** Set "KVM Mode" to "Auto" in monitor OSD (Settings → KVM → Mode → Auto)
+
+### Sleeping Computers
+For switching to sleeping/powered-off computers, use the Wake-on-LAN integration:
+```bash
+uv run msi-kvm-wake hdmi2  # Wakes computer via WoL, then switches
+```
+
+See `SLEEP-WORKAROUNDS.md` for setup details.
+
+## Investigation Results
+
+Extensive reverse engineering determined:
+
+✅ **Video switching** - VCP 0x60 works perfectly
+✅ **USB switching** - Works via monitor's Auto mode
+✅ **Windows utility** - Uses DDC/CI for video switching (VCP 0x60)
+✅ **Wake-on-LAN** - Solves sleeping computer issue
+🔍 **KVM mode control** - Windows utility CAN change this, commands not yet discovered
+
+### What We Tested
+
+1. **USB HID** - Wireshark capture confirmed Windows utility doesn't use USB HID (only 3 enumeration packets)
+2. **Vendor VCP codes** - Tested 0xE6, 0xF1, 0xF4, 0xFE, 0xFF - all read-only or non-functional
+3. **JSON config analysis** - MSI tool's config shows KVM settings have no DDC/CI mapping (`CmdByte: null`)
+4. **Direct code testing** - Codes 0x5C, 0x69, 0x83-0x87 all return "unsupported"
+5. **Manual analysis** - Confirmed three KVM modes (Auto/Upstream/Type C)
+
+### Current Status
+
+**User confirmed:** Windows utility DOES programmatically change KVM mode (no OSD, 1-2 seconds, direct command).
+
+**Next step:** Capture actual DDC/CI commands from Windows utility using API Monitor or hardware I2C capture.
+
+See `WINDOWS-DDC-CAPTURE.md` and `PROJECT-STATUS.md` for detailed investigation findings and next steps.
+
 ## Manufacturer-Specific VCP Codes
 
-Probing revealed **5 responsive vendor codes** that may control KVM functionality:
+Probing revealed **5 responsive vendor codes:**
 
-| Code | Current Value | Notes |
-|------|---------------|-------|
-| 0xE6 | `0x00010001` | Unknown function |
-| 0xF1 | `0x00000000` | Unknown function |
-| 0xF4 | `0x00000000` | Unknown function |
-| 0xFE | `0x00000000` | Unknown function |
-| 0xFF | `0x00010000` | Advertised in capabilities |
+| Code | Current Value | Writable | Notes |
+|------|---------------|----------|-------|
+| 0xE6 | `0x00010001` | No | Unknown function |
+| 0xF1 | `0x00000000` | No | Unknown function |
+| 0xF4 | `0x00000000` | No | Unknown function |
+| 0xFE | `0x00000000` | No | Unknown function |
+| 0xFF | `0x00010000` | No | Listed in capabilities, read-only |
 
-**Hypothesis:** One or more of these codes likely controls:
-- KVM USB switching (independent of video input)
-- KVM mode enable/disable
-- USB upstream port selection
-
-## Next Steps
-
-### A. Test Input Switching Behavior
-1. Connect USB devices to monitor's KVM ports
-2. Test if `VCP 0x60` input switching automatically switches USB
-3. If yes: **Problem solved** - just use standard DDC/CI
-4. If no: Proceed to reverse engineering
-
-### B. Reverse Engineer Windows Utility
-**If standard input switching doesn't trigger KVM USB:**
-
-1. **Traffic capture approach:**
-   - Install Windows utility on VM
-   - Use Wireshark + USBPcap to capture I2C/USB traffic
-   - Compare DDC commands when using Windows KVM vs manual input switch
-   - Identify vendor-specific VCP commands
-
-2. **Binary analysis approach:**
-   - Reverse engineer Windows utility executable
-   - Extract command sequences for KVM control
-   - Identify VCP write patterns to codes 0xE6/0xF1/0xF4/0xFE/0xFF
-
-3. **Experimentation approach:**
-   - Systematically write test values to vendor codes
-   - Monitor USB device enumeration while testing
-   - Document which values trigger USB switching
-
-### C. Build Native Controller
-Once protocol is understood:
-- Python library using `ddcutil` or direct I2C
-- CLI tool for scripting
-- Optional: GUI or system tray applet
-- macOS support via DDC APIs
+**None of these control KVM mode.** Tested exhaustively - all are either read-only or have no effect on KVM functionality.
 
 ## Tools
 

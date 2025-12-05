@@ -9,7 +9,17 @@
       "Bash(getfacl:*)",
       "Bash(python3:*)",
       "Bash(lsmod:*)",
-      "Bash(dmesg:*)"
+      "Bash(dmesg:*)",
+      "Bash(xxd:*)",
+      "Bash(for val in \"ADAw\" \"ADAx\" \"ADAy\" \"ADAz\" \"ADA0\" \"ADA1\" \"ADE0\" \"ADE1\" \"ADE2\")",
+      "Bash(do echo -n \"$val: \")",
+      "Bash(done)",
+      "Bash(do echo \"$val:\")",
+      "Bash(while read val)",
+      "Bash(do printf \"%s = \" \"$val\":*)",
+      "Bash(.venv/bin/python3:*)",
+      "Bash(/home/hamish/.dotnet/tools/ilspycmd app/MonitorControlLibrary.dll -o decompiled/ -p)",
+      "Bash(objdump:*)"
     ],
     "deny": [],
     "ask": []
