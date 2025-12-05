@@ -9,3 +9,8 @@ __pycache__/
 *.egg-info/
 dist/
 build/
+.venv/
+*.log
+.uv_cache/
+.python-version
+uv.lock
