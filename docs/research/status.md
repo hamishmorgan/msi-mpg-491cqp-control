@@ -96,7 +96,7 @@ uv run msi-kvm kvm typec       # Lock USB to Type-C port
 - Audio: Volume, Sound Tune, Audio Source
 - Power: ECO Mode, DPMS, Type-C PD Charge
 
-**See:** `VALIDATED-SET-COMMANDS.md` for complete list with value ranges
+**See:** `validated-commands.md` for complete list with value ranges
 
 ---
 
@@ -173,30 +173,34 @@ This definitively proves **KVM mode cannot be controlled via DDC/CI**.
 
 ### Documentation
 
-**Project Docs:**
-- `README.md` - Project overview and usage
-- `QUICKSTART.md` - Quick setup guide
-- `PROJECT-STATUS.md` - This file (comprehensive status)
-- `INVESTIGATION-STATUS.md` - Historical investigation timeline
+**Project Root:**
+- `README.md` - Project overview and quick start
+- `AGENTS.md` - Agent instructions and workflows
+- `docs/README.md` - Documentation index
 
-**KVM Control (Phase 1):**
-- `FINDINGS.md` - Technical investigation results
-- `USB-HID-INVESTIGATION.md` - USB HID exploration details
-- `WINDOWS-USB-CAPTURE-GUIDE.md` - Complete Wireshark capture guide
-- `WINDOWS-DDC-CAPTURE.md` - Final findings and conclusions
-- `KVM-PROTOCOL-DISCOVERED.md` - KVM protocol breakthrough
-- `USB-CAPTURE-ANALYSIS.md` - Detailed packet analysis
+**Protocol Specifications** (docs/protocol/):
+- `usb-hid-reference.md` - Complete USB HID protocol spec
+- `usb-hid-command-reference.md` - All 253 commands documented
+- `validated-commands.md` - Safe value ranges for 99 SET commands
+- `kvm-control.md` - KVM switching protocol
+- `vcp-ddc-reference.md` - DDC/CI protocol reference
+
+**User Guides** (docs/guides/):
+- `usage.md` - Usage examples and workflows
+- `troubleshooting.md` - Common issues and solutions
+- `usb-capture-guide.md` - How to capture USB traffic
+
+**Hardware** (docs/hardware/):
+- `hardware-kvm-mod.md` - Physical KVM button design
 - `sleep-workarounds.md` - Wake-on-LAN setup guide
-- `hardware-kvm-mod.md` - Hardware button design (future)
 
-**Full Protocol (Phase 2):**
-- `USB-HID-PROTOCOL-SPEC.md` - Complete protocol specification
-- `USB-HID-COMPLETE-COMMAND-REFERENCE.md` - All 253 commands documented
-- `VALIDATED-SET-COMMANDS.md` - Safe value ranges for 99 SET commands
-- `VCP-DDC-CI-SPEC.md` - DDC/CI protocol reference
-- `TODO-MISSING-INFO.md` - Knowledge gaps and testing progress
-- `TEST-PLAN.md` - Systematic testing procedures
-- `PHASE1-2-FINDINGS.md` - Testing results and analysis
+**Research** (docs/research/):
+- `protocol-specification.md` - Definitive protocol analysis
+- `status.md` - This file (project status)
+- `prior-art.md` - Community research and existing projects
+- `encoding-rationale.md` - Protocol design rationale
+- `open-questions.md` - Unknown features to investigate
+- `archive/` - Historical research documents
 
 ---
 
@@ -294,7 +298,7 @@ Bytes 12-64: 0x00       - Zero padding
 - `5b008>0001\r` - Upstream mode
 - `5b008>0002\r` - Type-C mode
 
-See `USB-CAPTURE-ANALYSIS.md` and `KVM-PROTOCOL-DISCOVERED.md` for complete technical details.
+See `USB-CAPTURE-ANALYSIS.md` and `kvm-control.md` for complete technical details.
 
 ---
 

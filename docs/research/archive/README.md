@@ -4,27 +4,27 @@ This directory contains historical research documents that have been superseded 
 
 ## Why Archived?
 
-These documents contain valuable research but have been merged into **[PROTOCOL-FINAL-ANALYSIS.md](../PROTOCOL-FINAL-ANALYSIS.md)** for easier reference. They are preserved here for historical record and detailed context.
+These documents contain valuable research but have been merged into **[protocol-specification.md](../protocol-specification.md)** for easier reference. They are preserved here for historical record and detailed context.
 
 ## Archived Documents
 
-### Protocol Analysis (Merged → PROTOCOL-FINAL-ANALYSIS.md)
+### Protocol Analysis (Merged → protocol-specification.md)
 
-- **PROTOCOL-BYTE-ANALYSIS.md** (435 lines)
+- **protocol-byte-analysis.md** (435 lines)
   - Byte-level comparison showing our protocol and msigd are identical
-  - **Now in**: PROTOCOL-FINAL-ANALYSIS.md § "Protocol Structure" and "What We Got Wrong"
+  - **Now in**: protocol-specification.md § "Protocol Structure" and "What We Got Wrong"
 
-- **MSIGD-COMPARISON.md** (694 lines)
+- **msigd-comparison.md** (694 lines)
   - Detailed comparison with msigd implementation
-  - **Now in**: PROTOCOL-FINAL-ANALYSIS.md § "Comparison: Our Model vs msigd Model"
+  - **Now in**: protocol-specification.md § "Comparison: Our Model vs msigd Model"
 
-- **FEATURE-CODE-ANALYSIS.md** (442 lines)
+- **feature-code-analysis.md** (442 lines)
   - Analysis of all 100+ feature codes from msigd
-  - **Now in**: PROTOCOL-FINAL-ANALYSIS.md § "Feature Code Map"
+  - **Now in**: protocol-specification.md § "Feature Code Map"
 
-- **SPECIAL-CHARS-EXPLAINED.md** (230 lines)
+- **special-chars-explained.md** (230 lines)
   - Explanation of `:;<=>?` character encoding
-  - **Now in**: PROTOCOL-FINAL-ANALYSIS.md § "Feature Code Encoding"
+  - **Now in**: protocol-specification.md § "Feature Code Encoding"
 
 ### Historical Investigation
 
@@ -46,7 +46,7 @@ These documents contain valuable research but have been merged into **[PROTOCOL-
 
 ## Should I Read These?
 
-**For most users: No** - Read **[PROTOCOL-FINAL-ANALYSIS.md](../PROTOCOL-FINAL-ANALYSIS.md)** instead.
+**For most users: No** - Read **[protocol-specification.md](../protocol-specification.md)** instead.
 
 **Read these if you want:**
 - Historical context on how the protocol was discovered
@@ -61,17 +61,17 @@ These documents contain valuable research but have been merged into **[PROTOCOL-
 1. **GET/SET Asymmetry** (WRONG)
    - Old claim: GET uses 3-char codes, SET uses 2-char codes
    - Reality: Both use 5-char codes, we just segmented bytes incorrectly
-   - Documented in: PROTOCOL-BYTE-ANALYSIS.md
+   - Documented in: protocol-byte-analysis.md
 
 2. **Protocol Variants** (WRONG)
    - Old claim: Our implementation and msigd use different protocols
    - Reality: Identical bytes on wire, different mental models
-   - Documented in: MSIGD-COMPARISON.md
+   - Documented in: msigd-comparison.md
 
 3. **Special Character Interpretation** (CONFUSED)
    - Initially thought `:;<=>?` were arbitrary special characters
    - User derived correct formula: `ASCII = hex_digit + '0'`
-   - Documented in: SPECIAL-CHARS-EXPLAINED.md
+   - Documented in: special-chars-explained.md
 
 ### Credits
 
@@ -80,4 +80,4 @@ The user caught our byte segmentation error and derived the correct encoding for
 ---
 
 **Archived**: 2025-12-06
-**Superseded by**: [PROTOCOL-FINAL-ANALYSIS.md](../PROTOCOL-FINAL-ANALYSIS.md)
+**Superseded by**: [protocol-specification.md](../protocol-specification.md)

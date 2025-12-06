@@ -277,7 +277,7 @@ python test_single_set.py 00400 75
    - Decimal, not hex
 
 3. **Value out of range**:
-   - Check [VALIDATED-SET-COMMANDS.md](../protocol/VALIDATED-SET-COMMANDS.md)
+   - Check [validated-commands.md](../protocol/validated-commands.md)
    - Example: Brightness 0-100, not 0-255
 
 4. **Timing issue**:
@@ -505,7 +505,7 @@ Include:
 ## See Also
 
 - **[API Documentation](../../src/msi_mpg_control/README.md)** - Library usage
-- **[Protocol Specification](../protocol/USB-HID-PROTOCOL-SPEC.md)** - Technical details
+- **[Protocol Specification](../protocol/usb-hid-reference.md)** - Technical details
 - **[USB Capture Guide](usb-capture-guide.md)** - How to capture USB traffic
 
 ---
