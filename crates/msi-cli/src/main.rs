@@ -218,23 +218,28 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
         return Ok(());
     }
 
+    use comfy_table::{Table, Cell, Attribute, ContentArrangement};
+
     // Try to open monitor to get current values
     let monitor = Monitor::open(DeviceIndex::new(0)).ok();
 
-    // Print table header
-    println!("{:<20} {:<12} {:<35} {}",
-        "FEATURE", "CURRENT", "VALID VALUES", "DESCRIPTION");
-    println!("{}", "-".repeat(95));
+    let mut table = Table::new();
+    table.set_content_arrangement(ContentArrangement::Dynamic);
+    table.set_header(vec![
+        Cell::new("Feature").add_attribute(Attribute::Bold),
+        Cell::new("Current").add_attribute(Attribute::Bold),
+        Cell::new("Valid Values").add_attribute(Attribute::Bold),
+        Cell::new("Description").add_attribute(Attribute::Bold),
+    ]);
 
     let mut current_category = None;
-    let first_category = features.first().map(|f| f.category);
 
     for feature in &features {
-        // Print category separator
+        // Add category separator row
         if current_category != Some(feature.category) {
             current_category = Some(feature.category);
-            if current_category != first_category {
-                println!();
+            if table.row_iter().count() > 0 {
+                table.add_row(vec!["", "", "", ""]);
             }
         }
 
@@ -254,9 +259,9 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
                     use msi_core::MonitorError;
                     match e {
                         MonitorError::UnsupportedFeature(_) => "N/A (not supported)".to_string(),
-                        MonitorError::DeviceDisconnected => "N/A (device disconnected)".to_string(),
-                        MonitorError::CommandRejected { .. } => "N/A (read rejected)".to_string(),
-                        _ => "N/A (read error)".to_string(),
+                        MonitorError::DeviceDisconnected => "N/A (disconnected)".to_string(),
+                        MonitorError::CommandRejected { .. } => "N/A (rejected)".to_string(),
+                        _ => "N/A (error)".to_string(),
                     }
                 }
             }
@@ -273,7 +278,13 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
                 let pairs: Vec<String> = values.iter().zip(names.iter())
                     .map(|(v, n)| format!("{}={}", v, n))
                     .collect();
-                pairs.join(", ")
+                // Truncate if too long
+                let joined = pairs.join(", ");
+                if joined.len() > 60 {
+                    format!("{}...", &joined[..57])
+                } else {
+                    joined
+                }
             }
             msi_core::features::Constraint::Boolean => {
                 "0=off, 1=on".to_string()
@@ -283,16 +294,15 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
             }
         };
 
-        // Truncate long constraint strings
-        let constraint_display = if constraint_str.len() > 35 {
-            format!("{}...", &constraint_str[..32])
-        } else {
-            constraint_str
-        };
-
-        println!("{:<20} {:<12} {:<35} {}",
-            feature.name, current_val, constraint_display, feature.description);
+        table.add_row(vec![
+            Cell::new(feature.name),
+            Cell::new(current_val),
+            Cell::new(constraint_str),
+            Cell::new(feature.description),
+        ]);
     }
+
+    println!("{}", table);
 
     Ok(())
 }
