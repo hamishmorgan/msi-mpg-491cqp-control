@@ -170,10 +170,13 @@ class MSI_MPG_491CQP:
               If you switch to a mode that routes USB to a different computer,
               this function will lose access to the device.
         """
-        # Protocol discovered via USB capture and reverse engineering:
-        # SET command format: "5b008>VVVV\\r" where VVVV is mode value as 4-digit decimal
-        value = f"{mode:04d}"
-        command = f"5b008>{value}"
+        # Protocol: MSI USB HID ASCII protocol
+        # SET command format: [5b][feature_5chars][value_3digits]\\r
+        # Feature code: "008>0" (0x08E0 in MSI's hex encoding where > = 0xE)
+        # The > character represents hex digit E (ASCII 0x3E = hex_E + '0')
+        FEATURE_KVM_MODE = "008>0"  # 5-character hex code
+        value = f"{mode:03d}"  # 3-digit decimal value
+        command = f"5b{FEATURE_KVM_MODE}{value}"
         self._send_hid_command(command)
 
 

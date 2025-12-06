@@ -44,6 +44,7 @@ msi-mpg-491cqp-control/
 │   └── test_hid_commands.py             # HID command tester
 │
 ├── docs/                                # Documentation (organized)
+│   ├── README.md                        # Documentation guide (START HERE!)
 │   ├── protocol/                        # Protocol specifications
 │   │   ├── USB-HID-PROTOCOL-SPEC.md
 │   │   ├── usb-hid-command-reference.md # Complete command reference
@@ -54,21 +55,24 @@ msi-mpg-491cqp-control/
 │   │   ├── HARDWARE-KVM-SWITCHER.md
 │   │   └── SLEEP-WORKAROUNDS.md
 │   ├── research/                        # Research & investigation
+│   │   ├── PROTOCOL-FINAL-ANALYSIS.md   # Definitive protocol spec (MAIN DOC)
+│   │   ├── PRIOR-ART-ANALYSIS.md        # Survey of existing projects
+│   │   ├── ENCODING-CONTEXT.md          # Why MSI uses this encoding
+│   │   ├── PROJECT-STATUS.md
+│   │   ├── TODO-MISSING-INFO.md
 │   │   ├── phases/                      # Phase documentation
 │   │   │   ├── PHASE1-2-FINDINGS.md
 │   │   │   ├── PHASE4-BREAKTHROUGH.md
 │   │   │   ├── PHASE4-SESSION-SUMMARY.md
 │   │   │   └── PHASE4-TEST-RESULTS.md
-│   │   ├── PRIOR-ART-ANALYSIS.md        # Survey of existing projects
-│   │   ├── MSIGD-COMPARISON.md          # Protocol comparison with msigd
-│   │   ├── usb-capture-analysis.md      # USB capture findings
-│   │   ├── usb-hid-investigation.md     # Investigation notes
-│   │   ├── windows-ddc-investigation.md # DDC/CI findings
-│   │   ├── windows-usb-capture-howto.md # Windows capture guide
-│   │   ├── PROJECT-STATUS.md
-│   │   ├── TODO-MISSING-INFO.md
-│   │   └── TEST-PLAN.md
+│   │   └── archive/                     # Historical/superseded docs
+│   │       ├── README.md                # Why archived + what changed
+│   │       ├── PROTOCOL-BYTE-ANALYSIS.md
+│   │       ├── MSIGD-COMPARISON.md
+│   │       └── [other historical docs]
 │   └── guides/                          # User guides
+│       ├── USAGE.md                     # User guide (quick start)
+│       ├── TROUBLESHOOTING.md           # Common issues & solutions
 │       ├── usb-capture-guide.md         # USB capture instructions
 │       └── wireshark-filters.txt        # Wireshark filter reference
 │
@@ -196,20 +200,24 @@ uv run test-kvm-control
 
 **GET commands** (read feature value):
 ```
-Format: 5800{feature3}\r
-Example: 5800400\r  (Read brightness - feature code is 3 chars)
-Response: 5b00400064\r  (Value: 0064 = 64%)
+Format: 58{feature5}\r
+Example: 5800400\r  (Read brightness - feature code is 5 chars: "00400")
+Response: 5b0040000064\r  (Feature echo + Value: 0064 = 64%)
 ```
 
 **SET commands** (write feature value):
 ```
-Format: 5b00{feature2}{value4}\r
-Example: 5b00400075\r  (Set brightness to 75% - feature code is 2 chars)
+Format: 5b{feature5}{value3}\r
+Example: 5b00400075\r  (Set brightness to 75% - feature code is 5 chars)
 Response: 5600+\r  (Success)
          5600-\r  (Error/unsupported)
 ```
 
-**Critical: GET uses 3-char feature codes (e.g., `400`), SET uses 2-char codes (e.g., `40`)**
+**Important: Both GET and SET use 5-character feature codes** (e.g., `"00400"` for brightness)
+- Feature codes are 16-bit hex values encoded as ASCII characters 0x30-0x3F
+- Hex digits A-F use special chars: A=`:`, B=`;`, C=`<`, D=`=`, E=`>`, F=`?`
+- Formula: `ASCII_char = hex_digit + 0x30`
+- Values are 3-digit decimal (not 4!)
 
 ### USB HID Report Format
 
@@ -233,16 +241,18 @@ response[1:] = b"5b00400064\r"  # ASCII response
 
 ### Feature Code Examples
 
-| Feature | GET Code | SET Code | Description |
-|---------|----------|----------|-------------|
-| Brightness | `400` | `40` | 0-100 (decimal percentage) |
-| Contrast | `410` | `41` | 0-100 (decimal percentage) |
-| Gaming Mode | `200` | `20` | 0-5 (6 preset modes) |
-| Crosshair | `270` | `27` | 0-6 (7 styles + off) |
-| OptixScope | `2A0` | `2A` | 0=Off, 1=On |
-| OLED Protect | `810`-`930` | `81`-`93` | Various protection features |
+| Feature | Feature Code | Value Range | Description |
+|---------|--------------|-------------|-------------|
+| Brightness | `00400` | 0-100 | Decimal percentage |
+| Contrast | `00410` | 0-100 | Decimal percentage |
+| KVM Mode | `008>0` | 0-2 | 0=Auto, 1=Upstream, 2=Type-C |
+| Gaming Mode | `00200` | 0-5 | 6 preset modes |
+| Crosshair | `00270` | 0-6 | 7 styles + off |
+| OptixScope | `002:0` | 0-1 | 0=Off, 1=On |
+| OLED Protect | `00810`-`00930` | varies | Various protection features |
 
-**All values are 4-digit decimal ASCII** (0000-9999)
+**All values are 3-digit decimal ASCII** (000-999)
+**All feature codes are 5 characters** - no difference between GET and SET!
 
 ## Code Style & Conventions
 
@@ -260,26 +270,24 @@ def set_value(self, feature: str, value: str) -> Tuple[bool, Optional[str]]:
     """Set value for a feature.
 
     Args:
-        feature: GET feature code (3 chars, e.g., "400")
-        value: 4-digit decimal value (e.g., "0075")
+        feature: 5-character feature code (e.g., "00400" for brightness)
+        value: Decimal value (0-999)
 
     Returns:
         (success, response) tuple
-    """
-    # Convert GET feature to SET feature (strip trailing 0)
-    if feature.endswith('0') and len(feature) == 3:
-        set_feature = feature[:-1]
-    else:
-        set_feature = feature
 
-    cmd = f"5b00{set_feature}{value:04d}"
+    Protocol:
+        SET command format: [5b][feature_5chars][value_3digits]\\r
+    """
+    value_str = f"{int(value):03d}"  # 3-digit decimal
+    cmd = f"5b{feature}{value_str}"
     # ... rest of implementation
 ```
 
 **Bad:**
 ```python
 def sv(f, v):  # Unclear function name
-    c = f"5b00{f}{v}"  # No feature code conversion!
+    c = f"5b00{f}{v:04d}"  # Wrong! Values are 3-digit, not 4!
     # Missing docstring, no type hints
 ```
 
@@ -363,7 +371,7 @@ fix tests
 5. **Never delete test results** - Keep JSON files for analysis
 6. **Never modify vendor files** - Keep `gaming-intelligence-extracted/` read-only
 7. **Never commit large binary files** - Use `.gitignore` for captures
-8. **Never assume GET and SET use same feature codes** - They differ (3-char vs 2-char)
+8. **Never use 4-digit values** - Protocol uses 3-digit decimal values (000-999)
 
 ## Hardware Requirements
 
@@ -384,11 +392,13 @@ This project **requires physical hardware** to test:
 
 ## Common Pitfalls
 
-1. **Feature code confusion** - Remember: GET=3 chars, SET=2 chars
-2. **Missing Report ID** - Always `report[0] = 0x01`, not `0x00`
-3. **No delay after SET** - Wait 0.5s before readback
-4. **Invalid data in Windows capture** - 44% of extracted features were garbage
-5. **Response parsing** - Skip first byte (Report ID) when reading ASCII response
+1. **Feature code format** - Must be 5 characters (e.g., `"00400"` not `"400"`)
+2. **Special characters** - Hex A-F use `:;<=>?` not standard letters (MSI encoding: char = hex + '0')
+3. **Missing Report ID** - Always `report[0] = 0x01`, not `0x00`
+4. **Wrong value format** - Values are 3-digit decimal (e.g., `"075"` not `"0075"`)
+5. **No delay after SET** - Wait 0.5s before readback (critical!)
+6. **Invalid data in Windows capture** - 44% of extracted features were garbage
+7. **Response parsing** - Skip first byte (Report ID) when reading ASCII response
 
 ## Quick Reference - Testing Workflow
 

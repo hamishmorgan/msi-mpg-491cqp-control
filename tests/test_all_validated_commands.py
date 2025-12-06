@@ -70,8 +70,12 @@ class MonitorController:
             return None
 
     def get_value(self, feature: str) -> Optional[str]:
-        """Get current value for a feature"""
-        cmd = f"5800{feature}"
+        """Get current value for a feature.
+
+        Args:
+            feature: 5-character feature code (e.g., "00400" for brightness)
+        """
+        cmd = f"58{feature}"
 
         if not self.send_command(cmd):
             return None
@@ -93,18 +97,20 @@ class MonitorController:
 
     def set_value(self, feature: str, value: str) -> Tuple[bool, Optional[str]]:
         """
-        Set value for a feature
+        Set value for a feature.
+
+        Args:
+            feature: 5-character feature code (e.g., "00400" for brightness)
+            value: Decimal value (0-999)
 
         Returns: (success, response)
-        """
-        # Convert GET feature to SET feature (strip trailing 0 for most features)
-        if feature.endswith('0') and len(feature) == 3:
-            set_feature = feature[:-1]
-        else:
-            set_feature = feature
 
-        value_str = f"{int(value):04d}"
-        cmd = f"5b00{set_feature}{value_str}"
+        Protocol:
+            SET command format: [5b][feature_5chars][value_3digits]\\r
+            Feature codes are 5-character hex in MSI encoding (0-9:;<=>?)
+        """
+        value_str = f"{int(value):03d}"  # 3-digit decimal
+        cmd = f"5b{feature}{value_str}"
 
         if not self.send_command(cmd):
             return False, None
@@ -190,14 +196,15 @@ def main():
                 tested_count += 1
                 continue
 
-            # Convert hex feature to GET feature code (add trailing 0)
-            # Most features are 2-char hex, GET code is 3-char
+            # Convert 2-char hex to 5-char feature code
+            # Format: "00" + feature_hex + "0" (e.g., "40" → "00400")
+            # MSI uses 5-character codes with high byte always 0x00
             if len(feature_hex) == 2:
-                get_feature = feature_hex + "0"
+                get_feature = "00" + feature_hex + "0"
             else:
                 get_feature = feature_hex
 
-            print(f"\n[{tested_count+1}/{total_features}] Testing Feature 0x{feature_hex} (GET: {get_feature})")
+            print(f"\n[{tested_count+1}/{total_features}] Testing Feature 0x{feature_hex} (Code: {get_feature})")
 
             # Get current value
             original = controller.get_value(get_feature)
