@@ -1,0 +1,457 @@
+//! Feature registry with metadata and validation
+
+use crate::error::{MonitorError, Result};
+use crate::features::{Constraint, FeatureCode};
+use once_cell::sync::Lazy;
+use std::collections::HashMap;
+
+/// Feature category
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Category {
+    Display,
+    Gaming,
+    KVM,
+    RGB,
+    OLED,
+    Audio,
+    Power,
+    System,
+}
+
+impl Category {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Display => "Display",
+            Self::Gaming => "Gaming",
+            Self::KVM => "KVM",
+            Self::RGB => "RGB",
+            Self::OLED => "OLED",
+            Self::Audio => "Audio",
+            Self::Power => "Power",
+            Self::System => "System",
+        }
+    }
+}
+
+/// Feature definition with metadata
+#[derive(Debug, Clone)]
+pub struct Feature {
+    pub code: FeatureCode,
+    pub name: &'static str,
+    pub category: Category,
+    pub description: &'static str,
+    pub constraint: Constraint,
+    pub read_only: bool,
+}
+
+impl Feature {
+    /// Validate a value against this feature's constraint
+    pub fn validate(&self, value: u16) -> Result<()> {
+        if self.read_only {
+            return Err(MonitorError::InvalidValue {
+                feature: self.name.to_string(),
+                value,
+                constraint: "read-only".to_string(),
+            });
+        }
+
+        self.constraint.validate(value).map_err(|e| match e {
+            MonitorError::InvalidValue { constraint, .. } => MonitorError::InvalidValue {
+                feature: self.name.to_string(),
+                value,
+                constraint,
+            },
+            other => other,
+        })
+    }
+}
+
+/// Global feature registry
+pub struct FeatureRegistry {
+    features: Vec<Feature>,
+    by_code: HashMap<FeatureCode, usize>,
+    by_name: HashMap<&'static str, usize>,
+}
+
+impl FeatureRegistry {
+    /// Get feature by code
+    pub fn get(&self, code: &FeatureCode) -> Option<&Feature> {
+        self.by_code.get(code).map(|&idx| &self.features[idx])
+    }
+
+    /// Get feature by name
+    pub fn get_by_name(&self, name: &str) -> Option<&Feature> {
+        self.by_name.get(name).map(|&idx| &self.features[idx])
+    }
+
+    /// Get all features
+    pub fn all(&self) -> &[Feature] {
+        &self.features
+    }
+
+    /// Get features by category
+    pub fn by_category(&self, category: Category) -> Vec<&Feature> {
+        self.features
+            .iter()
+            .filter(|f| f.category == category)
+            .collect()
+    }
+
+    /// Get all writable features
+    pub fn writable(&self) -> Vec<&Feature> {
+        self.features.iter().filter(|f| !f.read_only).collect()
+    }
+
+    /// Get all read-only features
+    pub fn read_only(&self) -> Vec<&Feature> {
+        self.features.iter().filter(|f| f.read_only).collect()
+    }
+}
+
+/// Global feature registry instance
+pub static FEATURE_REGISTRY: Lazy<FeatureRegistry> = Lazy::new(|| {
+    let features = create_feature_list();
+
+    let by_code: HashMap<_, _> = features
+        .iter()
+        .enumerate()
+        .map(|(idx, f)| (f.code, idx))
+        .collect();
+
+    let by_name: HashMap<_, _> = features
+        .iter()
+        .enumerate()
+        .map(|(idx, f)| (f.name, idx))
+        .collect();
+
+    FeatureRegistry {
+        features,
+        by_code,
+        by_name,
+    }
+});
+
+/// Create the complete feature list
+fn create_feature_list() -> Vec<Feature> {
+    vec![
+        // ====================================================================
+        // System Information (Read-Only)
+        // ====================================================================
+        Feature {
+            code: FeatureCode::MODEL_ID,
+            name: "model_id",
+            category: Category::System,
+            description: "Monitor model identifier",
+            constraint: Constraint::Any,
+            read_only: true,
+        },
+        Feature {
+            code: FeatureCode::UART_VERSION,
+            name: "uart_version",
+            category: Category::System,
+            description: "UART controller firmware version",
+            constraint: Constraint::Any,
+            read_only: true,
+        },
+        Feature {
+            code: FeatureCode::FW_VERSION,
+            name: "fw_version",
+            category: Category::System,
+            description: "Monitor firmware version",
+            constraint: Constraint::Any,
+            read_only: true,
+        },
+        Feature {
+            code: FeatureCode::CUR_MODE,
+            name: "cur_mode",
+            category: Category::System,
+            description: "Current picture mode",
+            constraint: Constraint::Any,
+            read_only: true,
+        },
+        Feature {
+            code: FeatureCode::REFRESH_RATE,
+            name: "refresh_rate",
+            category: Category::System,
+            description: "Current refresh rate (Hz)",
+            constraint: Constraint::Any,
+            read_only: true,
+        },
+        Feature {
+            code: FeatureCode::FREESYNC_STATUS,
+            name: "freesync_status",
+            category: Category::System,
+            description: "FreeSync enabled/disabled status",
+            constraint: Constraint::Any,
+            read_only: true,
+        },
+        Feature {
+            code: FeatureCode::HDR_STATUS,
+            name: "hdr_status",
+            category: Category::System,
+            description: "HDR status",
+            constraint: Constraint::Any,
+            read_only: true,
+        },
+        // ====================================================================
+        // Display Settings
+        // ====================================================================
+        Feature {
+            code: FeatureCode::BRIGHTNESS,
+            name: "brightness",
+            category: Category::Display,
+            description: "Screen brightness level (0-100%)",
+            constraint: Constraint::Range { min: 0, max: 100 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::CONTRAST,
+            name: "contrast",
+            category: Category::Display,
+            description: "Screen contrast level (0-100%)",
+            constraint: Constraint::Range { min: 0, max: 100 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::SHARPNESS,
+            name: "sharpness",
+            category: Category::Display,
+            description: "Image sharpness (0-5)",
+            constraint: Constraint::Range { min: 0, max: 5 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::COLOR_TEMPERATURE,
+            name: "color_temperature",
+            category: Category::Display,
+            description: "Color temperature preset",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3, 4, 5],
+                names: &["Normal", "Warm", "Cool", "Custom", "sRGB", "Adobe RGB"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::COLOR_R,
+            name: "color_red",
+            category: Category::Display,
+            description: "Red color gain (0-100%)",
+            constraint: Constraint::Range { min: 0, max: 100 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::COLOR_G,
+            name: "color_green",
+            category: Category::Display,
+            description: "Green color gain (0-100%)",
+            constraint: Constraint::Range { min: 0, max: 100 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::COLOR_B,
+            name: "color_blue",
+            category: Category::Display,
+            description: "Blue color gain (0-100%)",
+            constraint: Constraint::Range { min: 0, max: 100 },
+            read_only: false,
+        },
+        // ====================================================================
+        // Gaming Features
+        // ====================================================================
+        Feature {
+            code: FeatureCode::GAMING_MODE,
+            name: "gaming_mode",
+            category: Category::Gaming,
+            description: "Gaming mode preset (0-5)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3, 4, 5],
+                names: &["User", "FPS", "Racing", "RTS", "RPG", "Reader"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::BLACK_EQUALIZER,
+            name: "black_equalizer",
+            category: Category::Gaming,
+            description: "Black equalizer level (0-20)",
+            constraint: Constraint::Range { min: 0, max: 20 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::FPS_COUNTER,
+            name: "fps_counter",
+            category: Category::Gaming,
+            description: "FPS counter display",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::MOTION_BLUR_FREE,
+            name: "motion_blur_free",
+            category: Category::Gaming,
+            description: "Response time / motion blur reduction",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["Off", "Normal", "Fast", "Fastest"],
+            },
+            read_only: false,
+        },
+        // ====================================================================
+        // KVM Features
+        // ====================================================================
+        Feature {
+            code: FeatureCode::KVM_MODE,
+            name: "kvm_mode",
+            category: Category::KVM,
+            description: "KVM USB switching mode",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::HDMI1_KVM,
+            name: "hdmi1_kvm",
+            category: Category::KVM,
+            description: "HDMI 1 KVM setting",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::HDMI2_KVM,
+            name: "hdmi2_kvm",
+            category: Category::KVM,
+            description: "HDMI 2 KVM setting",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::DP_KVM,
+            name: "dp_kvm",
+            category: Category::KVM,
+            description: "DisplayPort KVM setting",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
+            read_only: false,
+        },
+        // ====================================================================
+        // Audio Features
+        // ====================================================================
+        Feature {
+            code: FeatureCode::AUDIO_SELECT,
+            name: "audio_select",
+            category: Category::Audio,
+            description: "Audio input selection",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DP", "Type-C"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::AUDIO_VOLUME,
+            name: "audio_volume",
+            category: Category::Audio,
+            description: "Audio volume (0-100%)",
+            constraint: Constraint::Range { min: 0, max: 100 },
+            read_only: false,
+        },
+        // ====================================================================
+        // RGB/LED Features
+        // ====================================================================
+        Feature {
+            code: FeatureCode::MYSTIC_LIGHT,
+            name: "mystic_light",
+            category: Category::RGB,
+            description: "Mystic Light RGB control",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        // ====================================================================
+        // OLED Protection Features
+        // ====================================================================
+        Feature {
+            code: FeatureCode::PIXEL_SHIFT,
+            name: "pixel_shift",
+            category: Category::OLED,
+            description: "Pixel shift for OLED burn-in protection",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        // More features can be added here...
+    ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_registry_get_by_code() {
+        let feature = FEATURE_REGISTRY.get(&FeatureCode::BRIGHTNESS);
+        assert!(feature.is_some());
+        assert_eq!(feature.unwrap().name, "brightness");
+    }
+
+    #[test]
+    fn test_registry_get_by_name() {
+        let feature = FEATURE_REGISTRY.get_by_name("brightness");
+        assert!(feature.is_some());
+        assert_eq!(feature.unwrap().code, FeatureCode::BRIGHTNESS);
+    }
+
+    #[test]
+    fn test_registry_by_category() {
+        let display_features = FEATURE_REGISTRY.by_category(Category::Display);
+        assert!(!display_features.is_empty());
+        assert!(display_features
+            .iter()
+            .all(|f| f.category == Category::Display));
+    }
+
+    #[test]
+    fn test_registry_writable() {
+        let writable = FEATURE_REGISTRY.writable();
+        assert!(!writable.is_empty());
+        assert!(writable.iter().all(|f| !f.read_only));
+    }
+
+    #[test]
+    fn test_registry_read_only() {
+        let read_only = FEATURE_REGISTRY.read_only();
+        assert!(!read_only.is_empty());
+        assert!(read_only.iter().all(|f| f.read_only));
+    }
+
+    #[test]
+    fn test_feature_validate() {
+        let brightness = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+
+        assert!(brightness.validate(0).is_ok());
+        assert!(brightness.validate(50).is_ok());
+        assert!(brightness.validate(100).is_ok());
+        assert!(brightness.validate(101).is_err());
+    }
+
+    #[test]
+    fn test_feature_validate_read_only() {
+        let model_id = FEATURE_REGISTRY.get_by_name("model_id").unwrap();
+        assert!(model_id.validate(0).is_err());
+    }
+
+    #[test]
+    fn test_category_as_str() {
+        assert_eq!(Category::Display.as_str(), "Display");
+        assert_eq!(Category::Gaming.as_str(), "Gaming");
+        assert_eq!(Category::KVM.as_str(), "KVM");
+    }
+}
