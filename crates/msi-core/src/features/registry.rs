@@ -345,6 +345,63 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             read_only: false,
         },
+        Feature {
+            code: FeatureCode::OPTIX_SCOPE,
+            name: "optix_scope",
+            category: Category::Gaming,
+            description: "Aiming scope overlay (0-1=toggle, 1000-1002=size, 2000-2002=ratio)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 1000, 1001, 1002, 2000, 2001, 2002],
+                names: &["Off", "On", "Small", "Medium", "Large", "16:9", "4:3", "1:1"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::AI_VISION,
+            name: "ai_vision",
+            category: Category::Gaming,
+            description: "AI-powered image enhancement",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        // ====================================================================
+        // Professional Color & Display
+        // ====================================================================
+        Feature {
+            code: FeatureCode::PROFESSIONAL_MODE,
+            name: "professional_mode",
+            category: Category::Display,
+            description: "Professional color space preset",
+            constraint: Constraint::Enum {
+                values: &[1, 2, 3, 4, 5, 6, 7],
+                names: &["sRGB", "Adobe RGB", "DCI-P3", "Display P3", "REC.709", "REC.2020", "Custom"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::EYE_CARE,
+            name: "eye_care",
+            category: Category::Display,
+            description: "Blue light filter / eye care mode",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::CONTRAST_ENHANCE,
+            name: "contrast_enhance",
+            category: Category::Display,
+            description: "Dynamic contrast enhancement level",
+            constraint: Constraint::Range { min: 0, max: 4 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::DISPLAY_HDR,
+            name: "display_hdr",
+            category: Category::Display,
+            description: "DisplayHDR mode toggle",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
         // ====================================================================
         // Input Source & PIP/PBP Configuration
         // ====================================================================
@@ -458,6 +515,28 @@ fn create_feature_list() -> Vec<Feature> {
             read_only: false,
         },
         // ====================================================================
+        // OSD Settings
+        // ====================================================================
+        Feature {
+            code: FeatureCode::OSD_TRANSPARENCY,
+            name: "osd_transparency",
+            category: Category::System,
+            description: "On-screen display transparency level",
+            constraint: Constraint::Range { min: 0, max: 5 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::OSD_TIMEOUT,
+            name: "osd_timeout",
+            category: Category::System,
+            description: "OSD timeout in seconds (5-30 in 5s increments)",
+            constraint: Constraint::Enum {
+                values: &[5, 10, 15, 20, 25, 30],
+                names: &["5s", "10s", "15s", "20s", "25s", "30s"],
+            },
+            read_only: false,
+        },
+        // ====================================================================
         // KVM Features
         // ====================================================================
         Feature {
@@ -533,8 +612,35 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::MYSTIC_LIGHT,
             name: "mystic_light",
             category: Category::RGB,
-            description: "Mystic Light RGB control",
+            description: "Mystic Light RGB on/off toggle",
             constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::MYSTIC_LIGHT_MODE,
+            name: "mystic_light_mode",
+            category: Category::RGB,
+            description: "Mystic Light RGB effect/mode (0-11)",
+            constraint: Constraint::Range { min: 0, max: 11 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::RGB_BRIGHTNESS,
+            name: "rgb_brightness",
+            category: Category::RGB,
+            description: "RGB LED brightness level (0-11)",
+            constraint: Constraint::Range { min: 0, max: 11 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::LOCAL_DIMMING,
+            name: "local_dimming",
+            category: Category::Display,
+            description: "Local dimming zones (0=off, 1=on, 11=custom)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 11],
+                names: &["Off", "On", "Custom"],
+            },
             read_only: false,
         },
         // ====================================================================
@@ -545,6 +651,55 @@ fn create_feature_list() -> Vec<Feature> {
             name: "pixel_shift",
             category: Category::OLED,
             description: "Pixel shift for OLED burn-in protection",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::AI_DETECTION,
+            name: "ai_detection",
+            category: Category::OLED,
+            description: "AI-powered burn-in detection (0-2)",
+            constraint: Constraint::Range { min: 0, max: 2 },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::SCREEN_SAVER,
+            name: "screen_saver",
+            category: Category::OLED,
+            description: "Screen saver mode (0-1=toggle, 1000-1001=config)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 1000, 1001],
+                names: &["Off", "On", "Config0", "Config1"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::LOGO_DETECTION,
+            name: "logo_detection",
+            category: Category::OLED,
+            description: "Static logo detection (0-1=toggle, 1000-1002=sensitivity)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 1000, 1001, 1002],
+                names: &["Off", "On", "Low", "Medium", "High"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::BOUNDARY_DETECTION,
+            name: "boundary_detection",
+            category: Category::OLED,
+            description: "Static border/letterbox detection (0-1=toggle, 1000-1002=sensitivity)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 1000, 1001, 1002],
+                names: &["Off", "On", "Low", "Medium", "High"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::TASKBAR_DETECTION,
+            name: "taskbar_detection",
+            category: Category::OLED,
+            description: "Windows taskbar burn-in protection",
             constraint: Constraint::Boolean,
             read_only: false,
         },

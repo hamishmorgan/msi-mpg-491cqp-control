@@ -131,6 +131,29 @@ impl FeatureCode {
     /// Adaptive Sync / FreeSync (0x28)
     pub const ADAPTIVE_SYNC: Self = Self(*b"00280");
 
+    /// OptixScope - Aiming scope overlay (0x2A)
+    pub const OPTIX_SCOPE: Self = Self(*b"002A0");
+
+    /// AI Vision (0x2B)
+    pub const AI_VISION: Self = Self(*b"002B0");
+
+    // ========================================================================
+    // Professional Color & Display Settings (0x30-0x3F)
+    // ========================================================================
+
+    /// Professional Color Space (0x30)
+    pub const PROFESSIONAL_MODE: Self = Self(*b"00300");
+
+    /// Eye Care / Blue Light Filter (0x31)
+    pub const EYE_CARE: Self = Self(*b"00310");
+
+    /// Contrast Enhance (0x34)
+    pub const CONTRAST_ENHANCE: Self = Self(*b"00340");
+
+    // ========================================================================
+    // Display Settings (0x40-0x4F)
+    // ========================================================================
+
     /// Brightness (0x40)
     pub const BRIGHTNESS: Self = Self(*b"00400");
 
@@ -151,6 +174,9 @@ impl FeatureCode {
 
     /// Blue Gain (0x433)
     pub const COLOR_B: Self = Self(*b"00433");
+
+    /// Display HDR (0x4A = 0x4: where : = 0x3A)
+    pub const DISPLAY_HDR: Self = Self(*b"004:0");
 
     // ========================================================================
     // Input Source & PIP/PBP Features (0x50-0x6F)
@@ -196,12 +222,18 @@ impl FeatureCode {
     /// HDMI CEC (0x8A = 0x8: where : = 0x3A)
     pub const HDMI_CEC: Self = Self(*b"008:0");
 
-    /// HDMI 2.1 Features (0x8C = 0x8< where < = 0x3C... wait, doc says 0x8@)
-    /// 0x8@ where @ = 0x40 which is actually 0x80... let me check
-    /// Actually @ = 0x40 in ASCII, so 0x8@ means 0x8 and @ which is special encoding
-    /// Let me look at the pattern: 8@ would be 0x08 and 0x10 = 0x810? No...
-    /// Actually in MSI encoding, @ would be 0x40-0x30 = 0x10, so 8@ = 0x810
+    /// HDMI 2.1 Features (0x8@ where @ = 0x40 in MSI encoding)
     pub const HDMI_21_FEATURES: Self = Self(*b"008@0");
+
+    // ========================================================================
+    // OSD Settings (0x81-0x82)
+    // ========================================================================
+
+    /// OSD Transparency (0x81)
+    pub const OSD_TRANSPARENCY: Self = Self(*b"00810");
+
+    /// OSD Timeout (0x82)
+    pub const OSD_TIMEOUT: Self = Self(*b"00820");
 
     // ========================================================================
     // KVM Features (0x8E0-0x8E3)
@@ -231,18 +263,42 @@ impl FeatureCode {
     pub const AUDIO_VOLUME: Self = Self(*b"00870");
 
     // ========================================================================
-    // RGB/LED Features (0x86)
+    // RGB/LED Features (0x86, 0x90-0x93)
     // ========================================================================
 
-    /// Mystic Light RGB Control (0x86)
+    /// Mystic Light RGB Control (0x86) - Simple on/off
     pub const MYSTIC_LIGHT: Self = Self(*b"00860");
 
+    /// Mystic Light Mode/Effect (0x90)
+    pub const MYSTIC_LIGHT_MODE: Self = Self(*b"00900");
+
+    /// RGB LED Brightness (0x91)
+    pub const RGB_BRIGHTNESS: Self = Self(*b"00910");
+
+    /// Local Dimming (0x92)
+    pub const LOCAL_DIMMING: Self = Self(*b"00920");
+
     // ========================================================================
-    // OLED Protection Features (0x900-0x9xx)
+    // OLED Protection Features (0x900-0x9xx, 0x;x)
     // ========================================================================
 
     /// Pixel Shift (0x900)
     pub const PIXEL_SHIFT: Self = Self(*b"09000");
+
+    /// AI Burn-in Detection (0x;0 where ; = 0x3B)
+    pub const AI_DETECTION: Self = Self(*b"00;00");
+
+    /// Screen Saver (0x;5 where ; = 0x3B)
+    pub const SCREEN_SAVER: Self = Self(*b"00;50");
+
+    /// Logo Detection (0x;6 where ; = 0x3B)
+    pub const LOGO_DETECTION: Self = Self(*b"00;60");
+
+    /// Boundary Detection (0x;7 where ; = 0x3B)
+    pub const BOUNDARY_DETECTION: Self = Self(*b"00;70");
+
+    /// Taskbar Detection (0x;9 where ; = 0x3B)
+    pub const TASKBAR_DETECTION: Self = Self(*b"00;90");
 
     // More features can be added as needed...
 }
