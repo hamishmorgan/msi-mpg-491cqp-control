@@ -124,6 +124,17 @@ impl Monitor {
                 tracing::debug!("GET {}: {}", code, value);
                 Ok(value)
             }
+            Response::StringValue { value, .. } => {
+                // Try to parse string as number
+                value.parse::<u16>().map_err(|_| {
+                    MonitorError::ProtocolError(
+                        format!("Feature {} returned non-numeric value: {}", code, value)
+                    )
+                })
+            }
+            Response::NotSupported => {
+                Err(MonitorError::UnsupportedFeature(code.to_string()))
+            }
             _ => Err(MonitorError::ProtocolError(
                 "Expected value response".into(),
             )),
@@ -243,10 +254,11 @@ fn parse_string_response(data: &[u8]) -> Result<String> {
     let response = Response::parse(data)?;
 
     match response {
+        Response::StringValue { value, .. } => {
+            Ok(value)
+        }
         Response::Value { value, .. } => {
-            // For string responses, the value is encoded as ASCII/hex
-            // For now, just return the raw value as a string
-            // TODO: Proper string decoding for version numbers
+            // Fallback: convert integer to hex string
             Ok(format!("{:04X}", value))
         }
         _ => Err(MonitorError::ProtocolError(

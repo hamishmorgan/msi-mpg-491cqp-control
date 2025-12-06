@@ -6,13 +6,22 @@ use crate::features::FeatureCode;
 /// Response from monitor
 #[derive(Debug, Clone, PartialEq)]
 pub enum Response {
-    /// GET response with feature value
+    /// GET response with integer value
     ///
     /// Format: `5b{feature}{value}\r`
     /// Example: `5b00400070\r` (brightness 00400 = 70)
     Value {
         feature: FeatureCode,
         value: u16,
+    },
+
+    /// GET response with string value (for version strings, etc.)
+    ///
+    /// Format: `5b{feature}{string}\r`
+    /// Example: `5b001400V59\r` (UART version = "0V59")
+    StringValue {
+        feature: FeatureCode,
+        value: String,
     },
 
     /// SET acknowledgment (success)
@@ -24,6 +33,11 @@ pub enum Response {
     ///
     /// Format: `5600-\r`
     Error,
+
+    /// Feature not supported/available
+    ///
+    /// Format: `56006\r` (or other 5600{digit} codes)
+    NotSupported,
 }
 
 impl Response {
@@ -42,10 +56,10 @@ impl Response {
     /// assert_eq!(response.value(), Some(70));
     /// ```
     pub fn parse(data: &[u8]) -> Result<Self> {
-        // Convert to string, stripping null padding
-        let s = std::str::from_utf8(data)?
-            .trim_matches('\0')
-            .trim();
+        // Convert to string, using lossy conversion for non-UTF8 bytes
+        // This handles responses that may contain binary data
+        let s = String::from_utf8_lossy(data);
+        let s = s.trim_matches('\0').trim();
 
         // Skip report ID if present
         let s = if s.starts_with('\x01') {
@@ -63,6 +77,9 @@ impl Response {
             Ok(Self::Ack)
         } else if s.starts_with("5600-") {
             Ok(Self::Error)
+        } else if s.starts_with("5600") {
+            // Other 5600{digit} codes = feature not supported
+            Ok(Self::NotSupported)
         } else {
             Err(MonitorError::ProtocolError(
                 format!("Unknown response format: {}", s)
@@ -87,11 +104,21 @@ impl Response {
 
         // Extract value (everything after feature code, trimming \r if present)
         let value_str = s[7..].trim_end_matches('\r');
-        let value = value_str.parse::<u16>()?;
 
-        tracing::debug!("Parsed GET response: feature={}, value={}", feature, value);
-
-        Ok(Self::Value { feature, value })
+        // Try to parse as u16, if it fails, treat as string
+        match value_str.parse::<u16>() {
+            Ok(value) => {
+                tracing::debug!("Parsed GET response: feature={}, value={}", feature, value);
+                Ok(Self::Value { feature, value })
+            }
+            Err(_) => {
+                tracing::debug!("Parsed GET response: feature={}, string={}", feature, value_str);
+                Ok(Self::StringValue {
+                    feature,
+                    value: value_str.to_string(),
+                })
+            }
+        }
     }
 
     /// Extract value from Value response
@@ -113,6 +140,14 @@ impl Response {
         }
     }
 
+    /// Extract string value from StringValue response
+    pub fn string_value(&self) -> Option<&str> {
+        match self {
+            Self::StringValue { value, .. } => Some(value.as_str()),
+            _ => None,
+        }
+    }
+
     /// Check if response is acknowledgment
     pub fn is_ack(&self) -> bool {
         matches!(self, Self::Ack)
@@ -121,6 +156,11 @@ impl Response {
     /// Check if response is error
     pub fn is_error(&self) -> bool {
         matches!(self, Self::Error)
+    }
+
+    /// Check if response is not supported
+    pub fn is_not_supported(&self) -> bool {
+        matches!(self, Self::NotSupported)
     }
 }
 
