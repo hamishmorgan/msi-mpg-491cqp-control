@@ -45,7 +45,7 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 
 ### Current Status
 - **[Project Status](research/status.md)** - Current capabilities and limitations
-- **[TODO: Missing Info](research/open-questions.md)** - Unknown features to investigate
+- **[Open Questions](research/open-questions.md)** - Unknown features to investigate
 
 ---
 
