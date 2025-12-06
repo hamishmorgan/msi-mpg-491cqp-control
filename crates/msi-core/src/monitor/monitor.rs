@@ -46,9 +46,9 @@ impl Monitor {
         // Load config
         let config = MonitorConfig::load(info.usb_pid, info.model_id).ok_or(
             MonitorError::UnsupportedMonitor {
-                vid: info.usb_vid,
-                pid: info.usb_pid,
-                model: info.model_id,
+                vid: *info.usb_vid,
+                pid: *info.usb_pid,
+                model: *info.model_id,
             },
         )?;
 
@@ -91,7 +91,12 @@ impl Monitor {
             fw_version
         );
 
-        Ok(DeviceInfo::new(usb_info, model_id, uart_str, fw_version))
+        Ok(DeviceInfo::new(
+            usb_info,
+            crate::types::ModelId::new(model_id),
+            uart_str,
+            crate::types::FirmwareVersion::new(fw_version),
+        ))
     }
 
     /// Get device information
