@@ -32,12 +32,30 @@ enum Command {
     Info,
 
     /// Get feature value
+    #[command(long_about = "Get feature value\n\n\
+        Readable features:\n  \
+        brightness, contrast, sharpness, color_temperature, color_red, color_green, color_blue,\n  \
+        gaming_mode, black_equalizer, fps_counter, motion_blur_free,\n  \
+        kvm_mode, audio_select, audio_volume, mystic_light,\n  \
+        model_id, fw_version, cur_mode, refresh_rate, freesync_status, hdr_status, uart_version\n\n\
+        Use 'features' command for full details with constraints and descriptions.")]
     Get {
-        /// Feature name (e.g., brightness, contrast, kvm_mode)
+        /// Feature name
         feature: String,
     },
 
     /// Set feature value
+    #[command(long_about = "Set feature value\n\n\
+        Writable features:\n  \
+        brightness, contrast, sharpness, color_temperature, color_red, color_green, color_blue,\n  \
+        gaming_mode, black_equalizer, fps_counter, motion_blur_free,\n  \
+        kvm_mode, audio_select, audio_volume, mystic_light\n\n\
+        Examples:\n  \
+        msi-monitor set brightness 75\n  \
+        msi-monitor set brightness 75%\n  \
+        msi-monitor set fps_counter on\n  \
+        msi-monitor set kvm_mode 1\n\n\
+        Use 'features' command for full details with valid values and ranges.")]
     Set {
         /// Feature name
         feature: String,
