@@ -469,6 +469,28 @@ fn create_feature_list() -> Vec<Feature> {
             read_only: false,
         },
         Feature {
+            code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
+            name: "pbp_source_assignment",
+            category: Category::Display,
+            description: "PBP source assignment (1000/1003=left, 2000/2003=right)",
+            constraint: Constraint::Enum {
+                values: &[1000, 1003, 2000, 2003],
+                names: &["Left-HDMI1", "Left-TypeC", "Right-HDMI1", "Right-TypeC"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::PBP_SPLIT,
+            name: "pbp_split",
+            category: Category::Display,
+            description: "PBP split ratio configuration",
+            constraint: Constraint::Enum {
+                values: &[1],
+                names: &["50/50"],
+            },
+            read_only: false,
+        },
+        Feature {
             code: FeatureCode::ASPECT_RATIO,
             name: "aspect_ratio",
             category: Category::Display,
@@ -701,6 +723,71 @@ fn create_feature_list() -> Vec<Feature> {
             category: Category::OLED,
             description: "Windows taskbar burn-in protection",
             constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        // Additional validated features from Windows capture
+        Feature {
+            code: FeatureCode::AUDIO_PICTURE_MODE,
+            name: "audio_picture_mode",
+            category: Category::Audio,
+            description: "Audio/Picture mode selection",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2],
+                names: &["Mode0", "Mode1", "Mode2"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::ALARM_CLOCK,
+            name: "alarm_clock",
+            category: Category::OLED,
+            description: "Alarm clock/timer system (0=off, 1xxx=timer1, 2xxx=timer2, 3xxx=timer3)",
+            constraint: Constraint::Enum {
+                values: &[0, 1000, 1001, 2000, 2001, 3000, 3001, 3002, 3003, 3004, 3005, 3006],
+                names: &["Off", "Timer1-0", "Timer1-1", "Timer2-0", "Timer2-1",
+                         "Timer3-0", "Timer3-1", "Timer3-2", "Timer3-3", "Timer3-4", "Timer3-5", "Timer3-6"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::UNKNOWN_66,
+            name: "unknown_66",
+            category: Category::Display,
+            description: "Unknown display feature (possibly PBP-related)",
+            constraint: Constraint::Enum {
+                values: &[1],
+                names: &["Value1"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::UNKNOWN_6E,
+            name: "unknown_6e",
+            category: Category::Display,
+            description: "Unknown display feature",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["Value0", "Value1", "Value2", "Value3"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::UNKNOWN_8A,
+            name: "unknown_8a",
+            category: Category::Power,
+            description: "Unknown connectivity feature",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::UNKNOWN_93,
+            name: "unknown_93",
+            category: Category::RGB,
+            description: "Unknown RGB/HDR feature (possibly dimming related)",
+            constraint: Constraint::Enum {
+                values: &[0, 5, 11],
+                names: &["Mode0", "Mode5", "Mode11"],
+            },
             read_only: false,
         },
         // More features can be added here...
