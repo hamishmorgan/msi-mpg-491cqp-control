@@ -88,20 +88,22 @@ fn cmd_list() -> Result<()> {
 
     let devices = HidDevice::enumerate()?;
 
-    for (i, device) in devices.iter().enumerate() {
-        let manufacturer = device.manufacturer_string().unwrap_or("Unknown");
-        let product = device.product_string().unwrap_or("Unknown");
-        let serial = device.serial_number().unwrap_or("");
+    for (i, device_info) in devices.iter().enumerate() {
+        let manufacturer = device_info.manufacturer_string().unwrap_or("Unknown");
+        let product = device_info.product_string().unwrap_or("Unknown");
+        let serial = device_info.serial_number().unwrap_or("");
 
-        println!(
-            "  [{}] {} {} (VID:{:04x} PID:{:04x}) S/N:{}",
-            i,
-            manufacturer,
-            product,
-            device.vendor_id(),
-            device.product_id(),
-            serial
+        print!(
+            "  [{}] {} {} (VID:{:04x} PID:{:04x})",
+            i, manufacturer, product, device_info.vendor_id(), device_info.product_id()
         );
+
+        // Try to get model name by querying the device
+        if let Ok(monitor) = Monitor::open(i) {
+            print!(" - {}", monitor.config().name);
+        }
+
+        println!(" S/N:{}", serial);
     }
 
     Ok(())

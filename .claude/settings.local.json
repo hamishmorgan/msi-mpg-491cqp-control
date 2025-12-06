@@ -1,7 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(0\")\n- Correct response format: 5b{feature}{value}\\r\n- All 21 tests passing (14 unit + 7 doc tests)\n\nTesting:\n- POST_SET_DELAY verification (test_post_set_delay.py)\n- Response format debugging (debug_set_response.py)\n- Discovered: No delay needed, SET returns 5600+\\r\n\nDocumentation:\n- Updated USB HID protocol reference with response formats\n- Added response parsing examples\n- Documented POST_SET_DELAY findings\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
+      "Bash(for feature in contrast kvm_mode gaming_mode audio_volume)",
+      "Bash(do echo \"Testing $feature:\")",
+      "Bash(done)",
+      "Bash(for feature in brightness contrast sharpness color_temperature color_red color_green color_blue gaming_mode black_equalizer fps_counter motion_blur_free kvm_mode audio_select audio_volume mystic_light model_id fw_version cur_mode freesync_status hdr_status)",
+      "Bash(do printf \"%-20s \" \"$feature:\")"
     ],
     "deny": [],
     "ask": []
