@@ -1,0 +1,224 @@
+//! MSI Monitor Control CLI
+
+use clap::{Parser, Subcommand};
+use msi_core::features::{Category, FEATURE_REGISTRY};
+use msi_core::monitor::Monitor;
+use msi_core::Result;
+
+#[derive(Parser)]
+#[command(name = "msi-monitor")]
+#[command(about = "Control MSI monitors via USB HID")]
+#[command(version)]
+struct Cli {
+    /// Monitor index (0-based, default: 0)
+    #[arg(short, long, global = true, default_value = "0")]
+    device: usize,
+
+    /// Verbose logging (-v, -vv, -vvv)
+    #[arg(short, long, global = true, action = clap::ArgAction::Count)]
+    verbose: u8,
+
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// List detected monitors
+    #[command(alias = "ls")]
+    List,
+
+    /// Show monitor information
+    Info,
+
+    /// Get feature value
+    Get {
+        /// Feature name (e.g., brightness, contrast, kvm_mode)
+        feature: String,
+    },
+
+    /// Set feature value
+    Set {
+        /// Feature name
+        feature: String,
+        /// Value to set
+        value: String,
+    },
+
+    /// List available features
+    #[command(alias = "ls-features")]
+    Features {
+        /// Filter by category
+        #[arg(short, long)]
+        category: Option<String>,
+    },
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+
+    // Setup logging
+    let log_level = match cli.verbose {
+        0 => "warn",
+        1 => "info",
+        2 => "debug",
+        _ => "trace",
+    };
+
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::new(log_level))
+        .with_target(false)
+        .with_thread_ids(false)
+        .with_thread_names(false)
+        .init();
+
+    match cli.command {
+        Command::List => cmd_list(),
+        Command::Info => cmd_info(cli.device),
+        Command::Get { feature } => cmd_get(cli.device, &feature),
+        Command::Set { feature, value } => cmd_set(cli.device, &feature, &value),
+        Command::Features { category } => cmd_features(category),
+    }
+}
+
+fn cmd_list() -> Result<()> {
+    use msi_core::device::HidDevice;
+
+    println!("Detected MSI monitors:");
+
+    let devices = HidDevice::enumerate()?;
+
+    for (i, device) in devices.iter().enumerate() {
+        let manufacturer = device.manufacturer_string().unwrap_or("Unknown");
+        let product = device.product_string().unwrap_or("Unknown");
+        let serial = device.serial_number().unwrap_or("");
+
+        println!(
+            "  [{}] {} {} (VID:{:04x} PID:{:04x}) S/N:{}",
+            i,
+            manufacturer,
+            product,
+            device.vendor_id(),
+            device.product_id(),
+            serial
+        );
+    }
+
+    Ok(())
+}
+
+fn cmd_info(device_index: usize) -> Result<()> {
+    let monitor = Monitor::open(device_index)?;
+    let info = monitor.info();
+
+    println!("Monitor Information:");
+    println!("  Device: {}", info);
+    println!("  Model: {} (0x{:04X})", monitor.config().name, info.model_id);
+    println!("  Firmware: v{}.{}", info.firmware_version / 10, info.firmware_version % 10);
+    println!("  UART: {}", info.uart_version);
+    println!("  Serial: {}", info.serial_number);
+
+    Ok(())
+}
+
+fn cmd_get(device_index: usize, feature_name: &str) -> Result<()> {
+    let monitor = Monitor::open(device_index)?;
+
+    // Get feature info from registry
+    let feature = FEATURE_REGISTRY
+        .get_by_name(feature_name)
+        .ok_or_else(|| {
+            msi_core::MonitorError::ParseError(format!("Unknown feature: {}", feature_name))
+        })?;
+
+    let value = monitor.get_feature(feature.code)?;
+
+    // Try to get enum name if applicable
+    if let Some(name) = feature.constraint.enum_name(value) {
+        println!("{} = {} ({})", feature_name, value, name);
+    } else {
+        println!("{} = {}", feature_name, value);
+    }
+
+    Ok(())
+}
+
+fn cmd_set(device_index: usize, feature_name: &str, value_str: &str) -> Result<()> {
+    let monitor = Monitor::open(device_index)?;
+
+    // Use smart string parsing
+    monitor.set_from_string(feature_name, value_str)?;
+
+    println!("Set {} to {}", feature_name, value_str);
+
+    Ok(())
+}
+
+fn cmd_features(category_filter: Option<String>) -> Result<()> {
+    let features = if let Some(cat_str) = category_filter {
+        let category = match cat_str.to_lowercase().as_str() {
+            "display" => Category::Display,
+            "gaming" => Category::Gaming,
+            "kvm" => Category::KVM,
+            "audio" => Category::Audio,
+            "rgb" => Category::RGB,
+            "oled" => Category::OLED,
+            "power" => Category::Power,
+            "system" => Category::System,
+            _ => {
+                return Err(msi_core::MonitorError::ParseError(format!(
+                    "Unknown category: {}",
+                    cat_str
+                )))
+            }
+        };
+        FEATURE_REGISTRY.by_category(category)
+    } else {
+        FEATURE_REGISTRY.all().iter().collect()
+    };
+
+    if features.is_empty() {
+        println!("No features found");
+        return Ok(());
+    }
+
+    println!("Available features:");
+    println!();
+
+    let mut current_category = None;
+
+    for feature in features {
+        // Print category header
+        if current_category != Some(feature.category) {
+            current_category = Some(feature.category);
+            println!("{}:", feature.category.as_str());
+        }
+
+        // Print feature
+        let readonly = if feature.read_only { " (read-only)" } else { "" };
+        println!("  {} - {}{}", feature.name, feature.description, readonly);
+
+        // Print constraint info
+        match &feature.constraint {
+            msi_core::features::Constraint::Range { min, max } => {
+                println!("    Range: {}..{}", min, max);
+            }
+            msi_core::features::Constraint::Enum { values, names } => {
+                print!("    Values: ");
+                for (i, (&val, &name)) in values.iter().zip(names.iter()).enumerate() {
+                    if i > 0 {
+                        print!(", ");
+                    }
+                    print!("{}={}", val, name);
+                }
+                println!();
+            }
+            msi_core::features::Constraint::Boolean => {
+                println!("    Values: 0=off, 1=on");
+            }
+            msi_core::features::Constraint::Any => {}
+        }
+    }
+
+    Ok(())
+}
