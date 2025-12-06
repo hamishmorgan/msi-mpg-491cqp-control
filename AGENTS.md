@@ -59,6 +59,8 @@ msi-mpg-491cqp-control/
 │   │   │   ├── PHASE4-BREAKTHROUGH.md
 │   │   │   ├── PHASE4-SESSION-SUMMARY.md
 │   │   │   └── PHASE4-TEST-RESULTS.md
+│   │   ├── PRIOR-ART-ANALYSIS.md        # Survey of existing projects
+│   │   ├── MSIGD-COMPARISON.md          # Protocol comparison with msigd
 │   │   ├── usb-capture-analysis.md      # USB capture findings
 │   │   ├── usb-hid-investigation.md     # Investigation notes
 │   │   ├── windows-ddc-investigation.md # DDC/CI findings
@@ -123,6 +125,12 @@ msi-mpg-491cqp-control/
 
 **Test Results** (data/test-results/phase4/):
 - `comprehensive_test_results.json` - Batch test results
+
+**Prior Art & Research** (docs/research/):
+- `PRIOR-ART-ANALYSIS.md` - Comprehensive survey of existing MSI monitor control projects
+- `MSIGD-COMPARISON.md` - Detailed protocol comparison with msigd project
+- `usb-capture-analysis.md` - USB capture findings
+- `windows-usb-capture-howto.md` - Windows capture guide
 
 **Planning & Status** (docs/research/):
 - `PROJECT-STATUS.md` - Overall project status
