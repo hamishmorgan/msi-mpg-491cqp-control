@@ -120,13 +120,25 @@ class MonitorController:
 
 def load_validated_commands() -> Dict[str, List[str]]:
     """Load validated commands from Windows capture analysis"""
-    with open('wireshark_comprehensive_analysis.json', 'r') as f:
+    import os
+    # Get path relative to project root
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(script_dir)
+    json_path = os.path.join(project_root, 'data', 'captures', 'wireshark_comprehensive_analysis.json')
+
+    with open(json_path, 'r') as f:
         data = json.load(f)
 
     return data['set_commands']
 
 
 def main():
+    import os
+
+    # Get project root directory
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(script_dir)
+
     print("="*80)
     print("MSI MPG 491CQP - Comprehensive SET Command Testing")
     print("="*80)
@@ -319,10 +331,15 @@ def main():
         'results': results
     }
 
-    with open('comprehensive_test_results.json', 'w') as f:
+    # Save results to data/test-results/phase4/
+    output_dir = os.path.join(project_root, 'data', 'test-results', 'phase4')
+    os.makedirs(output_dir, exist_ok=True)
+    output_path = os.path.join(output_dir, 'comprehensive_test_results.json')
+
+    with open(output_path, 'w') as f:
         json.dump(output, f, indent=2)
 
-    print(f"\n✓ Results saved to: comprehensive_test_results.json")
+    print(f"\n✓ Results saved to: {output_path}")
     print("="*80 + "\n")
 
 

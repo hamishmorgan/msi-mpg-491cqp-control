@@ -9,7 +9,9 @@
       "Bash(tesseract:*)",
       "Bash(ffmpeg:*)",
       "Bash(chmod:*)",
-      "Bash(python3:*)"
+      "Bash(python3:*)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:github.blog)"
     ],
     "deny": [],
     "ask": []

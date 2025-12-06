@@ -1,4 +1,4 @@
-temp
+# Python
 __pycache__/
 *.pyc
 *.pyo
@@ -10,10 +10,29 @@ __pycache__/
 dist/
 build/
 .venv/
-*.log
 .uv_cache/
 .python-version
+
+# Package manager
 uv.lock
-extracted-installer/[0]
-extracted-installer/
+
+# Artifacts (binary files, Windows software, firmware, etc.)
+artifacts/
 *.setup.exe
+*.bin
+*.dll
+*.exe
+
+# Temporary files
+temp/
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
