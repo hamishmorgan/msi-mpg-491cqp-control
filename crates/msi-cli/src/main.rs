@@ -31,8 +31,8 @@ enum Command {
     /// Show monitor information
     Info,
 
-    /// Get feature value
-    #[command(long_about = "Get feature value\n\n\
+    #[command(arg_required_else_help = true)]
+    #[command(about = "Get feature value\n\n\
         Readable features:\n  \
         brightness, contrast, sharpness, color_temperature, color_red, color_green, color_blue,\n  \
         gaming_mode, black_equalizer, fps_counter, motion_blur_free,\n  \
@@ -44,8 +44,8 @@ enum Command {
         feature: String,
     },
 
-    /// Set feature value
-    #[command(long_about = "Set feature value\n\n\
+    #[command(arg_required_else_help = true)]
+    #[command(about = "Set feature value\n\n\
         Writable features:\n  \
         brightness, contrast, sharpness, color_temperature, color_red, color_green, color_blue,\n  \
         gaming_mode, black_equalizer, fps_counter, motion_blur_free,\n  \
