@@ -5,7 +5,8 @@
       "Bash(do echo \"Testing $feature:\")",
       "Bash(done)",
       "Bash(for feature in brightness contrast sharpness color_temperature color_red color_green color_blue gaming_mode black_equalizer fps_counter motion_blur_free kvm_mode audio_select audio_volume mystic_light model_id fw_version cur_mode freesync_status hdr_status)",
-      "Bash(do printf \"%-20s \" \"$feature:\")"
+      "Bash(do printf \"%-20s \" \"$feature:\")",
+      "Bash(RUST_LOG=trace cargo run:*)"
     ],
     "deny": [],
     "ask": []
