@@ -174,18 +174,18 @@ Key specs:
 ## Documentation
 
 ### For Users
-- **[Usage Guide](docs/guides/USAGE.md)** - Quick start and common use cases
-- **[Troubleshooting](docs/guides/TROUBLESHOOTING.md)** - Common issues and solutions
+- **[Usage Guide](docs/guides/usage.md)** - Quick start and common use cases
+- **[Troubleshooting](docs/guides/troubleshooting.md)** - Common issues and solutions
 - **[API Documentation](src/msi_mpg_control/README.md)** - Python library reference
 
 ### For Developers
-- **[USB HID Protocol Spec](docs/protocol/USB-HID-PROTOCOL-SPEC.md)** - Complete protocol reference
-- **[Protocol Analysis](docs/research/PROTOCOL-FINAL-ANALYSIS.md)** - Definitive protocol specification
+- **[USB HID Protocol](docs/protocol/usb-hid-reference.md)** - Complete protocol reference
+- **[Protocol Specification](docs/research/protocol-specification.md)** - Complete spec with evidence
 - **[Command Reference](docs/protocol/usb-hid-command-reference.md)** - All available commands
 
 ### Hardware
-- **[KVM Switcher Mod](docs/hardware/HARDWARE-KVM-SWITCHER.md)** - Physical button modification
-- **[Sleep Workarounds](docs/hardware/SLEEP-WORKAROUNDS.md)** - USB power management fixes
+- **[KVM Switcher Mod](docs/hardware/hardware-kvm-mod.md)** - Physical button modification
+- **[Sleep Workarounds](docs/hardware/sleep-workarounds.md)** - USB power management fixes
 
 See **[docs/README.md](docs/README.md)** for complete documentation index.
 

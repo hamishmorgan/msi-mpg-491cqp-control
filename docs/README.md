@@ -11,14 +11,14 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 - **[Wireshark Filters](guides/wireshark-filters.txt)** - Pre-configured filters for USB HID analysis
 
 ### For Developers
-- **[USB HID Protocol Specification](protocol/USB-HID-PROTOCOL-SPEC.md)** - Complete protocol reference
+- **[USB HID Protocol Specification](protocol/usb-hid-reference.md)** - Complete protocol reference
 - **[Command Reference](protocol/usb-hid-command-reference.md)** - All available commands
-- **[KVM Protocol](protocol/KVM-PROTOCOL-DISCOVERED.md)** - KVM switching control
+- **[KVM Protocol](protocol/kvm-control.md)** - KVM switching control
 - **[API Documentation](../src/msi_mpg_control/README.md)** - Python library API (if exists)
 
 ### For Hardware Hackers
-- **[Hardware KVM Switcher](hardware/HARDWARE-KVM-SWITCHER.md)** - Physical button mod
-- **[Sleep Workarounds](hardware/SLEEP-WORKAROUNDS.md)** - USB power management fixes
+- **[Hardware KVM Switcher](hardware/hardware-kvm-mod.md)** - Physical button mod
+- **[Sleep Workarounds](hardware/sleep-workarounds.md)** - USB power management fixes
 
 ---
 
@@ -27,7 +27,7 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ### Definitive Specification
 **Start here** for comprehensive protocol understanding:
 
-📘 **[Protocol Final Analysis](research/PROTOCOL-FINAL-ANALYSIS.md)** - Definitive USB HID protocol spec
+📘 **[Protocol Final Analysis](research/protocol-specification.md)** - Definitive USB HID protocol spec
 - Complete protocol structure
 - Feature code encoding (the "dumb protocol" explained)
 - Byte-level examples
@@ -36,16 +36,16 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 - Timing requirements and quirks
 
 ### Supporting Documentation
-- **[Prior Art Analysis](research/PRIOR-ART-ANALYSIS.md)** - Community research and existing projects
-- **[Encoding Context](research/ENCODING-CONTEXT.md)** - Why MSI uses this hex encoding
+- **[Prior Art Analysis](research/prior-art.md)** - Community research and existing projects
+- **[Encoding Context](research/encoding-rationale.md)** - Why MSI uses this hex encoding
 
 ---
 
 ## Research & Development
 
 ### Current Status
-- **[Project Status](research/PROJECT-STATUS.md)** - Current capabilities and limitations
-- **[TODO: Missing Info](research/TODO-MISSING-INFO.md)** - Unknown features to investigate
+- **[Project Status](research/status.md)** - Current capabilities and limitations
+- **[TODO: Missing Info](research/open-questions.md)** - Unknown features to investigate
 
 ### Historical Research (Archive)
 Older documents preserved for historical reference:
@@ -97,7 +97,7 @@ MSI uses `ASCII_char = hex_digit + 0x30`:
 ## Validated Commands
 
 ### SET Commands
-- **[Validated SET Commands](protocol/VALIDATED-SET-COMMANDS.md)** - Safe value ranges from Windows capture
+- **[Validated SET Commands](protocol/validated-commands.md)** - Safe value ranges from Windows capture
 
 ### Testing
 Results from comprehensive testing:
@@ -111,22 +111,22 @@ Results from comprehensive testing:
 docs/
 ├── README.md (this file)
 ├── protocol/           # Protocol specifications
-│   ├── USB-HID-PROTOCOL-SPEC.md
+│   ├── usb-hid-reference.md
 │   ├── usb-hid-command-reference.md
-│   ├── KVM-PROTOCOL-DISCOVERED.md
-│   └── VALIDATED-SET-COMMANDS.md
+│   ├── kvm-control.md
+│   └── validated-commands.md
 ├── hardware/           # Hardware modifications
-│   ├── HARDWARE-KVM-SWITCHER.md
-│   └── SLEEP-WORKAROUNDS.md
+│   ├── hardware-kvm-mod.md
+│   └── sleep-workarounds.md
 ├── guides/             # User guides
 │   ├── usb-capture-guide.md
 │   └── wireshark-filters.txt
 └── research/           # Research & analysis
-    ├── PROTOCOL-FINAL-ANALYSIS.md (main spec)
-    ├── PRIOR-ART-ANALYSIS.md
-    ├── ENCODING-CONTEXT.md
-    ├── PROJECT-STATUS.md
-    ├── TODO-MISSING-INFO.md
+    ├── protocol-specification.md (main spec)
+    ├── prior-art.md
+    ├── encoding-rationale.md
+    ├── status.md
+    ├── open-questions.md
     ├── phases/         # Discovery phase docs
     └── archive/        # Historical/superseded docs
 ```
@@ -137,11 +137,11 @@ docs/
 
 ### Found a New Feature?
 1. Test with [test_single_set.py](../tests/test_single_set.py)
-2. Document in [VALIDATED-SET-COMMANDS.md](protocol/VALIDATED-SET-COMMANDS.md)
-3. Update [TODO-MISSING-INFO.md](research/TODO-MISSING-INFO.md)
+2. Document in [validated-commands.md](protocol/validated-commands.md)
+3. Update [open-questions.md](research/open-questions.md)
 
 ### Protocol Questions?
-Check **[PROTOCOL-FINAL-ANALYSIS.md](research/PROTOCOL-FINAL-ANALYSIS.md)** first - it's the definitive source.
+Check **[protocol-specification.md](research/protocol-specification.md)** first - it's the definitive source.
 
 ### Report Issues
 See [project repository](https://github.com/username/msi-mpg-491cqp-control) for issue tracker.

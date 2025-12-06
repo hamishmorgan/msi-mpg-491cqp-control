@@ -283,7 +283,7 @@ bindsym $mod+F12 exec /path/to/toggle-pc.py
 
 ### "Permission denied" errors
 → Check you're in `i2c` group and have udev rules set up
-→ See **[Troubleshooting Guide](TROUBLESHOOTING.md)**
+→ See **[Troubleshooting Guide](troubleshooting.md)**
 
 ### Input switching is slow (2-3 seconds)
 → **Normal!** Monitor physically switches inputs, takes time
@@ -299,7 +299,7 @@ bindsym $mod+F12 exec /path/to/toggle-pc.py
 → Check value range (see [VALIDATED-SET-COMMANDS.md](../protocol/VALIDATED-SET-COMMANDS.md))
 → Add delay: `time.sleep(0.5)` after SET commands
 
-**Full troubleshooting**: See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**
+**Full troubleshooting**: See **[troubleshooting.md](troubleshooting.md)**
 
 ---
 
@@ -392,6 +392,6 @@ m.set_kvm_mode(KVMMode.AUTO)  # Control USB
 
 ---
 
-**Need Help?** See **[TROUBLESHOOTING.md](TROUBLESHOOTING.md)**
+**Need Help?** See **[troubleshooting.md](troubleshooting.md)**
 
 **Last Updated**: 2025-12-06

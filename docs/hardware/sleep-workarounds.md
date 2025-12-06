@@ -131,7 +131,7 @@ sudo systemctl mask sleep.target suspend.target
 2. Waits for wake
 3. Switches video via DDC/CI
 
-See `HARDWARE-KVM-SWITCHER.md` for design.
+See `hardware-kvm-mod.md` for design.
 
 **Pros:**
 - One button does everything
@@ -160,7 +160,7 @@ See `HARDWARE-KVM-SWITCHER.md` for design.
 3. **For hardware button:**
    - Build device with Pi Zero
    - Have it run same WoL + DDC/CI sequence
-   - See `HARDWARE-KVM-SWITCHER.md`
+   - See `hardware-kvm-mod.md`
 
 ---
 

@@ -26,6 +26,9 @@ artifacts/
 # Temporary files
 temp/
 *.log
+*-plan.md
+*-review.md
+*-summary.md
 
 # IDE
 .vscode/
