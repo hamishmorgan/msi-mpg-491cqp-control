@@ -1,0 +1,20 @@
+[package]
+name = "msi-monitor"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "CLI tool for controlling MSI monitors via USB HID"
+
+[[bin]]
+name = "msi-monitor"
+path = "src/main.rs"
+
+[dependencies]
+msi-core = { path = "../msi-core" }
+clap = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

@@ -1,0 +1,187 @@
+//! Response parsing for USB HID protocol
+
+use crate::error::{MonitorError, Result};
+use crate::features::FeatureCode;
+
+/// Response from monitor
+#[derive(Debug, Clone, PartialEq)]
+pub enum Response {
+    /// GET response with feature value
+    ///
+    /// Format: `5b{feature}{value}\r`
+    /// Example: `5b00400070\r` (brightness 00400 = 70)
+    Value {
+        feature: FeatureCode,
+        value: u16,
+    },
+
+    /// SET acknowledgment (success)
+    ///
+    /// Format: `5600+\r`
+    Ack,
+
+    /// SET error (command rejected)
+    ///
+    /// Format: `5600-\r`
+    Error,
+}
+
+impl Response {
+    /// Parse response from raw HID data
+    ///
+    /// # Arguments
+    /// * `data` - Raw 65-byte HID report (including report ID)
+    ///
+    /// # Example
+    /// ```
+    /// # use msi_core::protocol::Response;
+    /// let mut data = [0u8; 65];
+    /// data[0] = 0x01;
+    /// data[1..12].copy_from_slice(b"5b00400070\r");
+    /// let response = Response::parse(&data).unwrap();
+    /// assert_eq!(response.value(), Some(70));
+    /// ```
+    pub fn parse(data: &[u8]) -> Result<Self> {
+        // Convert to string, stripping null padding
+        let s = std::str::from_utf8(data)?
+            .trim_matches('\0')
+            .trim();
+
+        // Skip report ID if present
+        let s = if s.starts_with('\x01') {
+            &s[1..]
+        } else {
+            s
+        };
+
+        tracing::debug!("Parsing response: {:?}", s);
+
+        if s.starts_with("5b") && !s.starts_with("5600") {
+            // GET response: "5b{feature}{value}\r"
+            Self::parse_value_response(s)
+        } else if s.starts_with("5600+") {
+            Ok(Self::Ack)
+        } else if s.starts_with("5600-") {
+            Ok(Self::Error)
+        } else {
+            Err(MonitorError::ProtocolError(
+                format!("Unknown response format: {}", s)
+            ))
+        }
+    }
+
+    /// Parse GET response: `5b{feature}{value}\r`
+    fn parse_value_response(s: &str) -> Result<Self> {
+        // Minimum length: "5b" + 5-char feature + 1-digit value = 8 chars
+        // (\r may be stripped by trim)
+        if s.len() < 8 {
+            return Err(MonitorError::ProtocolError(
+                format!("Response too short: {}", s)
+            ));
+        }
+
+        // Extract feature code (bytes 2-6, after "5b" prefix)
+        let feature_bytes: [u8; 5] = s[2..7].as_bytes().try_into()
+            .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
+        let feature = FeatureCode::from_bytes(feature_bytes);
+
+        // Extract value (everything after feature code, trimming \r if present)
+        let value_str = s[7..].trim_end_matches('\r');
+        let value = value_str.parse::<u16>()?;
+
+        tracing::debug!("Parsed GET response: feature={}, value={}", feature, value);
+
+        Ok(Self::Value { feature, value })
+    }
+
+    /// Extract value from Value response
+    ///
+    /// # Example
+    /// ```
+    /// # use msi_core::protocol::Response;
+    /// # use msi_core::features::FeatureCode;
+    /// let response = Response::Value {
+    ///     feature: FeatureCode::BRIGHTNESS,
+    ///     value: 75,
+    /// };
+    /// assert_eq!(response.value(), Some(75));
+    /// ```
+    pub fn value(&self) -> Option<u16> {
+        match self {
+            Self::Value { value, .. } => Some(*value),
+            _ => None,
+        }
+    }
+
+    /// Check if response is acknowledgment
+    pub fn is_ack(&self) -> bool {
+        matches!(self, Self::Ack)
+    }
+
+    /// Check if response is error
+    pub fn is_error(&self) -> bool {
+        matches!(self, Self::Error)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_get_response() {
+        let data = b"\x015b00400070\r\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+
+        match response {
+            Response::Value { feature, value } => {
+                assert_eq!(feature, FeatureCode::BRIGHTNESS);
+                assert_eq!(value, 70);
+            }
+            _ => panic!("Expected Value response"),
+        }
+    }
+
+    #[test]
+    fn test_parse_set_ack() {
+        let data = b"\x015600+\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+        assert_eq!(response, Response::Ack);
+        assert!(response.is_ack());
+    }
+
+    #[test]
+    fn test_parse_set_error() {
+        let data = b"\x015600-\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+        assert_eq!(response, Response::Error);
+        assert!(response.is_error());
+    }
+
+    #[test]
+    fn test_parse_kvm_response() {
+        // KVM mode response: 008>0 = 0x8E0
+        let data = b"\x015b008>0001\r\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+
+        match response {
+            Response::Value { feature, value } => {
+                assert_eq!(feature, FeatureCode::KVM_MODE);
+                assert_eq!(value, 1); // Upstream mode
+            }
+            _ => panic!("Expected Value response"),
+        }
+    }
+
+    #[test]
+    fn test_value_extraction() {
+        let response = Response::Value {
+            feature: FeatureCode::BRIGHTNESS,
+            value: 75,
+        };
+        assert_eq!(response.value(), Some(75));
+
+        let ack = Response::Ack;
+        assert_eq!(ack.value(), None);
+    }
+}
