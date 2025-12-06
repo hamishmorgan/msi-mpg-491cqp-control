@@ -294,7 +294,7 @@ Feature codes: 5-character hex encoded as ASCII 0x30-0x3F
 - Digits A-F → ':;<=>?' (MSI encoding: hex_digit + '0')
 ```
 
-See **[USB HID Protocol Spec](../../docs/protocol/USB-HID-PROTOCOL-SPEC.md)** for details.
+See **[USB HID Protocol Spec](../../docs/protocol/usb-hid-reference.md)** for details.
 
 ---
 

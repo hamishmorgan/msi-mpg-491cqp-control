@@ -403,7 +403,7 @@ uv run python tests/test_single_set.py
 
 # 3. Verify visually that brightness changed to 75%
 
-# 4. Document results in docs/research/phases/PHASE4-SESSION-SUMMARY.md
+# 4. Document results in temp/test-results.md (optional)
 
 # 5. Commit with detailed message
 git add -A

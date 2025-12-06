@@ -75,7 +75,7 @@ For switching to sleeping/powered-off computers, use the Wake-on-LAN integration
 uv run msi-kvm-wake hdmi2  # Wakes computer via WoL, then switches
 ```
 
-See `SLEEP-WORKAROUNDS.md` for setup details.
+See `sleep-workarounds.md` for setup details.
 
 ## Investigation Results
 

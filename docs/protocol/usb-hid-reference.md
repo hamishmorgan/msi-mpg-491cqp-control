@@ -366,7 +366,7 @@ From Windows utility behavior:
 
 ### Response Testing Required
 
-See [TODO-MISSING-INFO.md](TODO-MISSING-INFO.md) for response format testing strategy.
+See [open-questions.md](open-questions.md) for response format testing strategy.
 
 ---
 
@@ -593,7 +593,7 @@ Report ID must be 0x01. Original tests with 0x00 failed silently due to this sin
 ### References
 
 - [USB-CAPTURE-ANALYSIS.md](USB-CAPTURE-ANALYSIS.md) - Complete packet analysis
-- [KVM-PROTOCOL-DISCOVERED.md](KVM-PROTOCOL-DISCOVERED.md) - Initial protocol documentation
+- [kvm-control.md](kvm-control.md) - Initial protocol documentation
 - `usb_commands_complete.csv` - Full command database (144 commands)
 - `gaming-intelligence-extracted/decompiled/` - Full decompiled source code
 
@@ -602,4 +602,4 @@ Report ID must be 0x01. Original tests with 0x00 failed silently due to this sin
 **Document Version:** 1.0
 **Last Updated:** 2025-12-05
 **Status:** Tested commands verified working. Response format and untested commands require validation.
-**Next Steps:** See [TODO-MISSING-INFO.md](TODO-MISSING-INFO.md) and [TEST-PLAN.md](TEST-PLAN.md)
+**Next Steps:** See [open-questions.md](open-questions.md) for remaining testing tasks

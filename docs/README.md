@@ -51,15 +51,11 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 Older documents preserved for historical reference:
 
 - **[Archive Directory](research/archive/)** - Superseded protocol analysis docs
-  - `PROTOCOL-BYTE-ANALYSIS.md` - Original byte-level analysis (merged into final spec)
-  - `MSIGD-COMPARISON.md` - Detailed msigd comparison (merged into final spec)
-  - `FEATURE-CODE-ANALYSIS.md` - Feature code patterns (merged into final spec)
-  - `SPECIAL-CHARS-EXPLAINED.md` - Character encoding details (merged into final spec)
+  - `protocol-byte-analysis.md` - Original byte-level analysis (merged into final spec)
+  - `msigd-comparison.md` - Detailed msigd comparison (merged into final spec)
+  - `feature-code-analysis.md` - Feature code patterns (merged into final spec)
+  - `special-chars-explained.md` - Character encoding details (merged into final spec)
   - Investigation docs from protocol discovery phase
-
-### Phase Documentation
-- **[Phase 1-2 Findings](research/phases/PHASE1-2-FINDINGS.md)** - Initial USB HID discovery
-- **[Phase 4 Results](research/phases/)** - GET/SET command testing
 
 ---
 
@@ -127,7 +123,6 @@ docs/
     ├── encoding-rationale.md
     ├── status.md
     ├── open-questions.md
-    ├── phases/         # Discovery phase docs
     └── archive/        # Historical/superseded docs
 ```
 

@@ -424,9 +424,9 @@ This conflict strongly suggests **model-specific protocol variants**.
 ### Our Project
 
 **Strengths**:
-- ✅ **Comprehensive protocol documentation** (`USB-HID-PROTOCOL-SPEC.md`, 500+ lines)
+- ✅ **Comprehensive protocol documentation** (`usb-hid-reference.md`, 500+ lines)
 - ✅ **Systematic testing** (Phase 1-4 methodology, 99 features tested)
-- ✅ **Detailed findings** (VALIDATED-SET-COMMANDS.md, test results JSONs)
+- ✅ **Detailed findings** (validated-commands.md, test results JSONs)
 - ✅ **GET/SET asymmetry discovery** (documented and explained)
 - ✅ **Timing requirements** (500ms post-SET delay validated)
 - ✅ **Modern tooling** (uv, type hints, docstrings)
@@ -689,6 +689,6 @@ set_value("270", "0006")  # Crosshair style 6
 **Document Version**: 1.0
 **Last Updated**: 2025-12-06
 **Related Documents**:
-- `PRIOR-ART-ANALYSIS.md` - Community research findings
-- `USB-HID-PROTOCOL-SPEC.md` - Our protocol specification
-- `VALIDATED-SET-COMMANDS.md` - Our validated feature codes
+- `prior-art.md` - Community research findings
+- `usb-hid-reference.md` - Our protocol specification
+- `validated-commands.md` - Our validated feature codes

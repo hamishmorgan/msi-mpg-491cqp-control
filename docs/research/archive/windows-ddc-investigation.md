@@ -164,7 +164,7 @@ uv run msi-kvm-wake hdmi2  # Wakes computer, then switches
 ❌ **Direct USB Switch** - USB always follows video in Auto mode
 ❌ **Sleeping Computer** - Auto mode won't switch USB without active video
 
-**Workaround:** Use Wake-on-LAN to wake computer before switching (see `SLEEP-WORKAROUNDS.md`)
+**Workaround:** Use Wake-on-LAN to wake computer before switching (see `sleep-workarounds.md`)
 
 ---
 

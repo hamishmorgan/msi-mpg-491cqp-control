@@ -296,7 +296,7 @@ bindsym $mod+F12 exec /path/to/toggle-pc.py
 
 ### Commands work but monitor doesn't change
 → Check feature code format (5 chars: `"00400"` not `"400"`)
-→ Check value range (see [VALIDATED-SET-COMMANDS.md](../protocol/VALIDATED-SET-COMMANDS.md))
+→ Check value range (see [validated-commands.md](../protocol/validated-commands.md))
 → Add delay: `time.sleep(0.5)` after SET commands
 
 **Full troubleshooting**: See **[troubleshooting.md](troubleshooting.md)**
@@ -352,7 +352,7 @@ dev.write(bytes(report))
 dev.close()
 ```
 
-**Protocol**: See **[USB HID Protocol Spec](../protocol/USB-HID-PROTOCOL-SPEC.md)**
+**Protocol**: See **[USB HID Protocol Spec](../protocol/usb-hid-reference.md)**
 
 ---
 
@@ -366,7 +366,7 @@ dev.close()
 ### Contribute
 - Found a new feature? Document it!
 - Created a cool script? Share it!
-- See [PROJECT-STATUS.md](../research/PROJECT-STATUS.md) for TODOs
+- See [status.md](../research/status.md) for TODOs
 
 ---
 

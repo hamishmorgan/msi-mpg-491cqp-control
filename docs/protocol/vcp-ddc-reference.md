@@ -613,13 +613,12 @@ VCP Features:
 
 ### Related Documents
 
-- [USB-HID-PROTOCOL-SPEC.md](USB-HID-PROTOCOL-SPEC.md) - USB HID protocol (KVM control)
-- [TODO-MISSING-INFO.md](TODO-MISSING-INFO.md) - Untested features
-- [TEST-PLAN.md](TEST-PLAN.md) - Testing procedures
+- [usb-hid-reference.md](usb-hid-reference.md) - USB HID protocol (KVM control)
+- [open-questions.md](open-questions.md) - Untested features
 
 ---
 
 **Document Version:** 1.0
 **Last Updated:** 2025-12-05
 **Status:** Input switching (VCP 0x60) verified working. All other VCP codes untested.
-**Next Steps:** Systematic testing of all VCP codes per TEST-PLAN.md
+**Next Steps:** Systematic testing of all VCP codes (see open-questions.md)

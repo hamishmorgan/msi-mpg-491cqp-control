@@ -49,7 +49,7 @@ response = dev.read(64, timeout_ms=1000)
 - ✅ 89/125 commands tested and working (71% success rate)
 - ✅ Error handling discovered and documented
 
-**See:** PHASE1-2-FINDINGS.md for complete results
+**See:** archived phase findings for complete results
 
 ---
 
@@ -75,9 +75,9 @@ response = dev.read(64, timeout_ms=1000)
 | `58002A0\r` (OptixScope) | `5b002A0VVVV\r` | 0000=Off, 0001=On | From Windows capture |
 
 **See:**
-- USB-HID-COMPLETE-COMMAND-REFERENCE.md for all 125 GET commands
-- VALIDATED-SET-COMMANDS.md for all value ranges from Windows testing
-- PHASE1-2-FINDINGS.md for test results
+- usb-hid-command-reference.md for all 125 GET commands
+- validated-commands.md for all value ranges from Windows testing
+- archived phase findings for test results
 
 ---
 
@@ -104,7 +104,7 @@ response = dev.read(64, timeout_ms=1000)
 | `5b00230VVVV\r` | Crosshair | 0000-0006 | 7 styles |
 
 **See:**
-- VALIDATED-SET-COMMANDS.md for complete list of all 99 features
+- validated-commands.md for complete list of all 99 features
 - wireshark_comprehensive_analysis.json for raw capture data
 - All values 100% safe (confirmed by official software)
 
@@ -142,7 +142,7 @@ Are these sequential features (0x3A-0x3F), or is there semantic meaning to the s
 - Cannot predict feature code patterns
 - Harder to document systematically
 
-**Testing Strategy:** See TEST-PLAN.md Section 2.4
+**Testing Strategy:** See testing procedures Section 2.4
 
 ---
 
@@ -166,7 +166,7 @@ Are these sequential features (0x3A-0x3F), or is there semantic meaning to the s
 - Debugging is difficult
 - Cannot build robust error handling
 
-**Testing Strategy:** See TEST-PLAN.md Section 2.5
+**Testing Strategy:** See testing procedures Section 2.5
 
 ---
 
@@ -185,7 +185,7 @@ Are these sequential features (0x3A-0x3F), or is there semantic meaning to the s
 - Is there a capability query?
 - Device enumeration sequence?
 
-**Testing Strategy:** See TEST-PLAN.md Section 2.6
+**Testing Strategy:** See testing procedures Section 2.6
 
 ---
 
@@ -204,7 +204,7 @@ Are these sequential features (0x3A-0x3F), or is there semantic meaning to the s
 - **Response timeout** - How long to wait for response?
 - **Command ordering** - Are sequences mandatory or optional?
 
-**Testing Strategy:** See TEST-PLAN.md Section 2.7
+**Testing Strategy:** See testing procedures Section 2.7
 
 ---
 
@@ -253,7 +253,7 @@ TypeCKVMSetting: 5b008>4VVV\r (Note: 4, not matching Type-C global mode=2)
 
 **Hypothesis:** These might set per-input defaults or USB routing priorities.
 
-**Testing Strategy:** See TEST-PLAN.md Section 2.9
+**Testing Strategy:** See testing procedures Section 2.9
 
 ---
 
@@ -284,7 +284,7 @@ TypeCKVMSetting: 5b008>4VVV\r (Note: 4, not matching Type-C global mode=2)
 - ✓ Default value
 - ✓ Behavioral testing (does it actually work?)
 
-**Testing Strategy:** See TEST-PLAN.md Section 3.1
+**Testing Strategy:** See testing procedures Section 3.1
 
 ---
 
@@ -302,7 +302,7 @@ TypeCKVMSetting: 5b008>4VVV\r (Note: 4, not matching Type-C global mode=2)
 | 0x62 | Volume | 0-100 | Actual range? Mute at 0? |
 | 0xCC | Language | 0x00,02-05,08-0a,0d | Do all languages work? |
 
-**Testing Strategy:** See TEST-PLAN.md Section 3.2
+**Testing Strategy:** See testing procedures Section 3.2
 
 ---
 
@@ -326,7 +326,7 @@ TypeCKVMSetting: 5b008>4VVV\r (Note: 4, not matching Type-C global mode=2)
 - Are they related to KVM? (No - tested negative)
 - Monitor state? Serial number? Capabilities extension?
 
-**Testing Strategy:** See TEST-PLAN.md Section 3.3
+**Testing Strategy:** See testing procedures Section 3.3
 
 ---
 
@@ -345,7 +345,7 @@ Windows utility might use VCP codes not listed in capabilities string (write-onl
 - Monitor may accept undocumented write codes
 - Cannot be discovered by scanning (write-only, no error response)
 
-**Testing Strategy:** See TEST-PLAN.md Section 3.4
+**Testing Strategy:** See testing procedures Section 3.4
 
 ---
 
@@ -359,7 +359,7 @@ Windows utility might use VCP codes not listed in capabilities string (write-onl
 - **NVRAM write cycles** - How often can we write?
 - **Save command (0x0C)** - When to use? Required?
 
-**Testing Strategy:** See TEST-PLAN.md Section 3.5
+**Testing Strategy:** See testing procedures Section 3.5
 
 ---
 
@@ -383,7 +383,7 @@ Windows utility might use VCP codes not listed in capabilities string (write-onl
 - Do they have different value ranges?
 - Can we mix protocols safely?
 
-**Testing Strategy:** See TEST-PLAN.md Section 4.1
+**Testing Strategy:** See testing procedures Section 4.1
 
 ---
 
@@ -397,7 +397,7 @@ Windows utility might use VCP codes not listed in capabilities string (write-onl
 - Is there a priority system?
 - Do they conflict or sync?
 
-**Testing Strategy:** See TEST-PLAN.md Section 4.2
+**Testing Strategy:** See testing procedures Section 4.2
 
 ---
 
@@ -471,20 +471,20 @@ Windows utility might use VCP codes not listed in capabilities string (write-onl
 4. ✅ **Error Handling Research** - Error format `5600-\r` documented
 
 ### Ready to Start ⏳
-1. **Phase 4: Linux SET Command Testing** (TEST-PLAN.md Phase 4)
+1. **Phase 4: Linux SET Command Testing** (testing procedures Phase 4)
    - Test validated SET commands one at a time with human verification
    - Start with safest commands (brightness, contrast)
-   - Use VALIDATED-SET-COMMANDS.md for safe value ranges
+   - Use validated-commands.md for safe value ranges
    - Document any differences from Windows behavior
 
 ### Future Work 🔮
-2. **Test High-Priority VCP Codes** (TEST-PLAN.md Section 3.1)
+2. **Test High-Priority VCP Codes** (testing procedures Section 3.1)
    - Brightness (0x10)
    - Contrast (0x12)
    - Volume (0x62)
    - Verify basic functionality
 
-3. **Cross-Protocol Verification** (TEST-PLAN.md Section 4)
+3. **Cross-Protocol Verification** (testing procedures Section 4)
    - Compare USB HID vs VCP for overlapping features
    - Test protocol conflict behavior
    - Document preferred protocol for each feature
@@ -495,22 +495,22 @@ Windows utility might use VCP codes not listed in capabilities string (write-onl
 
 As gaps are filled, update these documents:
 
-1. **USB-HID-PROTOCOL-SPEC.md**
+1. **usb-hid-reference.md**
    - Response format section
    - Complete command reference
    - Value ranges
 
-2. **VCP-DDC-CI-SPEC.md**
+2. **vcp-ddc-reference.md**
    - Mark tested codes
    - Add verified value ranges
    - Document actual behavior
 
-3. **TEST-PLAN.md**
+3. **testing procedures**
    - Mark completed tests
    - Add test results
    - Update coverage metrics
 
-4. **This Document (TODO-MISSING-INFO.md)**
+4. **This Document (open-questions.md)**
    - Move items from "Unknown" to "Known"
    - Update testing progress
    - Adjust priorities

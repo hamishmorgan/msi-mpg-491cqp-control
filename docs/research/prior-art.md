@@ -542,6 +542,6 @@ The broader open-source community has documented USB HID reverse engineering:
 **Document Version**: 1.0
 **Last Updated**: 2025-12-06
 **Related Documents**:
-- `USB-HID-PROTOCOL-SPEC.md` - Our protocol specification
-- `VALIDATED-SET-COMMANDS.md` - Our validated feature codes
-- `PHASE4-BREAKTHROUGH.md` - GET/SET asymmetry discovery
+- `usb-hid-reference.md` - Our protocol specification
+- `validated-commands.md` - Our validated feature codes
+- `protocol-specification.md` - Complete protocol analysis
