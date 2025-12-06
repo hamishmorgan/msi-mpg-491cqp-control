@@ -110,11 +110,26 @@ impl FeatureCode {
     /// Black Equalizer (0x21)
     pub const BLACK_EQUALIZER: Self = Self(*b"00210");
 
-    /// FPS Counter (0x22)
-    pub const FPS_COUNTER: Self = Self(*b"00220");
+    /// Response Time (0x22)
+    pub const RESPONSE_TIME: Self = Self(*b"00220");
 
-    /// Motion Blur Free / Response Time (0x23)
+    /// Motion Blur Free (0x23)
     pub const MOTION_BLUR_FREE: Self = Self(*b"00230");
+
+    /// HDCR - High Dynamic Contrast Ratio (0x24)
+    pub const HDCR: Self = Self(*b"00240");
+
+    /// FPS Counter (0x25)
+    pub const FPS_COUNTER: Self = Self(*b"00250");
+
+    /// Game Timer (0x26)
+    pub const GAME_TIMER: Self = Self(*b"00260");
+
+    /// Crosshair (0x27)
+    pub const CROSSHAIR: Self = Self(*b"00270");
+
+    /// Adaptive Sync / FreeSync (0x28)
+    pub const ADAPTIVE_SYNC: Self = Self(*b"00280");
 
     /// Brightness (0x40)
     pub const BRIGHTNESS: Self = Self(*b"00400");
