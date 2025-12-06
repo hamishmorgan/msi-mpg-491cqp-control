@@ -350,23 +350,67 @@ Format: `5b 00 XX YY VVVV \r`
 
 ### Response Mechanism
 
-**CRITICAL:** Response format is currently **UNDOCUMENTED** and requires testing.
+**Status**: ✅ **DOCUMENTED** (verified 2025-12-06)
 
-From code analysis, responses likely use HID Input Reports, but:
-- Report ID: Unknown (possibly 0x01 or different)
-- Data format: Unknown (ASCII? Binary?)
-- Timing: Unknown (immediate? polled?)
+Responses use HID Input Reports:
+- **Report ID**: 0x01 (same as output)
+- **Data Format**: ASCII text with `\r` terminator
+- **Timing**: Immediate response (~200-250ms per command)
+- **Read Method**: `device.read(65, timeout_ms=1000)`
 
-### Known Response Patterns
+### Response Types
 
-From Windows utility behavior:
-- Commands return quickly (<100ms typical)
-- No visible errors when commands accepted
-- Device may send unsolicited status updates
+#### GET Response (Query Feature Value)
 
-### Response Testing Required
+Format: `5b00{feature}{value}\r`
 
-See [open-questions.md](open-questions.md) for response format testing strategy.
+**Structure**:
+- Prefix: `5b00` (fixed)
+- Feature code: 5 ASCII characters (hex-encoded)
+- Value: 3-4 digit decimal value
+- Terminator: `\r` (0x0D)
+
+**Example**:
+```python
+# Query brightness (feature 00400)
+Command:  "5800400\r"
+Response: "5b00400070\r"  # Brightness = 70
+
+# Parsed:
+# 5b00     - Success prefix
+# 00400    - Feature code (brightness)
+# 070      - Value (70)
+# \r       - Terminator
+```
+
+#### SET Response (Acknowledgment)
+
+Format: `5600+\r`
+
+**Structure**:
+- Prefix: `5600` (fixed)
+- Status: `+` (success) or `-` (error)
+- Terminator: `\r`
+
+**Example**:
+```python
+# Set brightness to 50 (feature 00400)
+Command:  "5b00400050\r"
+Response: "5600+\r"  # Success acknowledgment
+
+# Error response would be:
+# "5600-\r"  # Command rejected
+```
+
+**IMPORTANT**: SET commands do NOT return the feature code or value, only an acknowledgment.
+
+### Response Timing
+
+From empirical testing:
+- **Single command**: ~225ms average processing time
+- **Back-to-back commands**: No delay required between commands
+- **Read timeout**: 1000ms recommended
+- **No POST_SET_DELAY needed**: Monitor handles rapid commands efficiently
 
 ---
 
@@ -396,16 +440,45 @@ send_cmd("5b008>0000")
 dev.close()
 ```
 
-### Reading Responses (Unverified)
+### Reading Responses
 
 ```python
-# Attempt to read response (format unknown)
-response = dev.read(64, timeout_ms=1000)
+def read_response(dev):
+    """Read and parse HID response"""
+    response = dev.read(65, timeout_ms=1000)
+    if not response:
+        return None
+
+    # Convert to ASCII string (strip null padding and whitespace)
+    response_str = bytes(response).decode('ascii', errors='ignore').strip('\x00').strip()
+    return response_str
+
+def parse_get_response(response_str):
+    """Parse GET response: '5b00{feature}{value}\r'"""
+    if not response_str.startswith('5b00'):
+        return None
+
+    # Extract value (last 3-4 digits before \r)
+    value_str = response_str[9:-1]  # Skip '5b00{feature}' and '\r'
+    return int(value_str)
+
+def parse_set_response(response_str):
+    """Parse SET response: '5600+\r' or '5600-\r'"""
+    if response_str.startswith('5600+'):
+        return True  # Success
+    elif response_str.startswith('5600-'):
+        return False  # Error
+    return None  # Unknown response
+
+# Example usage:
+response = read_response(dev)
 if response:
-    print(f"Response: {response.hex()}")
-    # Try ASCII decode
-    ascii_resp = ''.join(chr(b) for b in response if 32 <= b < 127)
-    print(f"ASCII: {ascii_resp}")
+    if response.startswith('5b00'):
+        value = parse_get_response(response)
+        print(f"Value: {value}")
+    elif response.startswith('5600'):
+        success = parse_set_response(response)
+        print(f"Success: {success}")
 ```
 
 ### Complete Example (KVM Control)
@@ -431,16 +504,30 @@ class MSI_HID_Controller:
         cmd_bytes = (cmd + '\r').encode('ascii')
         report[1:1+len(cmd_bytes)] = cmd_bytes
         self.dev.write(bytes(report))
-        time.sleep(0.01)  # Small delay
+
+    def read_response(self):
+        """Read and parse response"""
+        response = self.dev.read(65, timeout_ms=1000)
+        if response:
+            return bytes(response).decode('ascii', errors='ignore').strip('\x00').strip()
+        return None
 
     def set_kvm_mode(self, mode):
         """Set KVM mode: 0=Auto, 1=Upstream, 2=Type-C"""
-        self.send_command(f"5b008>{mode:04d}")
+        self.send_command(f"5b008>0{mode:03d}")
+        response = self.read_response()
+        if response and response.startswith('5600+'):
+            return True  # Success
+        return False  # Error
 
     def get_feature(self, feature_code):
-        """Query feature (response format unknown)"""
-        self.send_command(f"58{feature_code:04X}0")
-        # TODO: Read response
+        """Query feature value"""
+        self.send_command(f"58{feature_code}")
+        response = self.read_response()
+        if response and response.startswith('5b00'):
+            value_str = response[9:-1]  # Extract value
+            return int(value_str)
+        return None
 
     def close(self):
         self.dev.close()

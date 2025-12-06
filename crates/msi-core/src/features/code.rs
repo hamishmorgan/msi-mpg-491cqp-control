@@ -1,0 +1,247 @@
+//! Feature code type and constants
+
+use crate::error::{MonitorError, Result};
+
+/// Feature code (5-byte ASCII-encoded hex)
+///
+/// MSI uses a custom encoding where hex digits are represented as ASCII:
+/// - 0x0-0x9 → '0'-'9' (0x30-0x39)
+/// - 0xA-0xF → ':;<=>?' (0x3A-0x3F)
+///
+/// Example: 0x008E0 → "008>0" (where '>' = 0x3E = 0x0E + 0x30)
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub struct FeatureCode([u8; 5]);
+
+impl FeatureCode {
+    /// Create from 5-byte array (const-friendly)
+    pub const fn from_bytes(bytes: [u8; 5]) -> Self {
+        Self(bytes)
+    }
+
+    /// Create from hex value (runtime)
+    ///
+    /// # Example
+    /// ```
+    /// # use msi_core::features::FeatureCode;
+    /// let code = FeatureCode::from_hex(0x00400).unwrap();
+    /// assert_eq!(code.as_str(), "00400");
+    /// ```
+    pub fn from_hex(hex: u32) -> Result<Self> {
+        if hex > 0xFFFFF {
+            return Err(MonitorError::ProtocolError(
+                format!("Feature code out of range: 0x{:X}", hex)
+            ));
+        }
+
+        let mut bytes = [0u8; 5];
+        for i in 0..5 {
+            let shift = (4 - i) * 4;
+            let digit = ((hex >> shift) & 0xF) as u8;
+            bytes[i] = encode_hex_digit(digit);
+        }
+
+        Ok(Self(bytes))
+    }
+
+    /// Get as byte slice
+    pub const fn as_bytes(&self) -> &[u8; 5] {
+        &self.0
+    }
+
+    /// Get as string slice
+    pub fn as_str(&self) -> &str {
+        // Safety: Bytes are always valid ASCII from encoding
+        unsafe { std::str::from_utf8_unchecked(&self.0) }
+    }
+
+    /// Decode to hex value
+    ///
+    /// # Example
+    /// ```
+    /// # use msi_core::features::FeatureCode;
+    /// let code = FeatureCode::BRIGHTNESS;
+    /// assert_eq!(code.to_hex().unwrap(), 0x00400);
+    /// ```
+    pub fn to_hex(&self) -> Result<u32> {
+        let mut result = 0u32;
+        for (i, &byte) in self.0.iter().enumerate() {
+            let digit = decode_hex_digit(byte)?;
+            let shift = (4 - i) * 4;
+            result |= (digit as u32) << shift;
+        }
+        Ok(result)
+    }
+
+    // ========================================================================
+    // System Information Features (0x10-0x1F)
+    // ========================================================================
+
+    /// Model ID (0x10) - Read-only
+    pub const MODEL_ID: Self = Self(*b"00100");
+
+    /// UART Controller Version (0x14) - Read-only
+    pub const UART_VERSION: Self = Self(*b"00140");
+
+    /// Firmware Version (0x1C = 0x1< where < = 0x3C) - Read-only
+    pub const FW_VERSION: Self = Self(*b"001<0");
+
+    /// Current Picture Mode (0x12) - Read-only
+    pub const CUR_MODE: Self = Self(*b"00120");
+
+    /// Refresh Rate Hz (0x15) - Read-only
+    pub const REFRESH_RATE: Self = Self(*b"00150");
+
+    /// FreeSync Status (0x16) - Read-only
+    pub const FREESYNC_STATUS: Self = Self(*b"00160");
+
+    /// System Information (0x17)
+    pub const INFORMATION: Self = Self(*b"00170");
+
+    /// HDR Status (0x19)
+    pub const HDR_STATUS: Self = Self(*b"00190");
+
+    // ========================================================================
+    // Display Settings (0x20-0x4F)
+    // ========================================================================
+
+    /// Gaming Mode (0x20)
+    pub const GAMING_MODE: Self = Self(*b"00200");
+
+    /// Black Equalizer (0x21)
+    pub const BLACK_EQUALIZER: Self = Self(*b"00210");
+
+    /// FPS Counter (0x22)
+    pub const FPS_COUNTER: Self = Self(*b"00220");
+
+    /// Motion Blur Free / Response Time (0x23)
+    pub const MOTION_BLUR_FREE: Self = Self(*b"00230");
+
+    /// Brightness (0x40)
+    pub const BRIGHTNESS: Self = Self(*b"00400");
+
+    /// Contrast (0x41)
+    pub const CONTRAST: Self = Self(*b"00410");
+
+    /// Sharpness (0x42)
+    pub const SHARPNESS: Self = Self(*b"00420");
+
+    /// Color Temperature (0x430)
+    pub const COLOR_TEMPERATURE: Self = Self(*b"00430");
+
+    /// Red Gain (0x431)
+    pub const COLOR_R: Self = Self(*b"00431");
+
+    /// Green Gain (0x432)
+    pub const COLOR_G: Self = Self(*b"00432");
+
+    /// Blue Gain (0x433)
+    pub const COLOR_B: Self = Self(*b"00433");
+
+    // ========================================================================
+    // KVM Features (0x8E0-0x8E3)
+    // ========================================================================
+
+    /// KVM Mode (0x8E0 = 0x8>0 where > = 0x3E)
+    /// Values: 0 = Auto, 1 = Upstream, 2 = Type-C
+    pub const KVM_MODE: Self = Self(*b"008>0");
+
+    /// HDMI 1 KVM Setting (0x8E1 = 0x8>1)
+    pub const HDMI1_KVM: Self = Self(*b"008>1");
+
+    /// HDMI 2 KVM Setting (0x8E2 = 0x8>2)
+    pub const HDMI2_KVM: Self = Self(*b"008>2");
+
+    /// DisplayPort KVM Setting (0x8E3 = 0x8>3)
+    pub const DP_KVM: Self = Self(*b"008>3");
+
+    // ========================================================================
+    // Audio Features (0x85-0x87)
+    // ========================================================================
+
+    /// Audio Select (0x85)
+    pub const AUDIO_SELECT: Self = Self(*b"00850");
+
+    /// Audio Volume (0x87)
+    pub const AUDIO_VOLUME: Self = Self(*b"00870");
+
+    // ========================================================================
+    // RGB/LED Features (0x86)
+    // ========================================================================
+
+    /// Mystic Light RGB Control (0x86)
+    pub const MYSTIC_LIGHT: Self = Self(*b"00860");
+
+    // ========================================================================
+    // OLED Protection Features (0x900-0x9xx)
+    // ========================================================================
+
+    /// Pixel Shift (0x900)
+    pub const PIXEL_SHIFT: Self = Self(*b"09000");
+
+    // More features can be added as needed...
+}
+
+impl std::fmt::Display for FeatureCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.as_str())
+    }
+}
+
+// Helper functions for hex encoding/decoding
+
+/// Encode hex digit to MSI ASCII (hex + 0x30)
+const fn encode_hex_digit(digit: u8) -> u8 {
+    debug_assert!(digit <= 0xF);
+    digit + 0x30
+}
+
+/// Decode MSI ASCII to hex digit
+fn decode_hex_digit(ascii: u8) -> Result<u8> {
+    if ascii >= 0x30 && ascii <= 0x3F {
+        Ok(ascii - 0x30)
+    } else {
+        Err(MonitorError::ProtocolError(
+            format!("Invalid hex digit: 0x{:02X}", ascii)
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_from_hex() {
+        let code = FeatureCode::from_hex(0x00400).unwrap();
+        assert_eq!(code.as_str(), "00400");
+    }
+
+    #[test]
+    fn test_from_hex_special_chars() {
+        // 0x8E0 = "008>0" where > = 0x3E = 0x0E + 0x30
+        let code = FeatureCode::from_hex(0x008E0).unwrap();
+        assert_eq!(code.as_str(), "008>0");
+        assert_eq!(code, FeatureCode::KVM_MODE);
+    }
+
+    #[test]
+    fn test_to_hex() {
+        assert_eq!(FeatureCode::BRIGHTNESS.to_hex().unwrap(), 0x00400);
+        assert_eq!(FeatureCode::KVM_MODE.to_hex().unwrap(), 0x008E0);
+    }
+
+    #[test]
+    fn test_roundtrip() {
+        let original = 0x001C0;
+        let code = FeatureCode::from_hex(original).unwrap();
+        assert_eq!(code.to_hex().unwrap(), original);
+    }
+
+    #[test]
+    fn test_constants() {
+        assert_eq!(FeatureCode::BRIGHTNESS.as_str(), "00400");
+        assert_eq!(FeatureCode::CONTRAST.as_str(), "00410");
+        assert_eq!(FeatureCode::KVM_MODE.as_str(), "008>0");
+        assert_eq!(FeatureCode::FW_VERSION.as_str(), "001<0");
+    }
+}

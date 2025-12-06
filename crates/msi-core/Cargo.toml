@@ -1,0 +1,18 @@
+[package]
+name = "msi-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Core library for controlling MSI monitors via USB HID"
+
+[dependencies]
+hidapi = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+parking_lot = { workspace = true }
+once_cell = { workspace = true }
+
+[dev-dependencies]
+mockall = "0.13"

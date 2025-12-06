@@ -1,0 +1,159 @@
+//! Command building for USB HID protocol
+
+use crate::features::FeatureCode;
+
+/// HID report size (1 byte report ID + 64 bytes payload)
+pub const HID_REPORT_SIZE: usize = 65;
+
+/// Report ID for MSI monitor commands
+pub const REPORT_ID: u8 = 0x01;
+
+/// Command terminator
+const TERMINATOR: u8 = b'\r';
+
+/// GET command prefix
+const GET_PREFIX: &[u8] = b"58";
+
+/// SET command prefix
+const SET_PREFIX: &[u8] = b"5b";
+
+/// Build GET command packet
+///
+/// Format: `[0x01][58][feature_code][\r][padding...]`
+///
+/// # Example
+/// ```
+/// # use msi_core::protocol::build_get_command;
+/// # use msi_core::features::FeatureCode;
+/// let packet = build_get_command(FeatureCode::BRIGHTNESS);
+/// assert_eq!(packet[0], 0x01); // Report ID
+/// assert_eq!(&packet[1..3], b"58"); // GET prefix
+/// assert_eq!(&packet[3..8], b"00400"); // Feature code
+/// assert_eq!(packet[8], b'\r'); // Terminator
+/// ```
+pub fn build_get_command(feature: FeatureCode) -> [u8; HID_REPORT_SIZE] {
+    let mut report = [0u8; HID_REPORT_SIZE];
+
+    report[0] = REPORT_ID;
+
+    let mut pos = 1;
+
+    // Add GET prefix
+    report[pos..pos + GET_PREFIX.len()].copy_from_slice(GET_PREFIX);
+    pos += GET_PREFIX.len();
+
+    // Add feature code
+    report[pos..pos + 5].copy_from_slice(feature.as_bytes());
+    pos += 5;
+
+    // Add terminator
+    report[pos] = TERMINATOR;
+
+    tracing::debug!("Built GET command for feature {}: {:?}",
+        feature,
+        String::from_utf8_lossy(&report[1..pos+1])
+    );
+
+    report
+}
+
+/// Build SET command packet
+///
+/// Format: `[0x01][5b][feature_code][value_3digits][\r][padding...]`
+///
+/// # Example
+/// ```
+/// # use msi_core::protocol::build_set_command;
+/// # use msi_core::features::FeatureCode;
+/// let packet = build_set_command(FeatureCode::BRIGHTNESS, 75);
+/// assert_eq!(packet[0], 0x01); // Report ID
+/// assert_eq!(&packet[1..3], b"5b"); // SET prefix
+/// assert_eq!(&packet[3..8], b"00400"); // Feature code
+/// assert_eq!(&packet[8..11], b"075"); // Value (3 digits)
+/// assert_eq!(packet[11], b'\r'); // Terminator
+/// ```
+pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SIZE] {
+    let mut report = [0u8; HID_REPORT_SIZE];
+
+    report[0] = REPORT_ID;
+
+    let mut pos = 1;
+
+    // Add SET prefix
+    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
+    pos += SET_PREFIX.len();
+
+    // Add feature code
+    report[pos..pos + 5].copy_from_slice(feature.as_bytes());
+    pos += 5;
+
+    // Add value (3 digits, zero-padded)
+    let value_str = format!("{:03}", value);
+    report[pos..pos + 3].copy_from_slice(value_str.as_bytes());
+    pos += 3;
+
+    // Add terminator
+    report[pos] = TERMINATOR;
+
+    tracing::debug!("Built SET command for feature {}={}: {:?}",
+        feature,
+        value,
+        String::from_utf8_lossy(&report[1..pos+1])
+    );
+
+    report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_build_get_command() {
+        let packet = build_get_command(FeatureCode::BRIGHTNESS);
+
+        assert_eq!(packet[0], REPORT_ID);
+        assert_eq!(&packet[1..3], b"58");
+        assert_eq!(&packet[3..8], b"00400");
+        assert_eq!(packet[8], b'\r');
+
+        // Rest should be zero-padded
+        assert_eq!(packet[9], 0);
+    }
+
+    #[test]
+    fn test_build_set_command() {
+        let packet = build_set_command(FeatureCode::BRIGHTNESS, 75);
+
+        assert_eq!(packet[0], REPORT_ID);
+        assert_eq!(&packet[1..3], b"5b");
+        assert_eq!(&packet[3..8], b"00400");
+        assert_eq!(&packet[8..11], b"075");
+        assert_eq!(packet[11], b'\r');
+
+        // Rest should be zero-padded
+        assert_eq!(packet[12], 0);
+    }
+
+    #[test]
+    fn test_build_set_command_with_padding() {
+        // Single digit value should be zero-padded
+        let packet = build_set_command(FeatureCode::BRIGHTNESS, 5);
+        assert_eq!(&packet[8..11], b"005");
+
+        // Three digit value
+        let packet = build_set_command(FeatureCode::BRIGHTNESS, 100);
+        assert_eq!(&packet[8..11], b"100");
+    }
+
+    #[test]
+    fn test_build_kvm_command() {
+        // KVM mode = 1 (Upstream)
+        let packet = build_set_command(FeatureCode::KVM_MODE, 1);
+
+        assert_eq!(&packet[1..3], b"5b");
+        assert_eq!(&packet[3..8], b"008>0"); // Special char > = 0x3E
+        assert_eq!(&packet[8..11], b"001");
+        assert_eq!(packet[11], b'\r');
+    }
+}

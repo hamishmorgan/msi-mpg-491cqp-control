@@ -30,6 +30,10 @@ temp/
 *-review.md
 *-summary.md
 
+# Rust
+target/
+Cargo.lock
+
 # IDE
 .vscode/
 .idea/
