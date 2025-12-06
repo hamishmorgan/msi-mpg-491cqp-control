@@ -69,6 +69,16 @@ impl FeatureValue {
     }
 }
 
+impl std::fmt::Display for FeatureValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Integer(v) => write!(f, "{}", v),
+            Self::Boolean(b) => write!(f, "{}", if *b { "on" } else { "off" }),
+            Self::String(s) => write!(f, "{}", s),
+        }
+    }
+}
+
 /// Hint for parsing string input
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum ValueHint {

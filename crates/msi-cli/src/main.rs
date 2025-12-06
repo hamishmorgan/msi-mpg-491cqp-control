@@ -131,13 +131,26 @@ fn cmd_get(device_index: usize, feature_name: &str) -> Result<()> {
             msi_core::MonitorError::ParseError(format!("Unknown feature: {}", feature_name))
         })?;
 
-    let value = monitor.get_feature(feature.code)?;
-
-    // Try to get enum name if applicable
-    if let Some(name) = feature.constraint.enum_name(value) {
-        println!("{} = {} ({})", feature_name, value, name);
-    } else {
-        println!("{} = {}", feature_name, value);
+    // Try to get as integer first
+    match monitor.get_feature(feature.code) {
+        Ok(value) => {
+            // Try to get enum name if applicable
+            if let Some(name) = feature.constraint.enum_name(value) {
+                println!("{} = {} ({})", feature_name, value, name);
+            } else {
+                println!("{} = {}", feature_name, value);
+            }
+        }
+        Err(msi_core::MonitorError::ProtocolError(ref msg)) if msg.contains("non-numeric value") => {
+            // Extract string value from error message
+            if let Some(start) = msg.find(": ") {
+                let string_value = &msg[start + 2..];
+                println!("{} = {}", feature_name, string_value);
+            } else {
+                return Err(msi_core::MonitorError::ProtocolError(msg.clone()));
+            }
+        }
+        Err(e) => return Err(e),
     }
 
     Ok(())

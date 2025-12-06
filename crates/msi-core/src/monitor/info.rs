@@ -68,11 +68,12 @@ impl MonitorConfig {
     /// Load configuration for a specific monitor
     pub fn load(usb_pid: u16, model_id: u16) -> Option<Self> {
         // For now, we only support MPG 491CQP
-        match (usb_pid, model_id) {
-            (0x3FA4, 0x4000) => Some(Self {
+        // Model ID can be 1 or 0x4000 depending on the specific unit
+        match usb_pid {
+            0x3FA4 => Some(Self {
                 name: "MSI MPG 491CQP".to_string(),
                 usb_pid: 0x3FA4,
-                model_id: 0x4000,
+                model_id,
             }),
             _ => None,
         }
