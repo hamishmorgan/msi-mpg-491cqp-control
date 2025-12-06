@@ -209,6 +209,15 @@ impl FeatureCode {
     /// Aspect Ratio (0x2A = 0x2: where : = 0x3A)
     pub const ASPECT_RATIO: Self = Self(*b"002:0");
 
+    /// Unknown Display Feature (0x66) - Possibly PBP-related
+    pub const UNKNOWN_66: Self = Self(*b"00660");
+
+    /// Audio/Picture Mode Select (0x6D = 0x6= where = = 0x3D)
+    pub const AUDIO_PICTURE_MODE: Self = Self(*b"006=0");
+
+    /// Unknown Display Feature (0x6E = 0x6> where > = 0x3E)
+    pub const UNKNOWN_6E: Self = Self(*b"006>0");
+
     // ========================================================================
     // Power & Connectivity Features (0x80-0x8D)
     // ========================================================================
@@ -224,6 +233,9 @@ impl FeatureCode {
 
     /// HDMI 2.1 Features (0x8@ where @ = 0x40 in MSI encoding)
     pub const HDMI_21_FEATURES: Self = Self(*b"008@0");
+
+    /// Unknown Connectivity Feature (0x8A) - Possibly connectivity-related
+    pub const UNKNOWN_8A: Self = Self(*b"008A0");
 
     // ========================================================================
     // OSD Settings (0x81-0x82)
@@ -278,6 +290,9 @@ impl FeatureCode {
     /// Local Dimming (0x92)
     pub const LOCAL_DIMMING: Self = Self(*b"00920");
 
+    /// Unknown RGB/HDR Feature (0x93) - Possibly HDR or dimming related
+    pub const UNKNOWN_93: Self = Self(*b"00930");
+
     // ========================================================================
     // OLED Protection Features (0x900-0x9xx, 0x;x)
     // ========================================================================
@@ -287,6 +302,9 @@ impl FeatureCode {
 
     /// AI Burn-in Detection (0x;0 where ; = 0x3B)
     pub const AI_DETECTION: Self = Self(*b"00;00");
+
+    /// Alarm Clock System (0x;2 where ; = 0x3B) - Multi-timer system
+    pub const ALARM_CLOCK: Self = Self(*b"00;20");
 
     /// Screen Saver (0x;5 where ; = 0x3B)
     pub const SCREEN_SAVER: Self = Self(*b"00;50");
