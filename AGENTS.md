@@ -46,33 +46,26 @@ msi-mpg-491cqp-control/
 ├── docs/                                # Documentation (organized)
 │   ├── README.md                        # Documentation guide (START HERE!)
 │   ├── protocol/                        # Protocol specifications
-│   │   ├── USB-HID-PROTOCOL-SPEC.md
+│   │   ├── usb-hid-reference.md
 │   │   ├── usb-hid-command-reference.md # Complete command reference
-│   │   ├── KVM-PROTOCOL-DISCOVERED.md
-│   │   ├── VCP-DDC-CI-SPEC.md
-│   │   └── VALIDATED-SET-COMMANDS.md
+│   │   ├── kvm-control.md
+│   │   ├── vcp-ddc-reference.md
+│   │   └── validated-commands.md
 │   ├── hardware/                        # Hardware documentation
-│   │   ├── HARDWARE-KVM-SWITCHER.md
-│   │   └── SLEEP-WORKAROUNDS.md
+│   │   ├── hardware-kvm-mod.md
+│   │   └── sleep-workarounds.md
 │   ├── research/                        # Research & investigation
-│   │   ├── PROTOCOL-FINAL-ANALYSIS.md   # Definitive protocol spec (MAIN DOC)
-│   │   ├── PRIOR-ART-ANALYSIS.md        # Survey of existing projects
-│   │   ├── ENCODING-CONTEXT.md          # Why MSI uses this encoding
-│   │   ├── PROJECT-STATUS.md
-│   │   ├── TODO-MISSING-INFO.md
-│   │   ├── phases/                      # Phase documentation
-│   │   │   ├── PHASE1-2-FINDINGS.md
-│   │   │   ├── PHASE4-BREAKTHROUGH.md
-│   │   │   ├── PHASE4-SESSION-SUMMARY.md
-│   │   │   └── PHASE4-TEST-RESULTS.md
+│   │   ├── protocol-specification.md    # Complete protocol spec (MAIN DOC)
+│   │   ├── prior-art.md                 # Survey of existing projects
+│   │   ├── encoding-rationale.md        # Why MSI uses this encoding
+│   │   ├── status.md
+│   │   ├── open-questions.md
 │   │   └── archive/                     # Historical/superseded docs
 │   │       ├── README.md                # Why archived + what changed
-│   │       ├── PROTOCOL-BYTE-ANALYSIS.md
-│   │       ├── MSIGD-COMPARISON.md
-│   │       └── [other historical docs]
+│   │       └── [consolidated protocol analysis docs]
 │   └── guides/                          # User guides
-│       ├── USAGE.md                     # User guide (quick start)
-│       ├── TROUBLESHOOTING.md           # Common issues & solutions
+│       ├── usage.md                     # User guide (quick start)
+│       ├── troubleshooting.md           # Common issues & solutions
 │       ├── usb-capture-guide.md         # USB capture instructions
 │       └── wireshark-filters.txt        # Wireshark filter reference
 │
@@ -116,30 +109,27 @@ msi-mpg-491cqp-control/
 
 ## Key Documentation Files
 
-**Protocol Specifications** (docs/protocol/):
-- `USB-HID-PROTOCOL-SPEC.md` - Complete USB HID protocol reference
-- `KVM-PROTOCOL-DISCOVERED.md` - KVM switching protocol
-- `VCP-DDC-CI-SPEC.md` - DDC/CI protocol details
-- `VALIDATED-SET-COMMANDS.md` - All validated SET commands
+**Start here**: `docs/README.md` - Complete documentation guide
 
-**Phase Documentation** (docs/research/phases/):
-- `PHASE4-BREAKTHROUGH.md` - SET command discovery (GET vs SET feature codes)
-- `PHASE4-SESSION-SUMMARY.md` - Current testing status (34 working commands)
-- `PHASE4-TEST-RESULTS.md` - Detailed test results
+**Protocol Specifications** (docs/protocol/):
+- `usb-hid-reference.md` - Complete USB HID protocol reference
+- `kvm-control.md` - KVM switching protocol
+- `vcp-ddc-reference.md` - DDC/CI protocol details
+- `validated-commands.md` - All validated SET commands with evidence
+
+**Research & Analysis** (docs/research/):
+- `protocol-specification.md` - Complete protocol spec with evidence/sources
+- `prior-art.md` - Survey of existing MSI monitor control projects
+- `encoding-rationale.md` - Why MSI uses this encoding
+- `status.md` - Current capabilities and implementation status
+- `open-questions.md` - Known gaps and unknowns
+
+**User Guides** (docs/guides/):
+- `usage.md` - Quick start and common use cases
+- `troubleshooting.md` - Common issues and solutions
 
 **Test Results** (data/test-results/phase4/):
 - `comprehensive_test_results.json` - Batch test results
-
-**Prior Art & Research** (docs/research/):
-- `PRIOR-ART-ANALYSIS.md` - Comprehensive survey of existing MSI monitor control projects
-- `MSIGD-COMPARISON.md` - Detailed protocol comparison with msigd project
-- `usb-capture-analysis.md` - USB capture findings
-- `windows-usb-capture-howto.md` - Windows capture guide
-
-**Planning & Status** (docs/research/):
-- `PROJECT-STATUS.md` - Overall project status
-- `TODO-MISSING-INFO.md` - Known gaps and next steps
-- `TEST-PLAN.md` - Testing methodology
 
 ## Development Commands
 
@@ -338,9 +328,9 @@ fix tests
 ### Documentation Updates
 
 **Always update documentation** when:
-- New protocol details discovered → Update `docs/protocol/USB-HID-PROTOCOL-SPEC.md`
-- Test results change → Update `docs/research/phases/PHASE4-SESSION-SUMMARY.md`
-- Features validated → Update `docs/protocol/VALIDATED-SET-COMMANDS.md`
+- New protocol details discovered → Update `docs/protocol/usb-hid-reference.md`
+- Current capabilities change → Update `docs/research/status.md`
+- Features validated → Update `docs/protocol/validated-commands.md`
 
 ## Boundaries - What to Do, Ask, Never Do
 

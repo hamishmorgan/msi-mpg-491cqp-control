@@ -186,8 +186,8 @@ This definitively proves **KVM mode cannot be controlled via DDC/CI**.
 - `WINDOWS-DDC-CAPTURE.md` - Final findings and conclusions
 - `KVM-PROTOCOL-DISCOVERED.md` - KVM protocol breakthrough
 - `USB-CAPTURE-ANALYSIS.md` - Detailed packet analysis
-- `SLEEP-WORKAROUNDS.md` - Wake-on-LAN setup guide
-- `HARDWARE-KVM-SWITCHER.md` - Hardware button design (future)
+- `sleep-workarounds.md` - Wake-on-LAN setup guide
+- `hardware-kvm-mod.md` - Hardware button design (future)
 
 **Full Protocol (Phase 2):**
 - `USB-HID-PROTOCOL-SPEC.md` - Complete protocol specification
@@ -322,7 +322,7 @@ All KVM functionality has been successfully implemented:
 2. **Hardware Button Switcher**
    - Physical device with buttons
    - Raspberry Pi Zero W or ESP32
-   - See `HARDWARE-KVM-SWITCHER.md`
+   - See `hardware-kvm-mod.md`
 
 3. **Package Distribution**
    - Debian/Ubuntu package
@@ -338,7 +338,7 @@ Build dedicated KVM switching device:
 - Raspberry Pi Zero W or ESP32
 - Physical buttons for each input
 - Sends WoL + DDC/CI commands
-- See `HARDWARE-KVM-SWITCHER.md`
+- See `hardware-kvm-mod.md`
 
 ### 2. Desktop Integration
 Add convenience features:
