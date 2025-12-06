@@ -133,8 +133,8 @@ fn cmd_info(device_index: usize) -> Result<()> {
 
     println!("Monitor Information:");
     println!("  Device: {}", info);
-    println!("  Model: {} (0x{:04X})", monitor.config().name, info.model_id);
-    println!("  Firmware: v{}.{}", info.firmware_version / 10, info.firmware_version % 10);
+    println!("  Model: {} ({})", monitor.config().name, info.model_id);
+    println!("  Firmware: {}", info.firmware_version);
     println!("  UART: {}", info.uart_version);
     println!("  Serial: {}", info.serial_number);
 

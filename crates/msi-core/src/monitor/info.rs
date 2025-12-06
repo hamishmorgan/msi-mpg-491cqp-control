@@ -1,6 +1,7 @@
 //! Monitor and device information
 
 use crate::device::DeviceInfo as UsbDeviceInfo;
+use crate::types::{FirmwareVersion, ManufacturerName, ModelId, ProductId, ProductName, SerialNumber, VendorId};
 
 /// Complete device identification information
 ///
@@ -8,25 +9,25 @@ use crate::device::DeviceInfo as UsbDeviceInfo;
 #[derive(Debug, Clone)]
 pub struct DeviceInfo {
     // USB descriptor info
-    pub usb_vid: u16,
-    pub usb_pid: u16,
-    pub manufacturer: String,
-    pub product: String,
-    pub serial_number: String,
+    pub usb_vid: VendorId,
+    pub usb_pid: ProductId,
+    pub manufacturer: ManufacturerName,
+    pub product: ProductName,
+    pub serial_number: SerialNumber,
 
     // HID query results
-    pub model_id: u16,
+    pub model_id: ModelId,
     pub uart_version: String,
-    pub firmware_version: u16,
+    pub firmware_version: FirmwareVersion,
 }
 
 impl DeviceInfo {
     /// Create from USB info and HID queries
     pub fn new(
         usb_info: UsbDeviceInfo,
-        model_id: u16,
+        model_id: ModelId,
         uart_version: String,
-        firmware_version: u16,
+        firmware_version: FirmwareVersion,
     ) -> Self {
         Self {
             usb_vid: usb_info.vendor_id,
@@ -45,12 +46,11 @@ impl std::fmt::Display for DeviceInfo {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{} {} (Model: 0x{:04X}, FW: v{}.{}, S/N: {})",
+            "{} {} (Model: {}, FW: {}, S/N: {})",
             self.manufacturer,
             self.product,
             self.model_id,
-            self.firmware_version / 10,
-            self.firmware_version % 10,
+            self.firmware_version,
             self.serial_number
         )
     }
@@ -60,19 +60,19 @@ impl std::fmt::Display for DeviceInfo {
 #[derive(Debug, Clone)]
 pub struct MonitorConfig {
     pub name: String,
-    pub usb_pid: u16,
-    pub model_id: u16,
+    pub usb_pid: ProductId,
+    pub model_id: ModelId,
 }
 
 impl MonitorConfig {
     /// Load configuration for a specific monitor
-    pub fn load(usb_pid: u16, model_id: u16) -> Option<Self> {
+    pub fn load(usb_pid: ProductId, model_id: ModelId) -> Option<Self> {
         // For now, we only support MPG 491CQP
         // Model ID can be 1 or 0x4000 depending on the specific unit
-        match usb_pid {
+        match *usb_pid {
             0x3FA4 => Some(Self {
                 name: "MSI MPG 491CQP".to_string(),
-                usb_pid: 0x3FA4,
+                usb_pid,
                 model_id,
             }),
             _ => None,
@@ -87,15 +87,22 @@ mod tests {
 
     #[test]
     fn test_device_info_display() {
+        use crate::types::*;
+
         let usb_info = UsbDeviceInfo {
-            vendor_id: 0x1462,
-            product_id: 0x3FA4,
-            manufacturer: "MSI".to_string(),
-            product: "Gaming Controller".to_string(),
-            serial_number: "ABC123".to_string(),
+            vendor_id: VendorId::new(0x1462),
+            product_id: ProductId::new(0x3FA4),
+            manufacturer: ManufacturerName::try_new("MSI".to_string()).unwrap(),
+            product: ProductName::try_new("Gaming Controller".to_string()).unwrap(),
+            serial_number: SerialNumber::try_new("ABC123".to_string()).unwrap(),
         };
 
-        let info = DeviceInfo::new(usb_info, 0x4000, "0V59".to_string(), 13);
+        let info = DeviceInfo::new(
+            usb_info,
+            ModelId::new(0x4000),
+            "0V59".to_string(),
+            FirmwareVersion::new(13),
+        );
 
         let display = format!("{}", info);
         assert!(display.contains("MSI"));
@@ -107,11 +114,11 @@ mod tests {
 
     #[test]
     fn test_monitor_config_load() {
-        let config = MonitorConfig::load(0x3FA4, 0x4000);
+        let config = MonitorConfig::load(ProductId::new(0x3FA4), ModelId::new(0x4000));
         assert!(config.is_some());
         assert_eq!(config.unwrap().name, "MSI MPG 491CQP");
 
-        let unknown = MonitorConfig::load(0x0000, 0x0000);
+        let unknown = MonitorConfig::load(ProductId::new(0x0000), ModelId::new(0x0000));
         assert!(unknown.is_none());
     }
 }

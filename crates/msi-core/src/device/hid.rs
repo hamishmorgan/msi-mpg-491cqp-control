@@ -3,6 +3,7 @@
 use crate::error::{MonitorError, Result};
 use crate::features::FeatureCode;
 use crate::protocol::{build_get_command, build_set_command, HID_REPORT_SIZE};
+use crate::types::{ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
 use std::time::Duration;
 
 /// USB Vendor ID for MSI
@@ -67,15 +68,29 @@ impl HidDevice {
     pub fn device_info(&self) -> Result<DeviceInfo> {
         let info = self.device.get_device_info()?;
 
-        Ok(DeviceInfo {
-            vendor_id: info.vendor_id(),
-            product_id: info.product_id(),
-            manufacturer: info
-                .manufacturer_string()
+        let manufacturer = ManufacturerName::try_new(
+            info.manufacturer_string()
                 .unwrap_or("Unknown")
                 .to_string(),
-            product: info.product_string().unwrap_or("Unknown").to_string(),
-            serial_number: info.serial_number().unwrap_or("").to_string(),
+        )
+        .unwrap_or_else(|_| ManufacturerName::try_new("Unknown".to_string()).unwrap());
+
+        let product = ProductName::try_new(
+            info.product_string().unwrap_or("Unknown").to_string(),
+        )
+        .unwrap_or_else(|_| ProductName::try_new("Unknown".to_string()).unwrap());
+
+        let serial_number = SerialNumber::try_new(
+            info.serial_number().unwrap_or("N/A").to_string(),
+        )
+        .unwrap_or_else(|_| SerialNumber::try_new("N/A".to_string()).unwrap());
+
+        Ok(DeviceInfo {
+            vendor_id: VendorId::new(info.vendor_id()),
+            product_id: ProductId::new(info.product_id()),
+            manufacturer,
+            product,
+            serial_number,
         })
     }
 
@@ -166,18 +181,18 @@ impl HidDevice {
 /// Device information
 #[derive(Debug, Clone)]
 pub struct DeviceInfo {
-    pub vendor_id: u16,
-    pub product_id: u16,
-    pub manufacturer: String,
-    pub product: String,
-    pub serial_number: String,
+    pub vendor_id: VendorId,
+    pub product_id: ProductId,
+    pub manufacturer: ManufacturerName,
+    pub product: ProductName,
+    pub serial_number: SerialNumber,
 }
 
 impl std::fmt::Display for DeviceInfo {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
-            "{} {} (VID:{:04x} PID:{:04x}, S/N:{})",
+            "{} {} (VID:{} PID:{}, S/N:{})",
             self.manufacturer,
             self.product,
             self.vendor_id,
@@ -194,16 +209,18 @@ mod tests {
     #[test]
     fn test_device_info_display() {
         let info = DeviceInfo {
-            vendor_id: 0x1462,
-            product_id: 0x3FA4,
-            manufacturer: "MSI".to_string(),
-            product: "Gaming Controller".to_string(),
-            serial_number: "ABC123".to_string(),
+            vendor_id: VendorId::new(0x1462),
+            product_id: ProductId::new(0x3FA4),
+            manufacturer: ManufacturerName::try_new("MSI".to_string()).unwrap(),
+            product: ProductName::try_new("Gaming Controller".to_string()).unwrap(),
+            serial_number: SerialNumber::try_new("ABC123".to_string()).unwrap(),
         };
 
         let display = format!("{}", info);
         assert!(display.contains("MSI"));
         assert!(display.contains("Gaming Controller"));
         assert!(display.contains("ABC123"));
+        assert!(display.contains("1462"));
+        assert!(display.contains("3fa4"));
     }
 }
