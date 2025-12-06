@@ -76,8 +76,12 @@ class MonitorController:
             return None
 
     def get_value(self, feature: str):
-        """Get current value for a feature"""
-        cmd = f"5800{feature}"
+        """Get current value for a feature.
+
+        Args:
+            feature: 5-character feature code (e.g., "00400" for brightness)
+        """
+        cmd = f"58{feature}"
         print(f"  Sending GET: {cmd}")
 
         if not self.send_command(cmd):
@@ -113,22 +117,24 @@ class MonitorController:
         return None
 
     def set_value(self, feature: str, value: str) -> bool:
-        """Set value for a feature"""
-        # SET commands use 2-char feature codes (GET uses 3-char with trailing 0)
-        # Convert GET feature to SET feature by removing trailing 0
-        if feature.endswith('0') and len(feature) == 3:
-            set_feature = feature[:-1]  # Remove trailing 0
-        else:
-            set_feature = feature
+        """Set value for a feature.
 
-        value = f"{int(value):04d}"
-        cmd = f"5b00{set_feature}{value}"
-        print(f"  Sending SET: {cmd} (feature {feature} -> {set_feature})")
+        Args:
+            feature: 5-character feature code (e.g., "00400" for brightness)
+            value: Decimal value (0-999)
+
+        Protocol:
+            SET command format: [5b][feature_5chars][value_3digits]\\r
+            Feature codes are 5-character hex in MSI encoding (0-9:;<=>?)
+        """
+        value_str = f"{int(value):03d}"  # 3-digit decimal
+        cmd = f"5b{feature}{value_str}"
+        print(f"  Sending SET: {cmd}")
 
         if not self.send_command(cmd):
             return False
 
-        # Read and discard the SET response (usually "5600+\r")
+        # Read SET response (should be "5600+\r" for success)
         set_response = self.read_response()
         if set_response:
             print(f"  SET response: {set_response.strip()}")
@@ -141,16 +147,19 @@ def main():
     if len(sys.argv) < 3:
         print("Usage: python test_single_set.py <feature> <test_value>")
         print("\nExamples:")
-        print("  python test_single_set.py 400 75    # Brightness to 75%")
-        print("  python test_single_set.py 410 80    # Contrast to 80%")
-        print("  python test_single_set.py 420 3     # Sharpness to level 3")
+        print("  python test_single_set.py 00400 75    # Brightness to 75%")
+        print("  python test_single_set.py 00410 80    # Contrast to 80%")
+        print("  python test_single_set.py 00420 3     # Sharpness to level 3")
+        print("  python test_single_set.py 008>0 0     # KVM mode to AUTO")
+        print("\nNote: Feature codes are 5 characters (hex in MSI encoding)")
+        print("      Special chars :;<=>? represent hex digits A-F")
         sys.exit(1)
 
     feature = sys.argv[1]
     test_value = int(sys.argv[2])
 
     print("="*70)
-    print(f"Testing SET command: Feature {feature}, Value {test_value:04d}")
+    print(f"Testing SET command: Feature {feature}, Value {test_value:03d}")
     print("="*70)
 
     controller = MonitorController()

@@ -1,6 +1,10 @@
 # MSI MPG 491CQP Monitor Control
 
-Linux/macOS controller for the MSI MPG 491CQP monitor's KVM functionality.
+Linux/macOS controller for the MSI MPG 491CQP monitor via DDC/CI and USB HID protocols.
+
+**Control**: Video input switching, KVM mode, display settings, and more.
+
+**Documentation**: See **[docs/](docs/)** for complete documentation.
 
 ## Quick Start - KVM Control
 
@@ -94,16 +98,21 @@ Extensive reverse engineering successfully completed:
 ### Protocol Discovery
 
 **Method:** Reverse engineering via:
-1. Decompiled MSI Gaming Intelligence .NET application
+1. Analysis of [msigd](https://github.com/couriersud/msigd) open-source project
 2. Windows USB packet capture (Wireshark/USBPcap)
 3. Protocol analysis and testing
 
 **Discovery:** Monitor uses custom ASCII protocol over USB HID device (1462:3fa4):
 - **Report ID:** 0x01 (critical - 0x00 doesn't work!)
-- **Command format:** `5b008>VVVV\r` where VVVV = mode (0000=Auto, 0001=Upstream, 0002=Type-C)
+- **Command format:** `[5b][feature_5chars][value_3digits]\r`
+- **Feature code:** 5-character hex encoded as ASCII 0x30-0x3F
+- **KVM mode feature:** `008>0` (0x08E0, where `>` = hex digit E)
+- **Values:** 3-digit decimal (000=Auto, 001=Upstream, 002=Type-C)
 - **Transport:** USB HID interrupt endpoint, 65-byte reports
 
-See `USB-CAPTURE-ANALYSIS.md` and `KVM-PROTOCOL-DISCOVERED.md` for complete technical details.
+**Credits**: Protocol understanding based on [msigd](https://github.com/couriersud/msigd) codebase. Our unique contributions: KVM control documentation, timing requirements (500ms POST_SET_DELAY), OLED protection features, and MPG 491CQP validation.
+
+See **[docs/protocol/](docs/protocol/)** for complete protocol specification.
 
 ## Manufacturer-Specific VCP Codes
 
@@ -159,3 +168,46 @@ Key specs:
 - **Display Tech:** Active Matrix LCD (OLED)
 - **Usage Time:** Readable via VCP 0xC0
 - **Firmware:** Version readable via VCP 0xC9
+
+---
+
+## Documentation
+
+### For Users
+- **[Usage Guide](docs/guides/USAGE.md)** - Quick start and common use cases
+- **[Troubleshooting](docs/guides/TROUBLESHOOTING.md)** - Common issues and solutions
+- **[API Documentation](src/msi_mpg_control/README.md)** - Python library reference
+
+### For Developers
+- **[USB HID Protocol Spec](docs/protocol/USB-HID-PROTOCOL-SPEC.md)** - Complete protocol reference
+- **[Protocol Analysis](docs/research/PROTOCOL-FINAL-ANALYSIS.md)** - Definitive protocol specification
+- **[Command Reference](docs/protocol/usb-hid-command-reference.md)** - All available commands
+
+### Hardware
+- **[KVM Switcher Mod](docs/hardware/HARDWARE-KVM-SWITCHER.md)** - Physical button modification
+- **[Sleep Workarounds](docs/hardware/SLEEP-WORKAROUNDS.md)** - USB power management fixes
+
+See **[docs/README.md](docs/README.md)** for complete documentation index.
+
+---
+
+## Credits & Prior Art
+
+This project builds on extensive community work:
+
+- **[msigd](https://github.com/couriersud/msigd)** by couriersud - Original MSI monitor control project (40+ models supported)
+- **[ddcutil](https://www.ddcutil.com/)** - Comprehensive DDC/CI implementation
+- MSI Gaming Intelligence (Windows utility) - Protocol reverse engineering target
+
+**Our contributions**:
+- First documentation of USB HID KVM control protocol
+- Discovered OLED protection and screen saver features
+- Identified critical timing requirements (500ms POST_SET_DELAY)
+- Comprehensive protocol analysis and byte-level documentation
+- Full validation on MPG 491CQP model
+
+---
+
+## License
+
+See [LICENSE](LICENSE) for details.

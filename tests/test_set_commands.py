@@ -85,8 +85,12 @@ class MonitorController:
             return None
 
     def get_value(self, feature: str) -> Optional[str]:
-        """Get current value for a feature"""
-        cmd = f"5800{feature}"
+        """Get current value for a feature.
+
+        Args:
+            feature: 5-character feature code (e.g., "00400" for brightness)
+        """
+        cmd = f"58{feature}"
 
         if not self.send_command(cmd):
             return None
@@ -111,10 +115,17 @@ class MonitorController:
         return None
 
     def set_value(self, feature: str, value: str) -> bool:
-        """Set value for a feature (no response expected)"""
-        # Ensure value is 4 digits
-        value = f"{int(value):04d}"
-        cmd = f"5b00{feature}{value}"
+        """Set value for a feature.
+
+        Args:
+            feature: 5-character feature code (e.g., "00400" for brightness)
+            value: Decimal value (0-999)
+
+        Protocol:
+            SET command format: [5b][feature_5chars][value_3digits]\\r
+        """
+        value = f"{int(value):03d}"  # 3-digit decimal
+        cmd = f"5b{feature}{value}"
 
         if not self.send_command(cmd):
             return False
@@ -137,7 +148,7 @@ class SetCommandTester:
 
         Args:
             name: Human-readable feature name
-            feature: Feature code (e.g., "400" for brightness)
+            feature: 5-character feature code (e.g., "00400" for brightness)
             test_values: List of safe values to test
             description: Optional description
         """
@@ -288,21 +299,21 @@ def main():
 
         tester.test_feature(
             name="Brightness",
-            feature="400",
+            feature="00400",
             test_values=[50, 75, 100],
             description="Display brightness (0-100%)"
         )
 
         tester.test_feature(
             name="Contrast",
-            feature="410",
+            feature="00410",
             test_values=[50, 75, 100],
             description="Display contrast (0-100%)"
         )
 
         tester.test_feature(
             name="Sharpness",
-            feature="420",
+            feature="00420",
             test_values=[0, 3, 5],
             description="Display sharpness (0-5 levels)"
         )
@@ -314,14 +325,14 @@ def main():
 
         tester.test_feature(
             name="Gaming Mode",
-            feature="120",
+            feature="00120",
             test_values=[0, 1, 2],
             description="Gaming mode preset (0-5)"
         )
 
         tester.test_feature(
             name="Black Equalizer",
-            feature="430",
+            feature="00430",
             test_values=[0, 10, 20],
             description="Black level enhancement (0-20)"
         )
