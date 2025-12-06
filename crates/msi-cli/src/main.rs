@@ -218,13 +218,18 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
         return Ok(());
     }
 
-    use comfy_table::{Table, Cell, Attribute, ContentArrangement};
+    use comfy_table::{Table, Cell, Attribute, ContentArrangement, TableComponent};
 
     // Try to open monitor to get current values
     let monitor = Monitor::open(DeviceIndex::new(0)).ok();
 
     let mut table = Table::new();
     table.set_content_arrangement(ContentArrangement::Dynamic);
+
+    // Create minimal style: no vertical lines, only header separator
+    table.load_preset(comfy_table::presets::NOTHING);
+    table.set_style(TableComponent::HeaderLines, '─');
+
     table.set_header(vec![
         Cell::new("Feature").add_attribute(Attribute::Bold),
         Cell::new("Current").add_attribute(Attribute::Bold),
