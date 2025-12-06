@@ -215,42 +215,71 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
         return Ok(());
     }
 
-    println!("Available features:");
-    println!();
+    // Try to open monitor to get current values
+    let monitor = Monitor::open(0).ok();
+
+    // Print table header
+    println!("{:<20} {:<12} {:<35} {}",
+        "FEATURE", "CURRENT", "VALID VALUES", "DESCRIPTION");
+    println!("{}", "-".repeat(95));
 
     let mut current_category = None;
+    let first_category = features.first().map(|f| f.category);
 
-    for feature in features {
-        // Print category header
+    for feature in &features {
+        // Print category separator
         if current_category != Some(feature.category) {
             current_category = Some(feature.category);
-            println!("{}:", feature.category.as_str());
-        }
-
-        // Print feature
-        let readonly = if feature.read_only { " (read-only)" } else { "" };
-        println!("  {} - {}{}", feature.name, feature.description, readonly);
-
-        // Print constraint info
-        match &feature.constraint {
-            msi_core::features::Constraint::Range { min, max } => {
-                println!("    Range: {}..{}", min, max);
-            }
-            msi_core::features::Constraint::Enum { values, names } => {
-                print!("    Values: ");
-                for (i, (&val, &name)) in values.iter().zip(names.iter()).enumerate() {
-                    if i > 0 {
-                        print!(", ");
-                    }
-                    print!("{}={}", val, name);
-                }
+            if current_category != first_category {
                 println!();
             }
-            msi_core::features::Constraint::Boolean => {
-                println!("    Values: 0=off, 1=on");
-            }
-            msi_core::features::Constraint::Any => {}
         }
+
+        // Get current value
+        let current_val = if let Some(ref mon) = monitor {
+            match mon.get_feature(feature.code) {
+                Ok(val) => {
+                    // Try to get enum name if applicable
+                    if let Some(name) = feature.constraint.enum_name(val) {
+                        format!("{} ({})", val, name)
+                    } else {
+                        format!("{}", val)
+                    }
+                }
+                Err(_) => "N/A".to_string(),
+            }
+        } else {
+            "N/A".to_string()
+        };
+
+        // Format constraint info
+        let constraint_str = match &feature.constraint {
+            msi_core::features::Constraint::Range { min, max } => {
+                format!("{}..{}", min, max)
+            }
+            msi_core::features::Constraint::Enum { values, names } => {
+                let pairs: Vec<String> = values.iter().zip(names.iter())
+                    .map(|(v, n)| format!("{}={}", v, n))
+                    .collect();
+                pairs.join(", ")
+            }
+            msi_core::features::Constraint::Boolean => {
+                "0=off, 1=on".to_string()
+            }
+            msi_core::features::Constraint::Any => {
+                if feature.read_only { "(read-only)".to_string() } else { "any".to_string() }
+            }
+        };
+
+        // Truncate long constraint strings
+        let constraint_display = if constraint_str.len() > 35 {
+            format!("{}...", &constraint_str[..32])
+        } else {
+            constraint_str
+        };
+
+        println!("{:<20} {:<12} {:<35} {}",
+            feature.name, current_val, constraint_display, feature.description);
     }
 
     Ok(())
