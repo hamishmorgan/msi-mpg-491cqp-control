@@ -1,19 +1,7 @@
 {
   "permissions": {
     "allow": [
-      "Bash(tee:*)",
-      "Bash(for cmd in AIDualMode AmbientRGBLight AspectRatio AudioVolume AutoBrightnessControl DPKVMSetting HDMI1KVMSetting HDMI2KVMSetting TypeCKVMSetting)",
-      "Bash(do echo -n \"$cmd: \")",
-      "Bash(tshark:*)",
-      "Bash(ffprobe:*)",
-      "Bash(tesseract:*)",
-      "Bash(ffmpeg:*)",
-      "Bash(chmod:*)",
-      "Bash(python3:*)",
-      "WebFetch(domain:github.com)",
-      "WebFetch(domain:github.blog)",
-      "WebFetch(domain:raw.githubusercontent.com)",
-      "Bash(0\" vs \"008E0\")\n- But clever: single subtraction decodes any char!\n\n## Documents Created\n\n- PROTOCOL-FINAL-ANALYSIS.md - Definitive protocol spec\n- SPECIAL-CHARS-EXPLAINED.md - Character encoding details\n- FEATURE-CODE-ANALYSIS.md - Feature code structure\n\n## Recommendations\n\n1. Refactor code to use msigd''s 5-character model\n2. Update docs to remove false asymmetry claims\n3. Credit msigd for protocol discovery\n4. Emphasize our real contributions (KVM, OLED, timing)\n\n**Credit**: User collaboration was essential in:\n- Catching byte-level analysis error\n- Deriving the encoding formula\n- Questioning the \"dumb protocol\"\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
+      "Bash(0\")\n- Correct response format: 5b{feature}{value}\\r\n- All 21 tests passing (14 unit + 7 doc tests)\n\nTesting:\n- POST_SET_DELAY verification (test_post_set_delay.py)\n- Response format debugging (debug_set_response.py)\n- Discovered: No delay needed, SET returns 5600+\\r\n\nDocumentation:\n- Updated USB HID protocol reference with response formats\n- Added response parsing examples\n- Documented POST_SET_DELAY findings\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")"
     ],
     "deny": [],
     "ask": []
