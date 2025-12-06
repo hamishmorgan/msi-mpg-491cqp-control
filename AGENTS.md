@@ -26,67 +26,75 @@ msi-mpg-491cqp-control/
 ├── README.md, AGENTS.md                 # User/agent documentation
 ├── pyproject.toml                       # Package configuration
 │
-├── src/msi_mpg_control/                 # Production code
+├── src/msi_mpg_control/                 # Production code ONLY
 │   ├── msi_kvm.py                       # KVM switching CLI
 │   ├── kvm_with_wake.py                 # KVM with wake support
-│   ├── test_kvm_control.py              # KVM testing tool
-│   ├── test_hid_commands.py             # HID command tester
 │   └── utils/                           # Utility modules
 │       ├── hid_probe.py                 # Device detection
 │       └── watch_kvm_codes.py           # Real-time monitoring
 │
-├── tests/                               # Active protocol testing
+├── tests/                               # Protocol validation tests
 │   ├── test_single_set.py               # Single command tester (PRIMARY)
 │   ├── test_all_validated_commands.py   # Batch tester
 │   ├── test_set_commands.py             # Interactive SET testing
 │   └── test_usb_*.py                    # Protocol discovery
 │
+├── tools/                               # Development tools (not installed)
+│   ├── test_kvm_control.py              # KVM testing tool
+│   └── test_hid_commands.py             # HID command tester
+│
 ├── docs/                                # Documentation (organized)
-│   ├── protocol/                        # Protocol specs
+│   ├── protocol/                        # Protocol specifications
 │   │   ├── USB-HID-PROTOCOL-SPEC.md
+│   │   ├── usb-hid-command-reference.md # Complete command reference
 │   │   ├── KVM-PROTOCOL-DISCOVERED.md
 │   │   ├── VCP-DDC-CI-SPEC.md
 │   │   └── VALIDATED-SET-COMMANDS.md
-│   ├── hardware/                        # Hardware docs
+│   ├── hardware/                        # Hardware documentation
 │   │   ├── HARDWARE-KVM-SWITCHER.md
 │   │   └── SLEEP-WORKAROUNDS.md
-│   ├── research/                        # Research & planning
+│   ├── research/                        # Research & investigation
 │   │   ├── phases/                      # Phase documentation
 │   │   │   ├── PHASE1-2-FINDINGS.md
 │   │   │   ├── PHASE4-BREAKTHROUGH.md
 │   │   │   ├── PHASE4-SESSION-SUMMARY.md
 │   │   │   └── PHASE4-TEST-RESULTS.md
+│   │   ├── usb-capture-analysis.md      # USB capture findings
+│   │   ├── usb-hid-investigation.md     # Investigation notes
+│   │   ├── windows-ddc-investigation.md # DDC/CI findings
+│   │   ├── windows-usb-capture-howto.md # Windows capture guide
 │   │   ├── PROJECT-STATUS.md
 │   │   ├── TODO-MISSING-INFO.md
 │   │   └── TEST-PLAN.md
-│   └── guides/                          # How-to guides
-│       ├── USB-CAPTURE-GUIDE-V2.md
-│       └── WINDOWS-USB-CAPTURE-GUIDE.md
+│   └── guides/                          # User guides
+│       ├── usb-capture-guide.md         # USB capture instructions
+│       └── wireshark-filters.txt        # Wireshark filter reference
 │
-├── scripts/                             # Analysis & utilities
+├── scripts/                             # Development scripts
 │   ├── analysis/                        # Windows capture analysis
 │   │   ├── analyze_pcap.py
 │   │   ├── extract_all_commands.py
 │   │   └── parse_transcript.py
-│   ├── testing/                         # Legacy/exploratory tests
+│   ├── exploratory/                     # Exploratory/legacy tests
 │   │   ├── test_kvm_fixed.py
 │   │   └── test_*.py
-│   └── utilities/                       # Shell scripts
+│   └── shell/                           # Shell utility scripts
 │       ├── monitor-vendor-codes.sh
 │       └── test-switch.sh
 │
 ├── data/                                # Research data & results
-│   ├── captures/                        # USB captures
+│   ├── captures/                        # USB/network captures
 │   │   └── wireshark_comprehensive_analysis.json
-│   ├── test-results/                    # Test outputs (by phase)
+│   ├── test-results/                    # Test outputs (organized by phase)
 │   │   ├── phase1/
 │   │   ├── phase2/
-│   │   ├── phase4/                      # Current results here
+│   │   │   └── results.csv              # Phase 2 test results
+│   │   ├── phase4/                      # Current results
 │   │   └── comprehensive/
 │   ├── analysis/                        # Analysis outputs
 │   │   ├── command_usage_analysis.csv
 │   │   └── video_timeline.json
-│   └── vendor/                          # Vendor files
+│   └── vendor/                          # Vendor reference data
 │       └── MPG491CQP_QD_OLED_Standard.json
 │
 ├── artifacts/                           # Binary artifacts (Git-ignored)
