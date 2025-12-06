@@ -10,8 +10,8 @@ dependencies = [
 [project.scripts]
 msi-kvm = "msi_mpg_control.msi_kvm:main"
 msi-kvm-wake = "msi_mpg_control.kvm_with_wake:main"
-hid-probe = "msi_mpg_control.hid_probe:main"
-watch-kvm-codes = "msi_mpg_control.watch_kvm_codes:main"
+hid-probe = "msi_mpg_control.utils.hid_probe:main"
+watch-kvm-codes = "msi_mpg_control.utils.watch_kvm_codes:main"
 test-kvm-control = "msi_mpg_control.test_kvm_control:main"
 test-hid-commands = "msi_mpg_control.test_hid_commands:main"
 

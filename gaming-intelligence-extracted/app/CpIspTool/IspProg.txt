@@ -1,2 +1,0 @@
-[ISP_Prog]
-Prog=100

@@ -23,32 +23,100 @@ USB HID protocol reverse engineering project for the **MSI MPG 491CQP monitor**.
 
 ```
 msi-mpg-491cqp-control/
-├── src/msi_mpg_control/          # Main package
-│   ├── msi_kvm.py                # KVM switching CLI
-│   ├── hid_probe.py              # Device detection tool
-│   ├── watch_kvm_codes.py        # Real-time USB monitoring
-│   └── test_*.py                 # Manual testing tools
-├── tests/                        # Protocol testing scripts
-│   ├── test_single_set.py        # Single command tester (primary tool)
-│   ├── test_all_validated_commands.py  # Batch tester
-│   └── test_usb_*.py             # Protocol discovery tests
-├── *.md                          # Documentation (see below)
-├── *.json                        # Test results and protocol data
-└── pyproject.toml                # Python package configuration
+├── README.md, AGENTS.md, QUICKSTART.md  # User/agent documentation
+├── pyproject.toml                       # Package configuration
+│
+├── src/msi_mpg_control/                 # Production code
+│   ├── msi_kvm.py                       # KVM switching CLI
+│   ├── kvm_with_wake.py                 # KVM with wake support
+│   ├── test_kvm_control.py              # KVM testing tool
+│   ├── test_hid_commands.py             # HID command tester
+│   └── utils/                           # Utility modules
+│       ├── hid_probe.py                 # Device detection
+│       └── watch_kvm_codes.py           # Real-time monitoring
+│
+├── tests/                               # Active protocol testing
+│   ├── test_single_set.py               # Single command tester (PRIMARY)
+│   ├── test_all_validated_commands.py   # Batch tester
+│   ├── test_set_commands.py             # Interactive SET testing
+│   └── test_usb_*.py                    # Protocol discovery
+│
+├── docs/                                # Documentation (organized)
+│   ├── protocol/                        # Protocol specs
+│   │   ├── USB-HID-PROTOCOL-SPEC.md
+│   │   ├── KVM-PROTOCOL-DISCOVERED.md
+│   │   ├── VCP-DDC-CI-SPEC.md
+│   │   └── VALIDATED-SET-COMMANDS.md
+│   ├── hardware/                        # Hardware docs
+│   │   ├── HARDWARE-KVM-SWITCHER.md
+│   │   └── SLEEP-WORKAROUNDS.md
+│   ├── research/                        # Research & planning
+│   │   ├── phases/                      # Phase documentation
+│   │   │   ├── PHASE1-2-FINDINGS.md
+│   │   │   ├── PHASE4-BREAKTHROUGH.md
+│   │   │   ├── PHASE4-SESSION-SUMMARY.md
+│   │   │   └── PHASE4-TEST-RESULTS.md
+│   │   ├── PROJECT-STATUS.md
+│   │   ├── TODO-MISSING-INFO.md
+│   │   └── TEST-PLAN.md
+│   └── guides/                          # How-to guides
+│       ├── USB-CAPTURE-GUIDE-V2.md
+│       └── WINDOWS-USB-CAPTURE-GUIDE.md
+│
+├── scripts/                             # Analysis & utilities
+│   ├── analysis/                        # Windows capture analysis
+│   │   ├── analyze_pcap.py
+│   │   ├── extract_all_commands.py
+│   │   └── parse_transcript.py
+│   ├── testing/                         # Legacy/exploratory tests
+│   │   ├── test_kvm_fixed.py
+│   │   └── test_*.py
+│   └── utilities/                       # Shell scripts
+│       ├── monitor-vendor-codes.sh
+│       └── test-switch.sh
+│
+├── data/                                # Research data & results
+│   ├── captures/                        # USB captures
+│   │   └── wireshark_comprehensive_analysis.json
+│   ├── test-results/                    # Test outputs (by phase)
+│   │   ├── phase1/
+│   │   ├── phase2/
+│   │   ├── phase4/                      # Current results here
+│   │   └── comprehensive/
+│   ├── analysis/                        # Analysis outputs
+│   │   ├── command_usage_analysis.csv
+│   │   └── video_timeline.json
+│   └── vendor/                          # Vendor files
+│       └── MPG491CQP_QD_OLED_Standard.json
+│
+├── artifacts/                           # Binary artifacts (Git-ignored)
+│   ├── windows-software/                # Extracted Windows software
+│   ├── firmware/                        # Firmware files
+│   ├── manuals/                         # PDF manuals
+│   └── logs/                            # Log files
+│
+└── config/                              # Configuration files
+    └── udev/                            # udev rules
+        └── 99-msi-monitor.rules
 ```
 
 ## Key Documentation Files
 
-**Protocol Specifications:**
+**Protocol Specifications** (docs/protocol/):
 - `USB-HID-PROTOCOL-SPEC.md` - Complete USB HID protocol reference
 - `KVM-PROTOCOL-DISCOVERED.md` - KVM switching protocol
-- `PHASE4-BREAKTHROUGH.md` - SET command discovery (GET vs SET feature codes)
+- `VCP-DDC-CI-SPEC.md` - DDC/CI protocol details
+- `VALIDATED-SET-COMMANDS.md` - All validated SET commands
 
-**Test Results:**
+**Phase Documentation** (docs/research/phases/):
+- `PHASE4-BREAKTHROUGH.md` - SET command discovery (GET vs SET feature codes)
 - `PHASE4-SESSION-SUMMARY.md` - Current testing status (34 working commands)
+- `PHASE4-TEST-RESULTS.md` - Detailed test results
+
+**Test Results** (data/test-results/phase4/):
 - `comprehensive_test_results.json` - Batch test results
 
-**Planning & Status:**
+**Planning & Status** (docs/research/):
 - `PROJECT-STATUS.md` - Overall project status
 - `TODO-MISSING-INFO.md` - Known gaps and next steps
 - `TEST-PLAN.md` - Testing methodology
@@ -246,9 +314,9 @@ fix tests
 ### Documentation Updates
 
 **Always update documentation** when:
-- New protocol details discovered → Update `USB-HID-PROTOCOL-SPEC.md`
-- Test results change → Update `PHASE4-SESSION-SUMMARY.md`
-- Features validated → Update `VALIDATED-SET-COMMANDS.md`
+- New protocol details discovered → Update `docs/protocol/USB-HID-PROTOCOL-SPEC.md`
+- Test results change → Update `docs/research/phases/PHASE4-SESSION-SUMMARY.md`
+- Features validated → Update `docs/protocol/VALIDATED-SET-COMMANDS.md`
 
 ## Boundaries - What to Do, Ask, Never Do
 
@@ -319,7 +387,7 @@ uv run python tests/test_single_set.py
 
 # 3. Verify visually that brightness changed to 75%
 
-# 4. Document results in PHASE4-SESSION-SUMMARY.md
+# 4. Document results in docs/research/phases/PHASE4-SESSION-SUMMARY.md
 
 # 5. Commit with detailed message
 git add -A
