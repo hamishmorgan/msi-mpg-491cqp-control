@@ -70,7 +70,64 @@ enum Command {
         /// Filter by category
         #[arg(short, long)]
         category: Option<String>,
+
+        /// Show only writable features
+        #[arg(short, long)]
+        writable: bool,
+
+        /// Disable color output
+        #[arg(long)]
+        no_color: bool,
+
+        /// Output in JSON format
+        #[arg(long)]
+        json: bool,
     },
+}
+
+fn output_features_json(features: &[&msi_core::features::Feature]) -> Result<()> {
+    use serde_json::json;
+
+    let monitor = Monitor::open(DeviceIndex::new(0)).ok();
+
+    let features_json: Vec<serde_json::Value> = features
+        .iter()
+        .map(|feature| {
+            let current_value = if let Some(ref mon) = monitor {
+                mon.get_feature(feature.code).ok()
+            } else {
+                None
+            };
+
+            json!({
+                "name": feature.name,
+                "code": format!("{}", feature.code),
+                "category": feature.category.as_str(),
+                "description": feature.description,
+                "read_only": feature.read_only,
+                "current_value": current_value,
+                "constraint": match &feature.constraint {
+                    msi_core::features::Constraint::Range { min, max } => {
+                        json!({"type": "range", "min": min, "max": max})
+                    }
+                    msi_core::features::Constraint::Boolean => {
+                        json!({"type": "boolean"})
+                    }
+                    msi_core::features::Constraint::Enum { values, names } => {
+                        json!({"type": "enum", "values": values, "names": names})
+                    }
+                    msi_core::features::Constraint::Any => {
+                        json!({"type": "any"})
+                    }
+                }
+            })
+        })
+        .collect();
+
+    let json_str = serde_json::to_string_pretty(&features_json)
+        .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+    println!("{}", json_str);
+    Ok(())
 }
 
 fn main() -> Result<()> {
@@ -98,7 +155,8 @@ fn main() -> Result<()> {
         Command::Info => cmd_info(device_index),
         Command::Get { feature } => cmd_get(device_index, &feature),
         Command::Set { feature, value } => cmd_set(device_index, &feature, &value),
-        Command::Features { category } => cmd_features(category),
+        Command::Features { category, writable, no_color, json } =>
+            cmd_features(category, writable, no_color, json),
     }
 }
 
@@ -190,8 +248,8 @@ fn cmd_set(device_index: DeviceIndex, feature_name: &str, value_str: &str) -> Re
     Ok(())
 }
 
-fn cmd_features(category_filter: Option<String>) -> Result<()> {
-    let features = if let Some(cat_str) = category_filter {
+fn cmd_features(category_filter: Option<String>, writable_only: bool, no_color: bool, json_output: bool) -> Result<()> {
+    let mut features = if let Some(cat_str) = category_filter {
         let category = match cat_str.to_lowercase().as_str() {
             "display" => Category::Display,
             "gaming" => Category::Gaming,
@@ -213,12 +271,22 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
         FEATURE_REGISTRY.all().iter().collect()
     };
 
+    // Filter writable-only if requested
+    if writable_only {
+        features.retain(|f| !f.read_only);
+    }
+
     if features.is_empty() {
         println!("No features found");
         return Ok(());
     }
 
-    use comfy_table::{Table, Cell, Attribute, ContentArrangement, TableComponent};
+    // Handle JSON output
+    if json_output {
+        return output_features_json(&features);
+    }
+
+    use comfy_table::{Table, Cell, Attribute, ContentArrangement, TableComponent, Color};
 
     // Try to open monitor to get current values
     let monitor = Monitor::open(DeviceIndex::new(0)).ok();
@@ -248,30 +316,36 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
             }
         }
 
-        // Get current value
-        let current_val = if let Some(ref mon) = monitor {
+        // Get current value with color coding
+        let (current_val, value_color) = if let Some(ref mon) = monitor {
             match mon.get_feature(feature.code) {
                 Ok(val) => {
                     // Try to get enum name if applicable
-                    if let Some(name) = feature.constraint.enum_name(val) {
+                    let text = if let Some(name) = feature.constraint.enum_name(val) {
                         format!("{} ({})", val, name)
                     } else {
                         format!("{}", val)
-                    }
+                    };
+                    // Green for successfully read values
+                    (text, Some(Color::Green))
                 }
                 Err(e) => {
-                    // Show specific reason for N/A
+                    // Show specific reason for N/A with yellow/dim colors
                     use msi_core::MonitorError;
                     match e {
-                        MonitorError::UnsupportedFeature(_) => "N/A (not supported)".to_string(),
-                        MonitorError::DeviceDisconnected => "N/A (disconnected)".to_string(),
-                        MonitorError::CommandRejected { .. } => "N/A (rejected)".to_string(),
-                        _ => "N/A (error)".to_string(),
+                        MonitorError::UnsupportedFeature(_) =>
+                            ("N/A (not supported)".to_string(), Some(Color::DarkYellow)),
+                        MonitorError::DeviceDisconnected =>
+                            ("N/A (disconnected)".to_string(), Some(Color::Yellow)),
+                        MonitorError::CommandRejected { .. } =>
+                            ("N/A (rejected)".to_string(), Some(Color::Yellow)),
+                        _ =>
+                            ("N/A (error)".to_string(), Some(Color::Red)),
                     }
                 }
             }
         } else {
-            "N/A".to_string()
+            ("N/A".to_string(), Some(Color::Grey))
         };
 
         // Format constraint info
@@ -299,9 +373,24 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
             }
         };
 
+        // Create cells with color coding (if not disabled)
+        let mut value_cell = Cell::new(current_val);
+        if !no_color {
+            if let Some(color) = value_color {
+                value_cell = value_cell.fg(color);
+            }
+        }
+
+        // Dim read-only features (if color enabled)
+        let name_cell = if !no_color && feature.read_only {
+            Cell::new(feature.name).fg(Color::DarkCyan)
+        } else {
+            Cell::new(feature.name)
+        };
+
         table.add_row(vec![
-            Cell::new(feature.name),
-            Cell::new(current_val),
+            name_cell,
+            value_cell,
             Cell::new(constraint_str),
             Cell::new(feature.description),
         ]);
