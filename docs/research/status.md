@@ -200,7 +200,6 @@ This definitively proves **KVM mode cannot be controlled via DDC/CI**.
 - `prior-art.md` - Community research and existing projects
 - `encoding-rationale.md` - Protocol design rationale
 - `open-questions.md` - Unknown features to investigate
-- `archive/` - Historical research documents
 
 ---
 

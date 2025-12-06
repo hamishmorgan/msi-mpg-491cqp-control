@@ -47,16 +47,6 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 - **[Project Status](research/status.md)** - Current capabilities and limitations
 - **[TODO: Missing Info](research/open-questions.md)** - Unknown features to investigate
 
-### Historical Research (Archive)
-Older documents preserved for historical reference:
-
-- **[Archive Directory](research/archive/)** - Superseded protocol analysis docs
-  - `protocol-byte-analysis.md` - Original byte-level analysis (merged into final spec)
-  - `msigd-comparison.md` - Detailed msigd comparison (merged into final spec)
-  - `feature-code-analysis.md` - Feature code patterns (merged into final spec)
-  - `special-chars-explained.md` - Character encoding details (merged into final spec)
-  - Investigation docs from protocol discovery phase
-
 ---
 
 ## Protocol Quick Reference
@@ -122,8 +112,7 @@ docs/
     ├── prior-art.md
     ├── encoding-rationale.md
     ├── status.md
-    ├── open-questions.md
-    └── archive/        # Historical/superseded docs
+    └── open-questions.md
 ```
 
 ---
