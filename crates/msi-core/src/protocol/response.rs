@@ -56,6 +56,9 @@ impl Response {
     /// assert_eq!(response.value(), Some(70));
     /// ```
     pub fn parse(data: &[u8]) -> Result<Self> {
+        // Debug: log raw hex for troubleshooting
+        tracing::trace!("Raw response bytes: {:02x?}", &data[..16.min(data.len())]);
+
         // Convert to string, using lossy conversion for non-UTF8 bytes
         // This handles responses that may contain binary data
         let s = String::from_utf8_lossy(data);
@@ -112,10 +115,16 @@ impl Response {
                 Ok(Self::Value { feature, value })
             }
             Err(_) => {
-                tracing::debug!("Parsed GET response: feature={}, string={}", feature, value_str);
+                // Sanitize string value - filter out non-printable characters
+                let sanitized: String = value_str
+                    .chars()
+                    .filter(|c| c.is_ascii_graphic() || c.is_ascii_whitespace())
+                    .collect();
+
+                tracing::debug!("Parsed GET response: feature={}, string={:?}", feature, sanitized);
                 Ok(Self::StringValue {
                     feature,
-                    value: value_str.to_string(),
+                    value: sanitized,
                 })
             }
         }
