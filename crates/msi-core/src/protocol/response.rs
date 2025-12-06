@@ -102,8 +102,8 @@ impl Response {
             .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
         let feature = FeatureCode::from_bytes(feature_bytes);
 
-        // Extract value (everything after feature code, trimming \r if present)
-        let value_str = s[7..].trim_end_matches('\r');
+        // Extract value (everything after feature code, trimming \r and \0 if present)
+        let value_str = s[7..].trim_end_matches('\r').trim_end_matches('\0');
 
         // Try to parse as u16, if it fails, treat as string
         match value_str.parse::<u16>() {
