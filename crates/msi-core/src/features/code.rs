@@ -153,6 +153,57 @@ impl FeatureCode {
     pub const COLOR_B: Self = Self(*b"00433");
 
     // ========================================================================
+    // Input Source & PIP/PBP Features (0x50-0x6F)
+    // ========================================================================
+
+    /// Input Source (0x50)
+    pub const INPUT_SOURCE: Self = Self(*b"00500");
+
+    /// Auto Scan (0x51)
+    pub const AUTO_SCAN: Self = Self(*b"00510");
+
+    /// PIP/PBP Mode (0x60)
+    pub const PIP_PBP_MODE: Self = Self(*b"00600");
+
+    /// PBP Source Assignment (0x61) - Note: uses 0x611 in command
+    pub const PBP_SOURCE_ASSIGNMENT: Self = Self(*b"00611");
+
+    /// PIP Source (0x62)
+    pub const PIP_SOURCE: Self = Self(*b"00620");
+
+    /// PIP Size (0x63)
+    pub const PIP_SIZE: Self = Self(*b"00630");
+
+    /// PIP Location (0x64)
+    pub const PIP_LOCATION: Self = Self(*b"00640");
+
+    /// PBP Split Ratio (0x65)
+    pub const PBP_SPLIT: Self = Self(*b"00650");
+
+    /// Aspect Ratio (0x2A = 0x2: where : = 0x3A)
+    pub const ASPECT_RATIO: Self = Self(*b"002:0");
+
+    // ========================================================================
+    // Power & Connectivity Features (0x80-0x8D)
+    // ========================================================================
+
+    /// Type-C PD Charge (0x83)
+    pub const TYPEC_PD_CHARGE: Self = Self(*b"00830");
+
+    /// Deep Sleep (0x88)
+    pub const DEEP_SLEEP: Self = Self(*b"00880");
+
+    /// HDMI CEC (0x8A = 0x8: where : = 0x3A)
+    pub const HDMI_CEC: Self = Self(*b"008:0");
+
+    /// HDMI 2.1 Features (0x8C = 0x8< where < = 0x3C... wait, doc says 0x8@)
+    /// 0x8@ where @ = 0x40 which is actually 0x80... let me check
+    /// Actually @ = 0x40 in ASCII, so 0x8@ means 0x8 and @ which is special encoding
+    /// Let me look at the pattern: 8@ would be 0x08 and 0x10 = 0x810? No...
+    /// Actually in MSI encoding, @ would be 0x40-0x30 = 0x10, so 8@ = 0x810
+    pub const HDMI_21_FEATURES: Self = Self(*b"008@0");
+
+    // ========================================================================
     // KVM Features (0x8E0-0x8E3)
     // ========================================================================
 

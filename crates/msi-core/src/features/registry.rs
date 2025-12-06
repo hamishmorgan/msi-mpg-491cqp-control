@@ -346,6 +346,118 @@ fn create_feature_list() -> Vec<Feature> {
             read_only: false,
         },
         // ====================================================================
+        // Input Source & PIP/PBP Configuration
+        // ====================================================================
+        Feature {
+            code: FeatureCode::INPUT_SOURCE,
+            name: "input_source",
+            category: Category::Display,
+            description: "Active video input source",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::AUTO_SCAN,
+            name: "auto_scan",
+            category: Category::Display,
+            description: "Auto input detection",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::PIP_PBP_MODE,
+            name: "pip_pbp_mode",
+            category: Category::Display,
+            description: "Multi-input display mode",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2],
+                names: &["Off", "PIP", "PBP"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::PIP_SOURCE,
+            name: "pip_source",
+            category: Category::Display,
+            description: "Picture-in-picture source selection",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::PIP_SIZE,
+            name: "pip_size",
+            category: Category::Display,
+            description: "Picture-in-picture window size",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2],
+                names: &["Small", "Medium", "Large"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::PIP_LOCATION,
+            name: "pip_location",
+            category: Category::Display,
+            description: "Picture-in-picture window position",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 4],
+                names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
+            },
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::ASPECT_RATIO,
+            name: "aspect_ratio",
+            category: Category::Display,
+            description: "Display aspect ratio mode",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3, 6],
+                names: &["Mode0", "Mode1", "Mode2", "Mode3", "Auto"],
+            },
+            read_only: false,
+        },
+        // ====================================================================
+        // Power & Connectivity
+        // ====================================================================
+        Feature {
+            code: FeatureCode::TYPEC_PD_CHARGE,
+            name: "typec_pd_charge",
+            category: Category::Power,
+            description: "USB Type-C Power Delivery charging",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::DEEP_SLEEP,
+            name: "deep_sleep",
+            category: Category::Power,
+            description: "Deep sleep power saving mode",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::HDMI_CEC,
+            name: "hdmi_cec",
+            category: Category::Power,
+            description: "HDMI CEC device control",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::HDMI_21_FEATURES,
+            name: "hdmi_21_features",
+            category: Category::Display,
+            description: "HDMI 2.1 features (VRR, ALLM, etc.)",
+            constraint: Constraint::Boolean,
+            read_only: false,
+        },
+        // ====================================================================
         // KVM Features
         // ====================================================================
         Feature {
