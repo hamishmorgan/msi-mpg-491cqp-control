@@ -249,7 +249,16 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
                         format!("{}", val)
                     }
                 }
-                Err(_) => "N/A".to_string(),
+                Err(e) => {
+                    // Show specific reason for N/A
+                    use msi_core::MonitorError;
+                    match e {
+                        MonitorError::UnsupportedFeature(_) => "N/A (not supported)".to_string(),
+                        MonitorError::DeviceDisconnected => "N/A (device disconnected)".to_string(),
+                        MonitorError::CommandRejected { .. } => "N/A (read rejected)".to_string(),
+                        _ => "N/A (read error)".to_string(),
+                    }
+                }
             }
         } else {
             "N/A".to_string()
