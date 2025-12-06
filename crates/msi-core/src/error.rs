@@ -1,5 +1,6 @@
 //! Error types for MSI monitor control
 
+use crate::types::{ModelId, ProductId, VendorId};
 use thiserror::Error;
 
 /// Result type for monitor operations
@@ -17,12 +18,16 @@ pub enum MonitorError {
     NoMonitorsFound,
 
     /// Device not found with specified VID/PID
-    #[error("Device not found (VID: {vid:04x}, PID: {pid:04x})")]
-    DeviceNotFound { vid: u16, pid: u16 },
+    #[error("Device not found (VID: {vid}, PID: {pid})")]
+    DeviceNotFound { vid: VendorId, pid: ProductId },
 
     /// Monitor model is not supported
-    #[error("Unsupported monitor (VID: {vid:04x}, PID: {pid:04x}, Model: {model:04x})")]
-    UnsupportedMonitor { vid: u16, pid: u16, model: u16 },
+    #[error("Unsupported monitor (VID: {vid}, PID: {pid}, Model: {model})")]
+    UnsupportedMonitor {
+        vid: VendorId,
+        pid: ProductId,
+        model: ModelId,
+    },
 
     /// Feature value is invalid or out of range
     #[error("Invalid feature value: {feature} = {value} (expected {constraint})")]

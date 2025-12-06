@@ -3,6 +3,7 @@
 use clap::{Parser, Subcommand};
 use msi_core::features::{Category, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
+use msi_core::types::DeviceIndex;
 use msi_core::Result;
 
 #[derive(Parser)]
@@ -90,11 +91,13 @@ fn main() -> Result<()> {
         .with_thread_names(false)
         .init();
 
+    let device_index = DeviceIndex::new(cli.device);
+
     match cli.command {
         Command::List => cmd_list(),
-        Command::Info => cmd_info(cli.device),
-        Command::Get { feature } => cmd_get(cli.device, &feature),
-        Command::Set { feature, value } => cmd_set(cli.device, &feature, &value),
+        Command::Info => cmd_info(device_index),
+        Command::Get { feature } => cmd_get(device_index, &feature),
+        Command::Set { feature, value } => cmd_set(device_index, &feature, &value),
         Command::Features { category } => cmd_features(category),
     }
 }
@@ -117,7 +120,7 @@ fn cmd_list() -> Result<()> {
         );
 
         // Try to get model name by querying the device
-        if let Ok(monitor) = Monitor::open(i) {
+        if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
             print!(" - {}", monitor.config().name);
         }
 
@@ -127,7 +130,7 @@ fn cmd_list() -> Result<()> {
     Ok(())
 }
 
-fn cmd_info(device_index: usize) -> Result<()> {
+fn cmd_info(device_index: DeviceIndex) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
     let info = monitor.info();
 
@@ -141,7 +144,7 @@ fn cmd_info(device_index: usize) -> Result<()> {
     Ok(())
 }
 
-fn cmd_get(device_index: usize, feature_name: &str) -> Result<()> {
+fn cmd_get(device_index: DeviceIndex, feature_name: &str) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
 
     // Get feature info from registry
@@ -176,7 +179,7 @@ fn cmd_get(device_index: usize, feature_name: &str) -> Result<()> {
     Ok(())
 }
 
-fn cmd_set(device_index: usize, feature_name: &str, value_str: &str) -> Result<()> {
+fn cmd_set(device_index: DeviceIndex, feature_name: &str, value_str: &str) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
 
     // Use smart string parsing
@@ -216,7 +219,7 @@ fn cmd_features(category_filter: Option<String>) -> Result<()> {
     }
 
     // Try to open monitor to get current values
-    let monitor = Monitor::open(0).ok();
+    let monitor = Monitor::open(DeviceIndex::new(0)).ok();
 
     // Print table header
     println!("{:<20} {:<12} {:<35} {}",
