@@ -5,6 +5,7 @@ use crate::error::{MonitorError, Result};
 use crate::features::{FeatureCode, FeatureValue, FEATURE_REGISTRY};
 use crate::monitor::{DeviceInfo, MonitorConfig};
 use crate::protocol::Response;
+use crate::types::DeviceIndex;
 use parking_lot::Mutex;
 use std::sync::Arc;
 
@@ -23,17 +24,18 @@ impl Monitor {
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
-    /// let monitor = Monitor::open(0).unwrap();
+    /// # use msi_core::types::DeviceIndex;
+    /// let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// println!("Monitor: {}", monitor.info());
     /// ```
-    pub fn open(index: usize) -> Result<Self> {
+    pub fn open(index: DeviceIndex) -> Result<Self> {
         let devices = HidDevice::enumerate()?;
 
         let device_info = devices
-            .get(index)
+            .get(*index)
             .ok_or(MonitorError::DeviceNotFound {
-                vid: 0x1462,
-                pid: 0x3FA4,
+                vid: crate::types::VendorId::new(0x1462),
+                pid: crate::types::ProductId::new(0x3FA4),
             })?;
 
         // Open the device
@@ -46,9 +48,9 @@ impl Monitor {
         // Load config
         let config = MonitorConfig::load(info.usb_pid, info.model_id).ok_or(
             MonitorError::UnsupportedMonitor {
-                vid: *info.usb_vid,
-                pid: *info.usb_pid,
-                model: *info.model_id,
+                vid: info.usb_vid,
+                pid: info.usb_pid,
+                model: info.model_id,
             },
         )?;
 
@@ -115,7 +117,8 @@ impl Monitor {
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::features::FeatureCode;
-    /// # let monitor = Monitor::open(0).unwrap();
+    /// # use msi_core::types::DeviceIndex;
+    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// let brightness = monitor.get_feature(FeatureCode::BRIGHTNESS).unwrap();
     /// println!("Brightness: {}", brightness);
     /// ```
@@ -152,7 +155,8 @@ impl Monitor {
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::features::FeatureCode;
-    /// # let monitor = Monitor::open(0).unwrap();
+    /// # use msi_core::types::DeviceIndex;
+    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// monitor.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
     /// ```
     pub fn set_feature(&self, code: FeatureCode, value: u16) -> Result<()> {
@@ -184,7 +188,8 @@ impl Monitor {
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
-    /// # let monitor = Monitor::open(0).unwrap();
+    /// # use msi_core::types::DeviceIndex;
+    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// let brightness = monitor.get_feature_by_name("brightness").unwrap();
     /// println!("Brightness: {}", brightness);
     /// ```
@@ -201,7 +206,8 @@ impl Monitor {
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
-    /// # let monitor = Monitor::open(0).unwrap();
+    /// # use msi_core::types::DeviceIndex;
+    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// monitor.set_feature_by_name("brightness", 75).unwrap();
     /// ```
     pub fn set_feature_by_name(&self, name: &str, value: u16) -> Result<()> {
@@ -237,7 +243,8 @@ impl Monitor {
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
-    /// # let monitor = Monitor::open(0).unwrap();
+    /// # use msi_core::types::DeviceIndex;
+    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// monitor.set_from_string("brightness", "75%").unwrap();
     /// monitor.set_from_string("fps_counter", "on").unwrap();
     /// ```
