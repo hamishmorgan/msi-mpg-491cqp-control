@@ -5,21 +5,31 @@
 //! # Example
 //!
 //! ```no_run
+//! use msi_core::device::HidDevice;
 //! use msi_core::features::FeatureCode;
-//! use msi_core::protocol::{build_get_command, build_set_command, Response};
+//! use msi_core::protocol::Response;
 //!
-//! // Build a GET command
-//! let get_cmd = build_get_command(FeatureCode::BRIGHTNESS);
+//! // Open device
+//! let device = HidDevice::open(0x1462, 0x3FA4).unwrap();
 //!
-//! // Build a SET command
-//! let set_cmd = build_set_command(FeatureCode::BRIGHTNESS, 75);
+//! // Get brightness
+//! let response_data = device.get_feature(FeatureCode::BRIGHTNESS).unwrap();
+//! let response = Response::parse(&response_data).unwrap();
+//! println!("Brightness: {}", response.value().unwrap());
+//!
+//! // Set brightness
+//! let response_data = device.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
+//! let response = Response::parse(&response_data).unwrap();
+//! assert!(response.is_ack());
 //! ```
 
+pub mod device;
 pub mod error;
 pub mod features;
 pub mod protocol;
 
 // Re-export commonly used types
+pub use device::{DeviceInfo, HidDevice};
 pub use error::{MonitorError, Result};
 pub use features::FeatureCode;
 pub use protocol::{build_get_command, build_set_command, Response};
