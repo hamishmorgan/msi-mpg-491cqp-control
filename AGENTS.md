@@ -23,7 +23,7 @@ USB HID protocol reverse engineering project for the **MSI MPG 491CQP monitor**.
 
 ```
 msi-mpg-491cqp-control/
-├── README.md, AGENTS.md, QUICKSTART.md  # User/agent documentation
+├── README.md, AGENTS.md                 # User/agent documentation
 ├── pyproject.toml                       # Package configuration
 │
 ├── src/msi_mpg_control/                 # Production code
