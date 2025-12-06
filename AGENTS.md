@@ -1,0 +1,333 @@
+---
+name: MSI MPG 491CQP USB HID Protocol Reverse Engineering
+description: Linux/macOS controller for MSI MPG 491CQP monitor via USB HID protocol
+version: Phase 4 - Comprehensive SET command testing complete
+---
+
+# Agent Guide - MSI MPG 491CQP Control
+
+## Project Overview
+
+USB HID protocol reverse engineering project for the **MSI MPG 491CQP monitor**. This project provides Linux/macOS control of monitor features (KVM switching, brightness, gaming modes, RGB, etc.) via direct USB HID communication, bypassing the Windows-only Gaming Intelligence software.
+
+**Current Status:** Phase 4 complete - 34/99 SET commands validated and working on Linux
+
+**Tech Stack:**
+- Python 3.8+ (tested on Python 3.14)
+- `hidapi>=0.14.0` for USB HID communication
+- USB device: VID `0x1462`, PID `0x3FA4` (MSI Gaming Controller)
+- Package manager: `uv` (modern Python package manager)
+- Build system: Hatchling
+
+## Project Structure
+
+```
+msi-mpg-491cqp-control/
+├── src/msi_mpg_control/          # Main package
+│   ├── msi_kvm.py                # KVM switching CLI
+│   ├── hid_probe.py              # Device detection tool
+│   ├── watch_kvm_codes.py        # Real-time USB monitoring
+│   └── test_*.py                 # Manual testing tools
+├── tests/                        # Protocol testing scripts
+│   ├── test_single_set.py        # Single command tester (primary tool)
+│   ├── test_all_validated_commands.py  # Batch tester
+│   └── test_usb_*.py             # Protocol discovery tests
+├── *.md                          # Documentation (see below)
+├── *.json                        # Test results and protocol data
+└── pyproject.toml                # Python package configuration
+```
+
+## Key Documentation Files
+
+**Protocol Specifications:**
+- `USB-HID-PROTOCOL-SPEC.md` - Complete USB HID protocol reference
+- `KVM-PROTOCOL-DISCOVERED.md` - KVM switching protocol
+- `PHASE4-BREAKTHROUGH.md` - SET command discovery (GET vs SET feature codes)
+
+**Test Results:**
+- `PHASE4-SESSION-SUMMARY.md` - Current testing status (34 working commands)
+- `comprehensive_test_results.json` - Batch test results
+
+**Planning & Status:**
+- `PROJECT-STATUS.md` - Overall project status
+- `TODO-MISSING-INFO.md` - Known gaps and next steps
+- `TEST-PLAN.md` - Testing methodology
+
+## Development Commands
+
+### Setup
+```bash
+# Install dependencies (creates .venv automatically)
+uv sync
+
+# Install in development mode
+uv pip install -e .
+```
+
+### Testing USB HID Commands
+
+**Primary testing tool:**
+```bash
+# Test a single SET command (interactive)
+uv run python tests/test_single_set.py
+
+# Examples:
+# - Feature: 40 (Brightness)
+# - Value: 0075 (75%)
+```
+
+**Batch testing:**
+```bash
+# Test all validated commands from Windows capture
+uv run python tests/test_all_validated_commands.py
+```
+
+**USB monitoring:**
+```bash
+# Watch real-time USB HID traffic (requires device)
+uv run watch-kvm-codes
+```
+
+### Device Detection
+```bash
+# Probe for MSI monitor HID device
+uv run hid-probe
+
+# Expected output: VID=1462 PID=3fa4
+```
+
+### Running Installed Commands
+```bash
+# KVM switching (requires monitor connected)
+uv run msi-kvm switch hdmi1
+uv run msi-kvm kvm auto
+
+# Test KVM control
+uv run test-kvm-control
+```
+
+## USB HID Protocol - Critical Details
+
+### Command Format
+
+**GET commands** (read feature value):
+```
+Format: 5800{feature3}\r
+Example: 5800400\r  (Read brightness - feature code is 3 chars)
+Response: 5b00400064\r  (Value: 0064 = 64%)
+```
+
+**SET commands** (write feature value):
+```
+Format: 5b00{feature2}{value4}\r
+Example: 5b00400075\r  (Set brightness to 75% - feature code is 2 chars)
+Response: 5600+\r  (Success)
+         5600-\r  (Error/unsupported)
+```
+
+**Critical: GET uses 3-char feature codes (e.g., `400`), SET uses 2-char codes (e.g., `40`)**
+
+### USB HID Report Format
+
+```python
+# Outgoing (commands to monitor)
+report = bytearray(65)
+report[0] = 0x01  # Report ID (CRITICAL - 0x00 fails silently!)
+report[1:] = b"5800400\r"  # ASCII command with \r terminator
+
+# Incoming (responses from monitor)
+response = device.read(64)  # 64 bytes
+response[0] = 0x01  # Report ID byte (skip this when parsing)
+response[1:] = b"5b00400064\r"  # ASCII response
+```
+
+### Timing Requirements
+
+- **POST-SET delay:** 0.5 seconds after SET command before readback
+- **Command interval:** 50ms minimum between commands
+- **Response timeout:** 1000ms (1 second)
+
+### Feature Code Examples
+
+| Feature | GET Code | SET Code | Description |
+|---------|----------|----------|-------------|
+| Brightness | `400` | `40` | 0-100 (decimal percentage) |
+| Contrast | `410` | `41` | 0-100 (decimal percentage) |
+| Gaming Mode | `200` | `20` | 0-5 (6 preset modes) |
+| Crosshair | `270` | `27` | 0-6 (7 styles + off) |
+| OptixScope | `2A0` | `2A` | 0=Off, 1=On |
+| OLED Protect | `810`-`930` | `81`-`93` | Various protection features |
+
+**All values are 4-digit decimal ASCII** (0000-9999)
+
+## Code Style & Conventions
+
+### Python Style
+- **Follow PEP 8** conventions
+- **Descriptive names:** `get_value()`, `send_command()`, not `gv()`, `sc()`
+- **Type hints:** Use for function signatures where practical
+- **Docstrings:** Google style for public functions
+
+### USB HID Code Patterns
+
+**Good:**
+```python
+def set_value(self, feature: str, value: str) -> Tuple[bool, Optional[str]]:
+    """Set value for a feature.
+
+    Args:
+        feature: GET feature code (3 chars, e.g., "400")
+        value: 4-digit decimal value (e.g., "0075")
+
+    Returns:
+        (success, response) tuple
+    """
+    # Convert GET feature to SET feature (strip trailing 0)
+    if feature.endswith('0') and len(feature) == 3:
+        set_feature = feature[:-1]
+    else:
+        set_feature = feature
+
+    cmd = f"5b00{set_feature}{value:04d}"
+    # ... rest of implementation
+```
+
+**Bad:**
+```python
+def sv(f, v):  # Unclear function name
+    c = f"5b00{f}{v}"  # No feature code conversion!
+    # Missing docstring, no type hints
+```
+
+### Test Script Conventions
+
+Test scripts should:
+1. **Print clear status messages** with ✓, ✗, ⚠ symbols
+2. **Always restore original values** after testing
+3. **Handle errors gracefully** with informative messages
+4. **Save results to JSON** for later analysis
+
+## Git Workflow
+
+### Commit Messages
+
+Use **detailed, multi-line commits** explaining the "why":
+
+**Good:**
+```
+Complete comprehensive batch testing of all 99 validated SET commands
+
+Phase 4 comprehensive testing completed:
+- Created automated batch tester (test_all_validated_commands.py)
+- Tested all 99 features from Windows USB capture
+- 34/47 valid features working successfully (72% success rate)
+
+Results:
+✅ 34 working commands verified on Linux
+❌ 13 commands with error responses
+🗑️ 44 features were invalid data from Windows capture
+
+🤖 Generated with Claude Code
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+```
+
+**Bad:**
+```
+fix tests
+```
+
+### Branch Strategy
+
+- **Main branch:** Stable, tested code only
+- **No feature branches needed** for this solo reverse engineering project
+- **Commit frequently** after each discovery or successful test
+
+### Documentation Updates
+
+**Always update documentation** when:
+- New protocol details discovered → Update `USB-HID-PROTOCOL-SPEC.md`
+- Test results change → Update `PHASE4-SESSION-SUMMARY.md`
+- Features validated → Update `VALIDATED-SET-COMMANDS.md`
+
+## Boundaries - What to Do, Ask, Never Do
+
+### ✅ Always Do
+
+1. **Test on real hardware** - All USB HID commands require actual monitor
+2. **Restore original values** - After testing, restore settings to original state
+3. **Document discoveries** - Update protocol specs when finding new commands
+4. **Save test results** - Output JSON files for batch tests
+5. **Validate feature codes** - Filter out garbage data from Windows captures
+6. **Use proper timing** - 0.5s delay after SET commands
+7. **Include Report ID** - Always set `report[0] = 0x01` in USB HID reports
+
+### ⚠️ Ask First
+
+1. **Testing unknown commands** - Unknown feature codes might have side effects
+2. **Modifying RGB/OLED settings** - Could affect display lifespan
+3. **Creating new test scripts** - Confirm scope and purpose first
+4. **Restructuring existing code** - Check if refactoring is needed
+5. **Adding new dependencies** - Confirm package manager choice (`uv` vs `pip`)
+
+### 🚫 Never Do
+
+1. **Never test commands without validation** - Could damage hardware
+2. **Never commit secrets or device IDs** - Sanitize logs before committing
+3. **Never skip the 0.5s delay** - Monitor needs time to apply settings
+4. **Never use Report ID 0x00** - Fails silently, always use `0x01`
+5. **Never delete test results** - Keep JSON files for analysis
+6. **Never modify vendor files** - Keep `gaming-intelligence-extracted/` read-only
+7. **Never commit large binary files** - Use `.gitignore` for captures
+8. **Never assume GET and SET use same feature codes** - They differ (3-char vs 2-char)
+
+## Hardware Requirements
+
+This project **requires physical hardware** to test:
+- MSI MPG 491CQP monitor connected via USB
+- Linux or macOS system (Windows not supported yet)
+- USB permissions configured (see `README.md` for udev rules)
+
+**Without hardware:** You can analyze protocol documentation and write code, but cannot test USB HID commands.
+
+## Testing Philosophy
+
+1. **Safety first** - Test with known-safe values from Windows capture
+2. **Verify everything** - Readback after SET to confirm changes
+3. **Document failures** - Error responses are valuable data
+4. **Incremental testing** - Test one command at a time before batch testing
+5. **Visual confirmation** - User should verify display actually changed
+
+## Common Pitfalls
+
+1. **Feature code confusion** - Remember: GET=3 chars, SET=2 chars
+2. **Missing Report ID** - Always `report[0] = 0x01`, not `0x00`
+3. **No delay after SET** - Wait 0.5s before readback
+4. **Invalid data in Windows capture** - 44% of extracted features were garbage
+5. **Response parsing** - Skip first byte (Report ID) when reading ASCII response
+
+## Quick Reference - Testing Workflow
+
+```bash
+# 1. Check device is connected
+uv run hid-probe
+
+# 2. Test a single command interactively
+uv run python tests/test_single_set.py
+# Enter feature: 40
+# Enter value: 0075
+
+# 3. Verify visually that brightness changed to 75%
+
+# 4. Document results in PHASE4-SESSION-SUMMARY.md
+
+# 5. Commit with detailed message
+git add -A
+git commit -m "Test feature 0x40 (brightness) - working at 75%"
+```
+
+---
+
+**Last Updated:** 2025-12-06 (Phase 4 complete - 34 working commands)
+**Primary Contact:** See README.md for project maintainer
+**Related:** See `.claude/CLAUDE.md` for user's coding preferences
