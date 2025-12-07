@@ -1,7 +1,7 @@
 // MSI Monitor Control - Slint UI Definition
 // This file defines the UI structure and styling separately from Rust logic
 
-import { VerticalBox, HorizontalBox, ScrollView, ListView, Button, Slider, CheckBox, ComboBox, LineEdit, GroupBox } from "std-widgets.slint";
+import { VerticalBox, HorizontalBox, ScrollView, Button, Slider, CheckBox, ComboBox, LineEdit, GroupBox, Palette } from "std-widgets.slint";
 
 // Feature data model
 export struct FeatureData {
@@ -23,16 +23,16 @@ export struct CategoryData {
     selected: bool,
 }
 
-// Reusable feature row component - defined BEFORE MainWindow
+// Reusable feature row component
 component FeatureRow inherits Rectangle {
     in property <FeatureData> feature;
     callback value-changed(string, int);
 
-    padding: 8px;
     border-radius: 4px;
-    background: #fafafa;
+    background: Palette.alternate-background;
 
     HorizontalBox {
+        padding: 8px;
         spacing: 20px;
 
         // Name and description column
@@ -43,11 +43,12 @@ component FeatureRow inherits Rectangle {
             Text {
                 text: feature.name;
                 font-weight: 600;
+                color: Palette.foreground;
             }
             Text {
                 text: feature.description;
                 font-size: 11px;
-                color: #666666;
+                color: Palette.foreground.transparentize(40%);
             }
         }
 
@@ -56,31 +57,44 @@ component FeatureRow inherits Rectangle {
             horizontal-stretch: 1;
             alignment: start;
 
-            if feature.control-type == "slider": Slider {
-                minimum: feature.min;
-                maximum: feature.max;
-                value: feature.value;
-                enabled: !feature.read-only && !feature.is-loading;
-                changed(val) => { value-changed(feature.name, round(val)); }
+            if feature.read-only: Text {
+                text: "\{feature.value}";
+                font-family: "monospace";
+                color: Palette.foreground;
             }
 
-            if feature.control-type == "checkbox": CheckBox {
+            if !feature.read-only && feature.control-type == "slider": HorizontalBox {
+                spacing: 8px;
+                Slider {
+                    minimum: feature.min;
+                    maximum: feature.max;
+                    value: feature.value;
+                    enabled: !feature.is-loading;
+                    changed(val) => { value-changed(feature.name, round(val)); }
+                }
+                Text {
+                    text: "\{feature.value}";
+                    min-width: 40px;
+                    color: Palette.foreground;
+                }
+            }
+
+            if !feature.read-only && feature.control-type == "checkbox": CheckBox {
                 checked: feature.value != 0;
-                enabled: !feature.read-only && !feature.is-loading;
+                enabled: !feature.is-loading;
                 toggled => { value-changed(feature.name, self.checked ? 1 : 0); }
             }
 
-            if feature.control-type == "combobox": ComboBox {
+            if !feature.read-only && feature.control-type == "combobox": ComboBox {
                 model: feature.enum-options;
                 current-index: feature.value;
-                enabled: !feature.read-only && !feature.is-loading;
+                enabled: !feature.is-loading;
                 selected => { value-changed(feature.name, self.current-index); }
             }
 
-            if feature.control-type == "label": Text {
+            if !feature.read-only && feature.control-type == "label": Text {
                 text: "\{feature.value}";
-                color: #6495ed;
-                font-family: "monospace";
+                color: Palette.foreground;
             }
         }
 
@@ -92,7 +106,7 @@ component FeatureRow inherits Rectangle {
             if feature.is-loading: Text {
                 text: "Saving...";
                 font-size: 11px;
-                color: #888888;
+                color: Palette.foreground.transparentize(50%);
             }
         }
     }
@@ -118,7 +132,7 @@ export component MainWindow inherits Window {
     in property <bool> is-refreshing: false;
     in property <[FeatureData]> features: [];
     in property <[CategoryData]> categories: [];
-    in property <string> selected-category: "";
+    in-out property <string> selected-category: "";
     in-out property <string> search-query: "";
 
     VerticalBox {
@@ -133,11 +147,12 @@ export component MainWindow inherits Window {
                     text: "MSI Monitor Control";
                     font-size: 20px;
                     font-weight: 700;
+                    color: Palette.foreground;
                 }
                 Text {
                     text: monitor-info;
                     font-size: 12px;
-                    color: #888888;
+                    color: Palette.foreground.transparentize(50%);
                 }
             }
 
@@ -146,7 +161,7 @@ export component MainWindow inherits Window {
             if is-refreshing: HorizontalBox {
                 alignment: center;
                 spacing: 8px;
-                Text { text: "Refreshing..."; }
+                Text { text: "Refreshing..."; color: Palette.foreground; }
             }
 
             if !is-refreshing: Button {
@@ -158,10 +173,12 @@ export component MainWindow inherits Window {
         // Error message
         if error-message != "": Rectangle {
             background: #ffcccc;
-            padding: 8px;
-            Text {
-                text: error-message;
-                color: #cc0000;
+            HorizontalBox {
+                padding: 8px;
+                Text {
+                    text: error-message;
+                    color: #cc0000;
+                }
             }
         }
 
@@ -169,7 +186,7 @@ export component MainWindow inherits Window {
             // Sidebar
             Rectangle {
                 width: 160px;
-                background: #f5f5f5;
+                background: Palette.alternate-background;
 
                 VerticalBox {
                     padding: 12px;
@@ -179,6 +196,7 @@ export component MainWindow inherits Window {
                         text: "Categories";
                         font-size: 14px;
                         font-weight: 600;
+                        color: Palette.foreground;
                     }
 
                     Rectangle { height: 8px; }
@@ -187,27 +205,33 @@ export component MainWindow inherits Window {
                     TouchArea {
                         clicked => { select-category(""); }
                         Rectangle {
-                            background: selected-category == "" ? #e0e0e0 : transparent;
+                            background: selected-category == "" ? Palette.accent-background : transparent;
                             border-radius: 4px;
-                            padding: 8px;
-                            Text {
-                                text: "All Features";
-                                font-weight: selected-category == "" ? 600 : 400;
+                            HorizontalBox {
+                                padding: 8px;
+                                Text {
+                                    text: "All Features";
+                                    font-weight: selected-category == "" ? 600 : 400;
+                                    color: Palette.foreground;
+                                }
                             }
                         }
                     }
 
-                    Rectangle { height: 8px; }
+                    Rectangle { height: 4px; }
 
                     for category in categories: TouchArea {
                         clicked => { select-category(category.name); }
                         Rectangle {
-                            background: category.selected ? #e0e0e0 : transparent;
+                            background: selected-category == category.name ? Palette.accent-background : transparent;
                             border-radius: 4px;
-                            padding: 8px;
-                            Text {
-                                text: category.name;
-                                font-weight: category.selected ? 600 : 400;
+                            HorizontalBox {
+                                padding: 8px;
+                                Text {
+                                    text: category.name;
+                                    font-weight: selected-category == category.name ? 600 : 400;
+                                    color: Palette.foreground;
+                                }
                             }
                         }
                     }
@@ -224,7 +248,7 @@ export component MainWindow inherits Window {
                 // Search box
                 HorizontalBox {
                     spacing: 8px;
-                    Text { text: "Search:"; vertical-alignment: center; }
+                    Text { text: "Search:"; vertical-alignment: center; color: Palette.foreground; }
                     LineEdit {
                         horizontal-stretch: 1;
                         placeholder-text: "Filter features...";
@@ -243,7 +267,7 @@ export component MainWindow inherits Window {
 
                     VerticalBox {
                         spacing: 4px;
-                        padding-right: 12px;
+                        alignment: start;
 
                         for feature in features: FeatureRow {
                             feature: feature;
