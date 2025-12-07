@@ -227,9 +227,9 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::UART_VERSION,
             name: "uart_version",
-            display_name: "UART Version",
+            display_name: "UART Version (p140)",
             category: Category::System,
-            description: "Firmware version of the internal UART controller that handles USB HID communication",
+            description: "UART firmware identifier (p140). Used with display_controller (p150) as a two-part fingerprint to identify specific monitor models. Returns raw byte sequence (may include non-ASCII bytes). Example: MPG 491CQP returns 0x30 0x30 0x9B ('00' + high byte)",
             constraint: Constraint::Any,
             group: None,
             read_only: true,
@@ -257,9 +257,9 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::DISPLAY_CONTROLLER_ID,
             name: "display_controller",
-            display_name: "Display Controller",
+            display_name: "Display Controller (p150)",
             category: Category::System,
-            description: "Display controller board model/specification. Returns numeric value (e.g., 59 for 'V59' controller). This does NOT report the current refresh rate - query OS display settings for actual refresh rate.",
+            description: "Display controller board identifier (p150). Used with uart_version (p140) as a two-part fingerprint to identify specific monitor models. Returns numeric value extracted from 'VXX' format (e.g., 59 for 'V59'). Example: MPG 491CQP returns 'V59'. NOTE: This does NOT report refresh rate - query OS for that.",
             constraint: Constraint::Any,
             group: None,
             read_only: true,
