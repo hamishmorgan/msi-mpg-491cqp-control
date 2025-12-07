@@ -121,6 +121,9 @@ fn output_features_json(features: &[&msi_core::features::Feature]) -> Result<()>
                     msi_core::features::Constraint::Enum { values, names } => {
                         json!({"type": "enum", "values": values, "names": names})
                     }
+                    msi_core::features::Constraint::EnumWithDisabled { values, names, disabled_indices } => {
+                        json!({"type": "enum", "values": values, "names": names, "disabled_indices": disabled_indices})
+                    }
                     msi_core::features::Constraint::Any => {
                         json!({"type": "any"})
                     }
@@ -317,6 +320,7 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
     let mut features = if let Some(cat_str) = category_filter {
         let category = match cat_str.to_lowercase().as_str() {
             "display" => Category::Display,
+            "input" => Category::Input,
             "gaming" => Category::Gaming,
             "kvm" => Category::KVM,
             "audio" => Category::Audio,
@@ -447,7 +451,8 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
             msi_core::features::Constraint::Range { min, max } => {
                 format!("{}..{}", min, max)
             }
-            msi_core::features::Constraint::Enum { values, names } => {
+            msi_core::features::Constraint::Enum { values, names }
+            | msi_core::features::Constraint::EnumWithDisabled { values, names, .. } => {
                 let pairs: Vec<String> = values.iter().zip(names.iter())
                     .map(|(v, n)| format!("{}={}", v, n))
                     .collect();
@@ -542,7 +547,8 @@ fn display_composite_group(
             msi_core::features::Constraint::Range { min, max } => {
                 format!("{}..{}", min, max)
             }
-            msi_core::features::Constraint::Enum { values, names } => {
+            msi_core::features::Constraint::Enum { values, names }
+            | msi_core::features::Constraint::EnumWithDisabled { values, names, .. } => {
                 let pairs: Vec<String> = values.iter().zip(names.iter())
                     .map(|(v, n)| format!("{}={}", v, n))
                     .collect();
@@ -558,12 +564,14 @@ fn display_composite_group(
         };
 
         // Create cells with indentation
-        let name_prefix = if sub_feature.requires_enabled { "  ├─ " } else { "  ┌─ " };
+        // If enabled_when is not Always, it's a dependent sub-feature
+        let is_dependent = !matches!(sub_feature.enabled_when, msi_core::features::EnableCondition::Always);
+        let name_prefix = if is_dependent { "  ├─ " } else { "  ┌─ " };
         let name_cell = if no_color {
             Cell::new(format!("{}{}", name_prefix, sub_feature.display_name))
         } else {
             Cell::new(format!("{}{}", name_prefix, sub_feature.display_name))
-                .fg(if sub_feature.requires_enabled { Color::DarkCyan } else { Color::White })
+                .fg(if is_dependent { Color::DarkCyan } else { Color::White })
         };
 
         let mut value_cell = Cell::new(current_val);

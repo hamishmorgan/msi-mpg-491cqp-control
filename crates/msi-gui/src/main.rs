@@ -20,10 +20,13 @@ fn main() {
 struct AppState {
     monitor_info: Option<String>,
     error_message: Option<String>,
+    error_timestamp: Option<Instant>,
     feature_values: HashMap<String, Option<u16>>,
     selected_category: Option<Category>,
     search_query: String,
     loading_features: HashMap<String, bool>,
+    /// Features that have errors (name -> error message)
+    feature_errors: HashMap<String, String>,
     is_refreshing: bool,
 }
 
@@ -32,10 +35,12 @@ impl Default for AppState {
         Self {
             monitor_info: None,
             error_message: None,
+            error_timestamp: None,
             feature_values: HashMap::new(),
             selected_category: None,
             search_query: String::new(),
             loading_features: HashMap::new(),
+            feature_errors: HashMap::new(),
             is_refreshing: true,
         }
     }
@@ -55,6 +60,7 @@ enum MonitorResponse {
     Disconnected { error: String },
     AllValues { values: HashMap<String, Option<u16>> },
     FeatureSet { name: String, value: u16 },
+    FeatureError { name: String, message: String },
     Error { message: String },
 }
 
@@ -100,6 +106,7 @@ fn App() -> Element {
                     }
                     MonitorResponse::Disconnected { error } => {
                         s.error_message = Some(error);
+                        s.error_timestamp = Some(Instant::now());
                     }
                     MonitorResponse::AllValues { values } => {
                         for (name, value) in values {
@@ -110,10 +117,31 @@ fn App() -> Element {
                     MonitorResponse::FeatureSet { name, value } => {
                         s.feature_values.insert(name.clone(), Some(value));
                         s.loading_features.remove(&name);
+                        s.feature_errors.remove(&name);  // Clear any previous error
+                    }
+                    MonitorResponse::FeatureError { name, message } => {
+                        tracing::warn!("Feature error for {}: {}", name, message);
+                        s.loading_features.remove(&name);
+                        s.feature_errors.insert(name.clone(), message.clone());
+                        s.error_message = Some(format!("Failed to set {}: {}", name, message));
+                        s.error_timestamp = Some(Instant::now());
                     }
                     MonitorResponse::Error { message } => {
                         tracing::warn!("I/O error: {}", message);
+                        s.error_message = Some(message);
+                        s.error_timestamp = Some(Instant::now());
                         s.is_refreshing = false;
+                    }
+                }
+            }
+
+            // Auto-dismiss error messages after 5 seconds
+            {
+                let mut s = state.write();
+                if let Some(timestamp) = s.error_timestamp {
+                    if Instant::now().duration_since(timestamp) > Duration::from_secs(5) {
+                        s.error_message = None;
+                        s.error_timestamp = None;
                     }
                 }
             }
@@ -311,6 +339,7 @@ fn App() -> Element {
                                 let fdesc = feature.description.to_string();
                                 let freadonly = feature.read_only;
 
+                                let ferror = current_state.feature_errors.get(feature.name).cloned();
                                 rows.push(rsx! {
                                     FeatureRow {
                                         feature_name: fname,
@@ -324,6 +353,7 @@ fn App() -> Element {
                                         enum_names: meta.enum_names.iter().map(|s| s.to_string()).collect(),
                                         value: current_state.feature_values.get(feature.name).and_then(|v| *v),
                                         is_loading: current_state.loading_features.get(feature.name).copied().unwrap_or(false),
+                                        error_message: ferror,
                                         formatted_value: feature.constraint.format_value(
                                             current_state.feature_values.get(feature.name).and_then(|v| *v).unwrap_or(0)
                                         ),
@@ -358,6 +388,7 @@ fn FeatureRow(
     enum_names: Vec<String>,
     value: Option<u16>,
     is_loading: bool,
+    error_message: Option<String>,
     formatted_value: String,
     on_change: EventHandler<(String, u16)>,
 ) -> Element {
@@ -428,7 +459,9 @@ fn FeatureRow(
             // Status
             div { class: "feature-status",
                 if is_loading {
-                    span { "Saving..." }
+                    span { class: "status-saving", "Saving..." }
+                } else if let Some(err) = error_message {
+                    span { class: "status-error", title: "{err}", "Error" }
                 }
             }
         }
@@ -497,17 +530,18 @@ fn CompositeFeatureGroup(
 
                         // Get current value for this sub-feature
                         let current_state = state.read();
+                        let full_name = format!("{}_{}", group_name, sub_name);
                         let value = current_state.feature_values
-                            .get(&format!("{}_{}", group_name, sub_name))
+                            .get(&full_name)
                             .and_then(|v| *v);
                         let is_loading = current_state.loading_features
-                            .get(&format!("{}_{}", group_name, sub_name))
+                            .get(&full_name)
                             .copied()
                             .unwrap_or(false);
+                        let error_msg = current_state.feature_errors.get(&full_name).cloned();
                         drop(current_state);
 
                         let sf = sub_feature.clone();
-                        let full_name = format!("{}_{}", group_name, sub_name);
                         let enabled_when_clone = enabled_when.clone();
                         rsx! {
                             SubFeatureRow {
@@ -524,6 +558,7 @@ fn CompositeFeatureGroup(
                                 enum_names: meta.enum_names.iter().map(|s| s.to_string()).collect(),
                                 value: value,
                                 is_loading: is_loading,
+                                error_message: error_msg,
                                 formatted_value: sub_feature.constraint.format_value(value.unwrap_or(0)),
                                 on_change: move |(name, value): (String, u16)| {
                                     tracing::debug!("Sub-feature onChange: {} = {} (UI value)", name, value);
@@ -577,6 +612,7 @@ fn SubFeatureRow(
     enum_names: Vec<String>,
     value: Option<u16>,
     is_loading: bool,
+    error_message: Option<String>,
     formatted_value: String,
     on_change: EventHandler<(String, u16)>,
 ) -> Element {
@@ -646,7 +682,9 @@ fn SubFeatureRow(
             // Status
             div { class: "sub-feature-status",
                 if is_loading {
-                    span { "Saving..." }
+                    span { class: "status-saving", "Saving..." }
+                } else if let Some(err) = error_message {
+                    span { class: "status-error", title: "{err}", "Error" }
                 }
             }
         }
@@ -745,8 +783,9 @@ fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorRe
                         }
                     }
                     Err(e) => {
-                        let _ = resp_tx.send(MonitorResponse::Error {
-                            message: format!("Failed to set {}: {}", name, e),
+                        let _ = resp_tx.send(MonitorResponse::FeatureError {
+                            name: name.clone(),
+                            message: e.to_string(),
                         });
                     }
                 }
