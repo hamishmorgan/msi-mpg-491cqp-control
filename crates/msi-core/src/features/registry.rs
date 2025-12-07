@@ -1078,8 +1078,11 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Timer",
                     description: "Toggle on-screen game timer on or off",
                     parent_code: FeatureCode::GAME_TIMER,
-                    value_offset: 0,  // 0=Off, 3000+=On with position
-                    constraint: Constraint::Boolean,
+                    value_offset: 0,  // 0=Off, 3000=On (default position)
+                    constraint: Constraint::Enum {
+                        values: &[0, 3000],
+                        names: &["Off", "On"],
+                    },
                     requires_enabled: false,
                 },
                 SubFeature {

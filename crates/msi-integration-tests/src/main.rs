@@ -228,6 +228,7 @@ fn generate_test_cases() -> Vec<TestCase> {
                 feature.category,
                 group_name.as_deref(),
                 &feature.constraint,
+                feature.read_only,
             );
         }
     }
@@ -242,6 +243,7 @@ fn generate_feature_tests(
     category: Category,
     group: Option<&str>,
     constraint: &Constraint,
+    read_only: bool,
 ) {
     // Always add a read test
     tests.push(TestCase {
@@ -254,6 +256,11 @@ fn generate_feature_tests(
         value: 0,
         description: format!("Read current value of {}", name),
     });
+
+    // Skip write tests for read-only features
+    if read_only {
+        return;
+    }
 
     // Add write tests based on constraint
     match constraint {
