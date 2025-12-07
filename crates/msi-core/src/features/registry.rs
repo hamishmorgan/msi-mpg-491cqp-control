@@ -684,11 +684,11 @@ fn create_feature_list() -> Vec<Feature> {
         // Power & Connectivity
         // ====================================================================
         Feature {
-            code: FeatureCode::TYPEC_PD_CHARGE,
-            name: "typec_pd_charge",
-            display_name: "USB-C Power Delivery",
-            category: Category::Power,
-            description: "USB Type-C Power Delivery charging control enabling laptop charging through the monitor's USB-C port (up to 65W)",
+            code: FeatureCode::DISPLAY_INFO,
+            name: "display_info",
+            display_name: "Display Info Overlay",
+            category: Category::System,
+            description: "Toggle on-screen info panel showing: input source, native/physical resolution, refresh rate, picture mode (e.g. Premium Color), HDR/SDR content type, and bit depth (e.g. 8-bit)",
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
