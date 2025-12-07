@@ -590,13 +590,14 @@ These 88 commands are NOT exposed in the public API but exist in the command dic
 - **Usage:** Display dimensions info
 - **Status:** ✅ Working (Hidden)
 
-##### ✅ RefreshRateHz
+##### ✅ DisplayController
 - **GET Command:** `5800150\r`
 - **Feature Code:** 0x15
-- **Current Value:** `0144` (144 Hz!)
-- **Description:** Current refresh rate in Hz
-- **Usage:** Display state monitoring
-- **Status:** ✅ Working (Hidden) - ACTUAL REFRESH RATE!
+- **Current Value:** `V59` (Controller board model)
+- **Description:** Display controller board specification/model identifier
+- **Usage:** System information - NOT the actual refresh rate!
+- **Status:** ✅ Working (Read-only)
+- **Note:** Returns static controller board identifier (e.g., "V59"). The actual display refresh rate must be queried from OS display settings, not this feature.
 
 ##### ✅ FreeSyncStatus
 - **GET Command:** `5800160\r`
