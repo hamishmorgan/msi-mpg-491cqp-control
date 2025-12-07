@@ -153,7 +153,7 @@ impl Monitor {
             Response::StringValue { value, .. } => {
                 // Some features return string identifiers that should be preserved
                 // Display controller returns "V59" which is a model identifier
-                let is_string_identifier = code == FeatureCode::REFRESH_RATE; // Display controller
+                let is_string_identifier = code == FeatureCode::DISPLAY_CONTROLLER_ID;
 
                 if is_string_identifier {
                     // For string identifiers, try to parse as-is first, then without prefix
