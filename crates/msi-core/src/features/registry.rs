@@ -1113,6 +1113,18 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     },
                     requires_enabled: true,
                 },
+                SubFeature {
+                    name: "color",
+                    display_name: "Color",
+                    description: "Crosshair color selection (White/Red/Auto)",
+                    parent_code: FeatureCode::CROSSHAIR_COLOR,
+                    value_offset: 0,  // Separate feature code, values are direct
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["White", "Red", "Auto"],
+                    },
+                    requires_enabled: true,
+                },
             ],
         },
         // ====================================================================
