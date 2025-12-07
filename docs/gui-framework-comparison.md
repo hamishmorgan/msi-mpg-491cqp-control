@@ -4,13 +4,15 @@ This document compares five Rust GUI frameworks evaluated for the MSI Monitor Co
 
 ## Executive Summary
 
-| Framework | Startup Time | Lines of Code | Architecture | Best For |
-|-----------|-------------|---------------|--------------|----------|
-| **Dioxus** | 2,582ms | 659 | React-like (RSX) | Web developers, React familiarity |
-| **Slint** | 2,619ms | 575 | Declarative DSL | Designer/developer separation |
-| **Iced** | 2,667ms | 425 | Elm (MVU) | Functional programming fans |
-| **egui** | 2,744ms | 487 | Immediate mode | Rapid prototyping, tools |
-| **Tauri** | 3,647ms | 785 | Web frontend | Web reuse, maximum flexibility |
+| Framework | Startup Time | Binary Size | Lines of Code | Architecture | Best For |
+|-----------|-------------|-------------|---------------|--------------|----------|
+| **Dioxus** | 2,582ms | 12 MB | 659 | React-like (RSX) | Web developers, React familiarity |
+| **Slint** | 2,619ms | 24 MB | 575 | Declarative DSL | Designer/developer separation |
+| **Iced** | 2,667ms | 19 MB | 425 | Elm (MVU) | Functional programming fans |
+| **egui** | 2,744ms | 13 MB | 487 | Immediate mode | Rapid prototyping, tools |
+| **Tauri** | 3,647ms | 12 MB | 785 | Web frontend | Web reuse, maximum flexibility |
+
+*CLI binary for reference: 3.8 MB*
 
 **Winner: Dioxus** - Fastest startup, familiar React patterns, good balance of features.
 
@@ -48,6 +50,25 @@ Tauri           56         3617.3     3663.3     3647.3
 | Tauri | 3,647ms | +1,070ms | +41.5% |
 
 **Key Finding:** HID I/O dominates all implementations (~46ms per feature × 56 features ≈ 2.6s). GUI framework overhead is negligible for Dioxus/Slint/Iced, modest for egui, but substantial for Tauri due to WebView initialization.
+
+### Binary Sizes
+
+Release builds (Linux x86_64, not stripped):
+
+| Binary | Size | Notes |
+|--------|------|-------|
+| CLI (msi-monitor) | 3.8 MB | Baseline - no GUI |
+| Dioxus | 12 MB | WebView-based, smallest GUI |
+| Tauri | 12 MB | WebView-based, uses system WebView |
+| egui | 13 MB | OpenGL renderer (glow) |
+| Iced | 19 MB | wgpu renderer (Vulkan/Metal/DX12) |
+| Slint | 24 MB | Native renderer, largest binary |
+
+**Notes:**
+- Tauri's 12 MB is deceptive - it relies on system WebView (WebKitGTK on Linux), which is not included in the binary
+- Dioxus bundles its own WebView engine
+- Slint's larger size comes from its native rendering engine and font handling
+- All binaries could be reduced ~50-70% with `strip` and LTO optimization
 
 ## Framework Details
 
