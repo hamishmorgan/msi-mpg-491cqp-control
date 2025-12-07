@@ -463,10 +463,10 @@ fn create_feature_list() -> Vec<Feature> {
             name: "crosshair_color",
             display_name: "Crosshair Color",
             category: Category::Gaming,
-            description: "Color selection for crosshair overlay (requires crosshair to be enabled)",
+            description: "Color selection for crosshair overlay (White/Red/Auto)",
             constraint: Constraint::Enum {
-                values: &[0, 1, 2, 3],
-                names: &["Red", "Green", "Blue", "White"],
+                values: &[0, 1, 2],
+                names: &["White", "Red", "Auto"],
             },
             group: None,
             read_only: false,
