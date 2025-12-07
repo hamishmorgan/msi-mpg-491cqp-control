@@ -969,7 +969,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::ALARM_CLOCK,
             name: "alarm_clock",
             display_name: "Alarm Timer System",
-            category: Category::OLED,
+            category: Category::Gaming,
             description: "Multi-timer alarm system with 3 independent countdown timers for break reminders or scheduled shutdowns",
             constraint: Constraint::Enum {
                 values: &[0, 1000, 1001, 2000, 2001, 3000, 3001, 3002, 3003, 3004, 3005, 3006],
