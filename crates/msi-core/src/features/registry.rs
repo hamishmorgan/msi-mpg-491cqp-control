@@ -529,7 +529,7 @@ fn create_feature_list() -> Vec<Feature> {
             description: "Color presets for different use cases",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6, 7],
-                names: &["Eco", "User", "Anti-Blue", "Movie", "Office", "sRGB", "Adobe RGB", "Display P3"],
+                names: &["User", "Anti-Blue", "Movie", "Office", "sRGB", "Adobe RGB", "Display P3", "Eco"],
             },
             group: None,
             read_only: false,
