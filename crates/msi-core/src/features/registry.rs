@@ -920,7 +920,7 @@ fn create_feature_list() -> Vec<Feature> {
             category: Category::OLED,
             description: "Intensity of the reducing effect applied to detected logos. Level 1 is lighter, Level 2 is stronger.",
             constraint: Constraint::Enum {
-                values: &[1, 2],
+                values: &[0, 1],
                 names: &["Level 1", "Level 2"],
             },
             group: Some(FeatureGroupId::MultiLogoDetection),
@@ -1275,7 +1275,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
                     value_offset: 0,  // Separate feature code, direct value
                     constraint: Constraint::Enum {
-                        values: &[1, 2],
+                        values: &[0, 1],
                         names: &["Level 1", "Level 2"],
                     },
                     requires_enabled: true,
