@@ -255,7 +255,7 @@ fn create_feature_list() -> Vec<Feature> {
             read_only: true,
         },
         Feature {
-            code: FeatureCode::REFRESH_RATE,
+            code: FeatureCode::DISPLAY_CONTROLLER_ID,
             name: "display_controller",
             display_name: "Display Controller",
             category: Category::System,
@@ -424,12 +424,22 @@ fn create_feature_list() -> Vec<Feature> {
             name: "fps_counter",
             display_name: "FPS Counter",
             category: Category::Gaming,
-            description: "On-screen frames-per-second display overlay showing real-time rendering performance with configurable screen position",
+            description: "Toggle on-screen frames-per-second display overlay on or off (position controlled separately via fps_counter_position)",
+            constraint: Constraint::Boolean,
+            group: None,
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::FPS_COUNTER_POSITION,
+            name: "fps_counter_position",
+            display_name: "FPS Counter Position",
+            category: Category::Gaming,
+            description: "Screen position for the FPS counter overlay",
             constraint: Constraint::Enum {
-                values: &[0, 1, 1000, 1001, 1002, 1003, 1004],
-                names: &["Off", "On", "Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
+                values: &[0, 1, 2, 3],
+                names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
             },
-            group: Some(FeatureGroupId::FpsCounter),
+            group: None,
             read_only: false,
         },
         Feature {
@@ -496,11 +506,14 @@ fn create_feature_list() -> Vec<Feature> {
         },
         Feature {
             code: FeatureCode::AI_VISION,
-            name: "ai_vision",
-            display_name: "AI Vision",
+            name: "night_vision",
+            display_name: "Night Vision",
             category: Category::Gaming,
-            description: "AI-powered image enhancement that automatically detects scene content and optimizes brightness, contrast, and color for improved visual clarity and enemy visibility",
-            constraint: Constraint::Boolean,
+            description: "Night vision mode with multiple intensity levels for enhanced visibility in dark scenes (off/normal/strong/strongest/ai-enhanced)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3, 4],
+                names: &["Off", "Normal", "Strong", "Strongest", "AI"],
+            },
             group: None,
             read_only: false,
         },
@@ -1032,39 +1045,6 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             description: "RGB channel gains and color temperature presets for white point calibration",
             category: Category::Display,
             sub_features: vec![],  // Simple group, no sub-features
-        },
-        // ====================================================================
-        // FPS Counter Group (Composite Feature)
-        // ====================================================================
-        FeatureGroup {
-            id: FeatureGroupId::FpsCounter,
-            name: "fps_counter",
-            display_name: "FPS Counter",
-            description: "On-screen frames-per-second display with configurable position",
-            category: Category::Gaming,
-            sub_features: vec![
-                SubFeature {
-                    name: "enabled",
-                    display_name: "Enable FPS Counter",
-                    description: "Toggle on-screen FPS display on or off",
-                    parent_code: FeatureCode::FPS_COUNTER,
-                    value_offset: 0,  // 0=Off, 1=On
-                    constraint: Constraint::Boolean,
-                    requires_enabled: false,
-                },
-                SubFeature {
-                    name: "position",
-                    display_name: "Position",
-                    description: "Screen position for the FPS counter overlay",
-                    parent_code: FeatureCode::FPS_COUNTER,
-                    value_offset: 1000,  // 1000-1004 for positions
-                    constraint: Constraint::Enum {
-                        values: &[0, 1, 2, 3, 4],
-                        names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
-                    },
-                    requires_enabled: true,
-                },
-            ],
         },
         // ====================================================================
         // Game Timer Group (Composite Feature)

@@ -88,9 +88,10 @@ impl FeatureCode {
     /// Current Picture Mode (0x12) - Read-only
     pub const CUR_MODE: Self = Self(*b"00120");
 
-    /// Display Controller Board (0x15) - Read-only
-    /// Returns controller board model (e.g., "V59"), NOT the actual refresh rate
-    pub const REFRESH_RATE: Self = Self(*b"00150");
+    /// Display Controller ID (0x15) - Read-only
+    /// Returns controller board model identifier (e.g., "V59")
+    /// NOTE: This is NOT the display refresh rate - query OS for that
+    pub const DISPLAY_CONTROLLER_ID: Self = Self(*b"00150");
 
     /// FreeSync Status (0x16) - Read-only
     pub const FREESYNC_STATUS: Self = Self(*b"00160");
@@ -120,8 +121,11 @@ impl FeatureCode {
     /// HDCR - High Dynamic Contrast Ratio (0x24)
     pub const HDCR: Self = Self(*b"00240");
 
-    /// FPS Counter (0x25)
+    /// FPS Counter Display Toggle (0x25)
     pub const FPS_COUNTER: Self = Self(*b"00250");
+
+    /// FPS Counter Position (0x251)
+    pub const FPS_COUNTER_POSITION: Self = Self(*b"00251");
 
     /// Game Timer (0x26)
     pub const GAME_TIMER: Self = Self(*b"00260");
@@ -138,8 +142,9 @@ impl FeatureCode {
     /// OptixScope - Aiming scope overlay (0x2A)
     pub const OPTIX_SCOPE: Self = Self(*b"002A0");
 
-    /// AI Vision (0x2B)
-    pub const AI_VISION: Self = Self(*b"002B0");
+    /// Night Vision / AI Vision (0x2B = 0x2; where ; = 0x3B)
+    /// Modes: 0=off, 1=normal, 2=strong, 3=strongest, 4=ai
+    pub const AI_VISION: Self = Self(*b"002;0");
 
     // ========================================================================
     // Professional Color & Display Settings (0x30-0x3F)
