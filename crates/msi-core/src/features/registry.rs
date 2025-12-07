@@ -9,6 +9,7 @@ use std::collections::HashMap;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Category {
     Display,
+    Input,
     Gaming,
     KVM,
     RGB,
@@ -40,6 +41,7 @@ impl Category {
     pub fn all() -> &'static [Category] {
         &[
             Self::Display,
+            Self::Input,
             Self::Gaming,
             Self::KVM,
             Self::Audio,
@@ -53,6 +55,7 @@ impl Category {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Display => "Display",
+            Self::Input => "Video Inputs",
             Self::Gaming => "Gaming",
             Self::KVM => "KVM",
             Self::RGB => "RGB",
@@ -381,10 +384,10 @@ fn create_feature_list() -> Vec<Feature> {
             name: "gaming_mode",
             display_name: "Gaming Mode",
             category: Category::Gaming,
-            description: "Picture preset optimized for different game genres with pre-configured brightness, contrast, and color settings (User allows full customization, Reader mode optimized for text-heavy content)",
+            description: "Picture preset optimized for different game genres with pre-configured brightness, contrast, and color settings (User allows full customization, Premium Color for accurate color reproduction)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5],
-                names: &["User", "FPS", "Racing", "RTS", "RPG", "Reader"],
+                names: &["User", "FPS", "Racing", "RTS", "RPG", "Premium Color"],
             },
             group: None,
             read_only: false,
@@ -577,13 +580,13 @@ fn create_feature_list() -> Vec<Feature> {
             read_only: false,
         },
         // ====================================================================
-        // Input Source & PIP/PBP Configuration
+        // Video Input Features
         // ====================================================================
         Feature {
             code: FeatureCode::INPUT_SOURCE,
             name: "input_source",
             display_name: "Video Input",
-            category: Category::Display,
+            category: Category::Input,
             description: "Active video input source selection for switching between connected devices (HDMI 1/2, DisplayPort, or USB Type-C with DisplayPort Alt Mode)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
@@ -596,7 +599,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::AUTO_SCAN,
             name: "auto_scan",
             display_name: "Auto Input Detection",
-            category: Category::Display,
+            category: Category::Input,
             description: "Automatic input source switching that detects and switches to active video signals when the current input loses signal",
             constraint: Constraint::Boolean,
             group: Some(FeatureGroupId::InputSource),
@@ -606,7 +609,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::PIP_PBP_MODE,
             name: "pip_pbp_mode",
             display_name: "Multi-Input Mode",
-            category: Category::Display,
+            category: Category::Input,
             description: "Multi-input display mode: PIP (Picture-in-Picture) shows small secondary window, PBP (Picture-by-Picture) splits screen between two sources side-by-side",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
@@ -619,7 +622,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::PIP_SOURCE,
             name: "pip_source",
             display_name: "Main/Left Source",
-            category: Category::Display,
+            category: Category::Input,
             description: "Main source in PIP mode (background), or left source in PBP mode",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
@@ -632,7 +635,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::PIP_SIZE,
             name: "pip_size",
             display_name: "PIP Window Size",
-            category: Category::Display,
+            category: Category::Input,
             description: "Size preset for the Picture-in-Picture secondary window (Small, Medium, or Large relative to main display)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
@@ -645,7 +648,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::PIP_LOCATION,
             name: "pip_location",
             display_name: "PIP Window Position",
-            category: Category::Display,
+            category: Category::Input,
             description: "Screen corner position for the Picture-in-Picture secondary window overlay",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 4],
@@ -658,7 +661,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
             name: "pbp_source_assignment",
             display_name: "PIP/Right Source",
-            category: Category::Display,
+            category: Category::Input,
             description: "PIP window source in PIP mode, or right source in PBP mode",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
@@ -671,7 +674,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::PBP_SPLIT,
             name: "pbp_split",
             display_name: "PBP Split Ratio",
-            category: Category::Display,
+            category: Category::Input,
             description: "Horizontal split ratio for Picture-by-Picture mode (currently only 50/50 equal split supported)",
             constraint: Constraint::Enum {
                 values: &[1],
@@ -684,11 +687,12 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::ASPECT_RATIO,
             name: "aspect_ratio",
             display_name: "Aspect Ratio Mode",
-            category: Category::Display,
-            description: "Display scaling and aspect ratio behavior for non-native resolutions (Auto detects source, other modes force specific scaling)",
-            constraint: Constraint::Enum {
+            category: Category::Input,
+            description: "Display scaling and aspect ratio behavior for non-native resolutions",
+            constraint: Constraint::EnumWithDisabled {
                 values: &[0, 1, 2, 3, 6],
-                names: &["Mode0", "Mode1", "Mode2", "Mode3", "Auto"],
+                names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
+                disabled_indices: &[3],  // 1:1 (index 3) doesn't work
             },
             group: None,
             read_only: false,
@@ -1117,7 +1121,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             name: "input_source_group",
             display_name: "Video Input",
             description: "Video input source selection and automatic detection",
-            category: Category::Display,
+            category: Category::Input,
             sub_features: vec![
                 SubFeature {
                     name: "source",
@@ -1309,7 +1313,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             name: "multi_input",
             display_name: "Multi-Input Display",
             description: "PIP (Picture-in-Picture) and PBP (Picture-by-Picture) configuration",
-            category: Category::Display,
+            category: Category::Input,
             sub_features: vec![
                 SubFeature {
                     name: "mode",

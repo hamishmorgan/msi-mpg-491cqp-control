@@ -367,3 +367,19 @@ body {
     color: #888;
     text-align: right;
 }
+
+/* Status indicators */
+.status-saving {
+    color: #868e96;
+    font-style: italic;
+}
+
+.status-error {
+    color: #dc3545;
+    font-weight: 500;
+    cursor: help;
+}
+
+.status-error:hover {
+    text-decoration: underline;
+}

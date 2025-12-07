@@ -99,6 +99,14 @@ pub enum Constraint {
         names: &'static [&'static str],
     },
 
+    /// Enum with some values disabled (shown but not selectable)
+    EnumWithDisabled {
+        values: &'static [u16],
+        names: &'static [&'static str],
+        /// Indices of values that should be shown but not selectable
+        disabled_indices: &'static [usize],
+    },
+
     /// Boolean constraint (0 or 1)
     Boolean,
 
@@ -124,6 +132,25 @@ impl Constraint {
             Self::Enum { values, .. } => {
                 if values.contains(&value) {
                     Ok(())
+                } else {
+                    Err(MonitorError::InvalidValue {
+                        feature: String::from("unknown"),
+                        value,
+                        constraint: format!("one of {:?}", values),
+                    })
+                }
+            }
+            Self::EnumWithDisabled { values, disabled_indices, .. } => {
+                if let Some(idx) = values.iter().position(|&v| v == value) {
+                    if disabled_indices.contains(&idx) {
+                        Err(MonitorError::InvalidValue {
+                            feature: String::from("unknown"),
+                            value,
+                            constraint: "value is disabled".to_string(),
+                        })
+                    } else {
+                        Ok(())
+                    }
                 } else {
                     Err(MonitorError::InvalidValue {
                         feature: String::from("unknown"),
@@ -159,7 +186,7 @@ impl Constraint {
     /// Get enum name for a value
     pub fn enum_name(&self, value: u16) -> Option<&'static str> {
         match self {
-            Self::Enum { values, names } => {
+            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => {
                 values.iter().position(|&v| v == value).and_then(|i| names.get(i).copied())
             }
             _ => None,
@@ -172,7 +199,7 @@ impl Constraint {
             Self::Boolean => {
                 if value != 0 { "On".to_string() } else { "Off".to_string() }
             }
-            Self::Enum { values, names } => {
+            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => {
                 if let Some(idx) = values.iter().position(|&v| v == value) {
                     if let Some(name) = names.get(idx) {
                         return format!("{} ({})", name, value);
@@ -196,6 +223,7 @@ impl Constraint {
                 max: *max,
                 enum_values: &[],
                 enum_names: &[],
+                disabled_indices: &[],
             },
             Self::Boolean => ControlMetadata {
                 control_type: ControlType::Checkbox,
@@ -203,6 +231,7 @@ impl Constraint {
                 max: 1,
                 enum_values: &[],
                 enum_names: &[],
+                disabled_indices: &[],
             },
             Self::Enum { values, names } => ControlMetadata {
                 control_type: ControlType::Combobox,
@@ -210,6 +239,15 @@ impl Constraint {
                 max: values.len() as u16,
                 enum_values: values,
                 enum_names: names,
+                disabled_indices: &[],
+            },
+            Self::EnumWithDisabled { values, names, disabled_indices } => ControlMetadata {
+                control_type: ControlType::Combobox,
+                min: 0,
+                max: values.len() as u16,
+                enum_values: values,
+                enum_names: names,
+                disabled_indices,
             },
             Self::Any => ControlMetadata {
                 control_type: ControlType::Label,
@@ -217,7 +255,37 @@ impl Constraint {
                 max: 65535,
                 enum_values: &[],
                 enum_names: &[],
+                disabled_indices: &[],
             },
+        }
+    }
+
+    /// Check if this is an enum-like constraint (for UI purposes)
+    pub fn is_enum(&self) -> bool {
+        matches!(self, Self::Enum { .. } | Self::EnumWithDisabled { .. })
+    }
+
+    /// Get enum values if this is an enum constraint
+    pub fn enum_values(&self) -> Option<&'static [u16]> {
+        match self {
+            Self::Enum { values, .. } | Self::EnumWithDisabled { values, .. } => Some(values),
+            _ => None,
+        }
+    }
+
+    /// Get enum names if this is an enum constraint
+    pub fn enum_names(&self) -> Option<&'static [&'static str]> {
+        match self {
+            Self::Enum { names, .. } | Self::EnumWithDisabled { names, .. } => Some(names),
+            _ => None,
+        }
+    }
+
+    /// Check if a specific index is disabled
+    pub fn is_index_disabled(&self, index: usize) -> bool {
+        match self {
+            Self::EnumWithDisabled { disabled_indices, .. } => disabled_indices.contains(&index),
+            _ => false,
         }
     }
 }
@@ -250,6 +318,8 @@ pub struct ControlMetadata {
     pub max: u16,
     pub enum_values: &'static [u16],
     pub enum_names: &'static [&'static str],
+    /// Indices of enum values that should be shown but not selectable
+    pub disabled_indices: &'static [usize],
 }
 
 #[cfg(test)]
