@@ -329,8 +329,8 @@ impl Monitor {
             } else {
                 Ok(1)  // Enabled if we're in a higher range
             }
-        } else {
-            // Offset-based value: extract the value portion
+        } else if sub_feature.value_offset >= 1000 {
+            // Large offsets (1000+): true offset encoding, subtract to decode
             if parent_value >= sub_feature.value_offset &&
                parent_value < sub_feature.value_offset + 1000 {
                 Ok(parent_value - sub_feature.value_offset)
@@ -339,7 +339,16 @@ impl Monitor {
                 Ok(0)
             } else {
                 // Value is in a different sub-feature's range, return current setting
-                // (we'd need to track this separately, for now return 0)
+                Ok(0)
+            }
+        } else {
+            // Small offsets (1-999): enum values are absolute, use directly
+            if parent_value >= sub_feature.value_offset && parent_value < 100 {
+                // Value is in this sub-feature's range (assuming enum values < 100)
+                Ok(parent_value)
+            } else if parent_value == 0 {
+                Ok(0)
+            } else {
                 Ok(0)
             }
         }
@@ -356,14 +365,17 @@ impl Monitor {
         let encoded_value = if sub_feature.value_offset == 0 {
             // Boolean toggle
             value  // 0 or 1
-        } else {
-            // Offset-based value
-            if value == 0 && sub_feature.requires_enabled {
-                // Setting to 0 might mean "keep current value" or disable
-                // For requires_enabled features, we should disable the parent
-                return self.set_feature(sub_feature.parent_code, 0);
-            }
+        } else if value == 0 && sub_feature.requires_enabled {
+            // Setting to 0 might mean "keep current value" or disable
+            // For requires_enabled features, we should disable the parent
+            return self.set_feature(sub_feature.parent_code, 0);
+        } else if sub_feature.value_offset >= 1000 {
+            // Large offsets (1000+) are true offsets to add
             sub_feature.value_offset + value
+        } else {
+            // Small offsets (1-999): the enum value IS the correct value
+            // (value_offset just documents the starting value)
+            value
         };
 
         self.set_feature(sub_feature.parent_code, encoded_value)
