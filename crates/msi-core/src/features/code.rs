@@ -79,7 +79,18 @@ impl FeatureCode {
     /// Model ID (0x10) - Read-only
     pub const MODEL_ID: Self = Self(*b"00100");
 
-    /// UART Controller Version (0x14) - Read-only
+    /// UART Controller Version (0x14) - Read-only, Device Identifier (p140)
+    ///
+    /// Returns UART firmware identifier. Used with DISPLAY_CONTROLLER_ID (0x15/p150)
+    /// as a two-part fingerprint to identify specific monitor models.
+    /// Format: Raw byte sequence (may include non-ASCII bytes)
+    ///
+    /// Examples from msigd database:
+    /// - "00;" = 0x30 0x30 0x3B (MAG321CURV)
+    /// - "00:" = 0x30 0x30 0x3A (MAG321CQR)
+    /// - "00\x85" = 0x30 0x30 0x85 (MD272QP)
+    ///
+    /// MPG 491CQP returns: 0x30 0x30 0x9B (displays as "00" after high-byte filtering)
     pub const UART_VERSION: Self = Self(*b"00140");
 
     /// Firmware Version (0x1C = 0x1< where < = 0x3C) - Read-only
@@ -88,8 +99,14 @@ impl FeatureCode {
     /// Current Picture Mode (0x12) - Read-only
     pub const CUR_MODE: Self = Self(*b"00120");
 
-    /// Display Controller ID (0x15) - Read-only
-    /// Returns controller board model identifier (e.g., "V59")
+    /// Display Controller ID (0x15) - Read-only, Device Identifier (p150)
+    ///
+    /// Returns display controller board model identifier.
+    /// Used with UART_VERSION (0x14/p140) as a two-part fingerprint to identify
+    /// specific monitor models in the MSI ecosystem.
+    /// Format: ASCII "VXX" code (e.g., "V18", "V43", "V51", "V59")
+    ///
+    /// Example: MPG 491CQP returns "V59"
     /// NOTE: This is NOT the display refresh rate - query OS for that
     pub const DISPLAY_CONTROLLER_ID: Self = Self(*b"00150");
 
