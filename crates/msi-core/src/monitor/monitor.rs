@@ -342,15 +342,19 @@ impl Monitor {
     pub fn get_sub_feature(&self, sub_feature: &SubFeature) -> Result<u16> {
         let parent_value = self.get_feature(sub_feature.parent_code)?;
 
-        // Decode based on value offset
+        // Decode based on value offset and constraint type
         if sub_feature.value_offset == 0 {
-            // Boolean toggle: 0 or 1
-            if parent_value == 0 {
-                Ok(0)  // Off
-            } else if parent_value < sub_feature.value_offset.saturating_add(100) {
-                Ok(1)  // On (any non-zero value < next offset)
+            // Check if this is a boolean or a direct value
+            if matches!(sub_feature.constraint, crate::features::Constraint::Boolean) {
+                // Boolean toggle: 0 or 1
+                if parent_value == 0 {
+                    Ok(0)  // Off
+                } else {
+                    Ok(1)  // On (any non-zero value)
+                }
             } else {
-                Ok(1)  // Enabled if we're in a higher range
+                // Direct value with no offset (e.g., RGB gains, separate feature codes)
+                Ok(parent_value)
             }
         } else if sub_feature.value_offset >= 1000 {
             // Large offsets (1000+): true offset encoding, subtract to decode
