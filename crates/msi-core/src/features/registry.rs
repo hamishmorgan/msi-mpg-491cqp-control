@@ -29,6 +29,7 @@ pub enum FeatureGroupId {
     Crosshair,
     OptixScope,
     KvmRouting,
+    MultiLogoDetection,
     LogoProtection,
     BoundaryProtection,
     TaskbarProtection,
@@ -907,12 +908,22 @@ fn create_feature_list() -> Vec<Feature> {
             name: "multi_logo_detection",
             display_name: "Multi Logo Detection",
             category: Category::OLED,
-            description: "OLED protection that detects multiple static logos on screen and applies reducing to prevent burn-in. Level 1 is lighter reduction, Level 2 is stronger.",
+            description: "Enable OLED protection that detects multiple static logos on screen",
+            constraint: Constraint::Boolean,
+            group: Some(FeatureGroupId::MultiLogoDetection),
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
+            name: "multi_logo_reducing_level",
+            display_name: "Multi Logo Reducing Level",
+            category: Category::OLED,
+            description: "Intensity of the reducing effect applied to detected logos. Level 1 is lighter, Level 2 is stronger.",
             constraint: Constraint::Enum {
-                values: &[0, 1, 2],
-                names: &["Off", "Level 1", "Level 2"],
+                values: &[1, 2],
+                names: &["Level 1", "Level 2"],
             },
-            group: None,
+            group: Some(FeatureGroupId::MultiLogoDetection),
             read_only: false,
         },
         Feature {
@@ -1237,6 +1248,39 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             description: "USB hub routing preferences for each video input",
             category: Category::KVM,
             sub_features: vec![],  // Simple group
+        },
+        // ====================================================================
+        // Multi Logo Detection Group
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::MultiLogoDetection,
+            name: "multi_logo_detection_group",
+            display_name: "Multi Logo Detection",
+            description: "Detects multiple static logos and applies reducing effect to prevent burn-in",
+            category: Category::OLED,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable Detection",
+                    description: "Toggle multi logo detection on or off",
+                    parent_code: FeatureCode::MULTI_LOGO_DETECTION,
+                    value_offset: 0,  // Direct boolean value
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "reducing_level",
+                    display_name: "Reducing Level",
+                    description: "Intensity of the reducing effect (Level 1 lighter, Level 2 stronger)",
+                    parent_code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
+                    value_offset: 0,  // Separate feature code, direct value
+                    constraint: Constraint::Enum {
+                        values: &[1, 2],
+                        names: &["Level 1", "Level 2"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
         },
         // ====================================================================
         // Logo Protection Group (Composite Feature)
