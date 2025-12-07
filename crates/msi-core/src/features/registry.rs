@@ -880,25 +880,25 @@ fn create_feature_list() -> Vec<Feature> {
         // OLED Protection Features
         // ====================================================================
         Feature {
+            code: FeatureCode::UNKNOWN_96,
+            name: "unknown_96",
+            display_name: "Unknown OLED Feature 96",
+            category: Category::OLED,
+            description: "Unknown OLED-related feature. WARNING: Accessing this feature via USB causes device disconnect.",
+            constraint: Constraint::Any,
+            group: None,
+            read_only: true,  // Mark read-only to prevent accidental access
+        },
+        Feature {
             code: FeatureCode::PIXEL_SHIFT,
             name: "pixel_shift",
             display_name: "Pixel Shift",
             category: Category::OLED,
-            description: "OLED burn-in prevention that periodically shifts the entire image by a few pixels to prevent static UI elements from causing permanent image retention. WARNING: Accessing this feature via USB may cause device disconnect.",
+            description: "OLED burn-in prevention that periodically shifts the entire image by a few pixels to prevent static UI elements from causing permanent image retention",
             constraint: Constraint::Enum {
-                values: &[0, 1, 2, 3],
-                names: &["Off", "Slow", "Normal", "Fast"],
+                values: &[1, 2, 3],
+                names: &["Slow", "Normal", "Fast"],
             },
-            group: None,
-            read_only: false,
-        },
-        Feature {
-            code: FeatureCode::AI_DETECTION,
-            name: "ai_detection",
-            display_name: "AI Burn-in Detection",
-            category: Category::OLED,
-            description: "AI-powered burn-in risk detection with 3 sensitivity levels that automatically identifies static screen elements and applies protective measures",
-            constraint: Constraint::Range { min: 0, max: 2 },
             group: None,
             read_only: false,
         },

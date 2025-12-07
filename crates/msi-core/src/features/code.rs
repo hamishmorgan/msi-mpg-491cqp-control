@@ -326,11 +326,13 @@ impl FeatureCode {
     // OLED Protection Features (0x900-0x9xx, 0x;x)
     // ========================================================================
 
-    /// Pixel Shift (0x96)
-    pub const PIXEL_SHIFT: Self = Self(*b"00960");
+    /// Unknown OLED Feature (0x96) - Causes USB disconnect
+    pub const UNKNOWN_96: Self = Self(*b"00960");
 
-    /// AI Burn-in Detection (0x;0 where ; = 0x3B)
-    pub const AI_DETECTION: Self = Self(*b"00;00");
+    /// Pixel Shift (0xB0 = 0x;0 where ; = 0x3B)
+    /// OLED burn-in prevention - shifts image periodically
+    /// Values: Slow, Normal, Fast
+    pub const PIXEL_SHIFT: Self = Self(*b"00;00");
 
     /// Alarm Clock System (0x;2 where ; = 0x3B) - Multi-timer system
     pub const ALARM_CLOCK: Self = Self(*b"00;20");
