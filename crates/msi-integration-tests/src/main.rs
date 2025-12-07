@@ -191,10 +191,16 @@ fn generate_test_cases() -> Vec<TestCase> {
             FEATURE_GROUPS.get(&group_id).map(|g| g.name.to_string())
         });
 
-        // Check if this is a composite feature (has sub-features)
+        // Check if this feature is the parent of sub-features
+        // A feature is composite if:
+        // 1. It has a group
+        // 2. That group has sub-features
+        // 3. This feature's code matches the parent_code of those sub-features
         let is_composite = feature.group.map_or(false, |group_id| {
-            FEATURE_GROUPS.get(&group_id)
-                .map_or(false, |g| !g.sub_features.is_empty())
+            FEATURE_GROUPS.get(&group_id).map_or(false, |g| {
+                !g.sub_features.is_empty() &&
+                g.sub_features.iter().any(|sf| sf.parent_code == feature.code)
+            })
         });
 
         if is_composite {
@@ -550,9 +556,12 @@ fn run_tests(monitor: &mut Monitor, tests: &[TestCase], fail_fast: bool) -> Vec<
 fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
     let result = match test.operation {
         TestOperation::Read => {
-            // Determine if this is a sub-feature by checking if the group has sub-features
+            // Determine if this is a sub-feature by checking if this feature is the parent
             let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
-                FEATURE_GROUPS.get(&group_id).map_or(false, |g| !g.sub_features.is_empty())
+                FEATURE_GROUPS.get(&group_id).map_or(false, |g| {
+                    !g.sub_features.is_empty() &&
+                    g.sub_features.iter().any(|sf| sf.parent_code == test.feature_code)
+                })
             } else {
                 false
             };
@@ -613,9 +622,12 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
             }
         }
         TestOperation::Write => {
-            // Determine if this is a sub-feature by checking if the group has sub-features
+            // Determine if this is a sub-feature by checking if this feature is the parent
             let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
-                FEATURE_GROUPS.get(&group_id).map_or(false, |g| !g.sub_features.is_empty())
+                FEATURE_GROUPS.get(&group_id).map_or(false, |g| {
+                    !g.sub_features.is_empty() &&
+                    g.sub_features.iter().any(|sf| sf.parent_code == test.feature_code)
+                })
             } else {
                 false
             };
