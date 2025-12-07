@@ -2,12 +2,14 @@
 //!
 //! This demonstrates Slint's separation of UI (.slint files) from business logic (Rust).
 
-use msi_core::features::{Category, ControlType, FEATURE_REGISTRY};
+use msi_core::features::{Category, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
+use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 slint::include_modules!();
 
@@ -35,6 +37,14 @@ fn main() {
     // Initial refresh
     let _ = cmd_tx.send(MonitorCommand::RefreshAll);
 
+    // Shared state using Rc<RefCell<>> for interior mutability
+    let state = Rc::new(RefCell::new(AppState {
+        feature_values: HashMap::new(),
+        loading_features: HashMap::new(),
+        selected_category: None,
+        search_query: String::new(),
+    }));
+
     // Setup categories
     let categories: Vec<CategoryData> = Category::all()
         .iter()
@@ -45,24 +55,19 @@ fn main() {
         .collect();
     app.set_categories(categories.as_slice().into());
 
-    // State
-    let mut feature_values: HashMap<String, Option<u16>> = HashMap::new();
-    let mut loading_features: HashMap<String, bool> = HashMap::new();
-    let mut pending_sets: HashMap<String, (u16, Instant)> = HashMap::new();
-    let mut selected_category: Option<Category> = None;
-    let mut search_query = String::new();
-
-    // Callbacks
+    // Refresh callback
     let cmd_tx_refresh = cmd_tx.clone();
     app.on_refresh_all(move || {
         let _ = cmd_tx_refresh.send(MonitorCommand::RefreshAll);
     });
 
+    // Set feature callback
     let cmd_tx_set = cmd_tx.clone();
-    let app_weak = app.as_weak();
+    let state_set = state.clone();
     app.on_set_feature(move |name, value| {
         let name_str = name.to_string();
         if let Some(feature) = FEATURE_REGISTRY.get_by_name(&name_str) {
+            state_set.borrow_mut().loading_features.insert(name_str.clone(), true);
             let _ = cmd_tx_set.send(MonitorCommand::SetFeature {
                 code: feature.code,
                 name: name_str,
@@ -71,59 +76,58 @@ fn main() {
         }
     });
 
+    // Category selection callback
+    let state_cat = state.clone();
     let app_weak_cat = app.as_weak();
     app.on_select_category(move |category| {
-        // This would need to trigger a re-render with filtered features
-        // For now, we'll handle this in the main loop
-        tracing::info!("Category selected: {}", category);
+        let cat_str = category.to_string();
+        let mut s = state_cat.borrow_mut();
+
+        if cat_str.is_empty() {
+            s.selected_category = None;
+        } else {
+            s.selected_category = Category::all()
+                .iter()
+                .find(|c| c.as_str() == cat_str)
+                .copied();
+        }
+
+        // Update UI immediately
+        if let Some(app) = app_weak_cat.upgrade() {
+            app.set_selected_category(category);
+            let features = build_features(&s.feature_values, &s.loading_features, s.selected_category, &s.search_query);
+            app.set_features(features.as_slice().into());
+        }
     });
 
+    // Search callback
+    let state_search = state.clone();
+    let app_weak_search = app.as_weak();
     app.on_search_changed(move |query| {
-        tracing::info!("Search: {}", query);
+        let mut s = state_search.borrow_mut();
+        s.search_query = query.to_string();
+
+        // Update UI immediately
+        if let Some(app) = app_weak_search.upgrade() {
+            let features = build_features(&s.feature_values, &s.loading_features, s.selected_category, &s.search_query);
+            app.set_features(features.as_slice().into());
+        }
     });
 
-    // Helper to build feature list
-    fn build_features(
-        values: &HashMap<String, Option<u16>>,
-        loading: &HashMap<String, bool>,
-        category: Option<Category>,
-        search: &str,
-    ) -> Vec<FeatureData> {
-        let features = FEATURE_REGISTRY.filter(category, search);
-
-        features
-            .iter()
-            .map(|f| {
-                let value = values.get(f.name).and_then(|v| *v).unwrap_or(0);
-                let meta = f.constraint.to_control_metadata();
-                let control_type: slint::SharedString = meta.control_type.as_str().into();
-                let enum_options: Vec<slint::SharedString> =
-                    meta.enum_names.iter().map(|n| (*n).into()).collect();
-
-                FeatureData {
-                    name: f.name.into(),
-                    description: f.description.into(),
-                    value: value as i32,
-                    min: meta.min as i32,
-                    max: meta.max as i32,
-                    read_only: f.read_only,
-                    control_type,
-                    enum_options: enum_options.as_slice().into(),
-                    is_loading: *loading.get(f.name).unwrap_or(&false),
-                    category: f.category.as_str().into(),
-                }
-            })
-            .collect()
-    }
-
-    // Main event loop
+    // Main event loop - poll for I/O responses
     let app_weak = app.as_weak();
+    let state_timer = state.clone();
     let timer = slint::Timer::default();
     timer.start(
         slint::TimerMode::Repeated,
         Duration::from_millis(50),
         move || {
-            let app = app_weak.unwrap();
+            let app = match app_weak.upgrade() {
+                Some(app) => app,
+                None => return,
+            };
+
+            let mut s = state_timer.borrow_mut();
 
             // Process responses
             while let Ok(response) = resp_rx.try_recv() {
@@ -137,22 +141,20 @@ fn main() {
                     }
                     MonitorResponse::AllValues { values } => {
                         for (name, value) in values {
-                            feature_values.insert(name, value);
+                            s.feature_values.insert(name, value);
                         }
                         app.set_is_refreshing(false);
 
                         // Update feature list
-                        let features =
-                            build_features(&feature_values, &loading_features, selected_category, &search_query);
+                        let features = build_features(&s.feature_values, &s.loading_features, s.selected_category, &s.search_query);
                         app.set_features(features.as_slice().into());
                     }
                     MonitorResponse::FeatureSet { name, value } => {
-                        feature_values.insert(name.clone(), Some(value));
-                        loading_features.remove(&name);
+                        s.feature_values.insert(name.clone(), Some(value));
+                        s.loading_features.remove(&name);
 
                         // Update feature list
-                        let features =
-                            build_features(&feature_values, &loading_features, selected_category, &search_query);
+                        let features = build_features(&s.feature_values, &s.loading_features, s.selected_category, &s.search_query);
                         app.set_features(features.as_slice().into());
                     }
                     MonitorResponse::Error { message } => {
@@ -167,7 +169,47 @@ fn main() {
     app.run().unwrap();
 }
 
-// I/O types and thread (same as egui version)
+struct AppState {
+    feature_values: HashMap<String, Option<u16>>,
+    loading_features: HashMap<String, bool>,
+    selected_category: Option<Category>,
+    search_query: String,
+}
+
+fn build_features(
+    values: &HashMap<String, Option<u16>>,
+    loading: &HashMap<String, bool>,
+    category: Option<Category>,
+    search: &str,
+) -> Vec<FeatureData> {
+    let features = FEATURE_REGISTRY.filter(category, search);
+
+    features
+        .iter()
+        .map(|f| {
+            let value = values.get(f.name).and_then(|v| *v).unwrap_or(0);
+            let meta = f.constraint.to_control_metadata();
+            let control_type: slint::SharedString = meta.control_type.as_str().into();
+            let enum_options: Vec<slint::SharedString> =
+                meta.enum_names.iter().map(|n| (*n).into()).collect();
+
+            FeatureData {
+                name: f.name.into(),
+                description: f.description.into(),
+                value: value as i32,
+                min: meta.min as i32,
+                max: meta.max as i32,
+                read_only: f.read_only,
+                control_type,
+                enum_options: enum_options.as_slice().into(),
+                is_loading: *loading.get(f.name).unwrap_or(&false),
+                category: f.category.as_str().into(),
+            }
+        })
+        .collect()
+}
+
+// I/O types and thread
 #[derive(Debug, Clone)]
 enum MonitorCommand {
     SetFeature {
