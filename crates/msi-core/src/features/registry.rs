@@ -64,6 +64,17 @@ impl Category {
     }
 }
 
+/// Condition for when a sub-feature should be enabled
+#[derive(Debug, Clone, PartialEq)]
+pub enum EnableCondition {
+    /// Always enabled
+    Always,
+    /// Enabled when the group's primary toggle is non-zero (for boolean enable toggles)
+    WhenGroupEnabled,
+    /// Enabled when a specific sub-feature has a specific value (e.g., preset == Customization)
+    WhenValueEquals { sub_feature_name: &'static str, value: u16 },
+}
+
 /// Virtual sub-feature for composite HID features
 #[derive(Debug, Clone, PartialEq)]
 pub struct SubFeature {
@@ -73,7 +84,8 @@ pub struct SubFeature {
     pub parent_code: FeatureCode,
     pub value_offset: u16,
     pub constraint: Constraint,
-    pub requires_enabled: bool,
+    /// When this sub-feature should be enabled in the UI
+    pub enabled_when: EnableCondition,
 }
 
 /// Feature group definition
@@ -1066,7 +1078,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2, 3],
                         names: &["Cool", "Normal", "Warm", "Customization"],
                     },
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "red",
@@ -1075,7 +1087,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::COLOR_R,
                     value_offset: 0,
                     constraint: Constraint::Range { min: 0, max: 100 },
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 },
                 },
                 SubFeature {
                     name: "green",
@@ -1084,7 +1096,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::COLOR_G,
                     value_offset: 0,
                     constraint: Constraint::Range { min: 0, max: 100 },
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 },
                 },
                 SubFeature {
                     name: "blue",
@@ -1093,7 +1105,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::COLOR_B,
                     value_offset: 0,
                     constraint: Constraint::Range { min: 0, max: 100 },
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 },
                 },
             ],
         },
@@ -1114,7 +1126,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::FPS_COUNTER,
                     value_offset: 0,  // Direct boolean, no offset encoding
                     constraint: Constraint::Boolean,
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "position",
@@ -1126,7 +1138,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2, 3],
                         names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
             ],
         },
@@ -1150,7 +1162,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 3000],
                         names: &["Off", "On"],
                     },
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "position",
@@ -1162,7 +1174,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2, 3, 4],
                         names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
             ],
         },
@@ -1183,7 +1195,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::CROSSHAIR,
                     value_offset: 0,  // 0=Off, 1+=On
                     constraint: Constraint::Boolean,
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "style",
@@ -1195,7 +1207,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[1, 2, 3, 4, 5, 6],
                         names: &["Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
                 SubFeature {
                     name: "color",
@@ -1207,7 +1219,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2],
                         names: &["White", "Red", "Auto"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
             ],
         },
@@ -1228,7 +1240,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::OPTIX_SCOPE,
                     value_offset: 0,  // 0=Off, 1=On
                     constraint: Constraint::Boolean,
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "size",
@@ -1240,7 +1252,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2],
                         names: &["Small", "Medium", "Large"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
                 SubFeature {
                     name: "aspect_ratio",
@@ -1252,7 +1264,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2],
                         names: &["16:9", "4:3", "1:1"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
             ],
         },
@@ -1306,7 +1318,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::MULTI_LOGO_DETECTION,
                     value_offset: 0,  // Direct boolean value
                     constraint: Constraint::Boolean,
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "reducing_level",
@@ -1318,7 +1330,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1],
                         names: &["Level 1", "Level 2"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
             ],
         },
@@ -1339,7 +1351,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::LOGO_DETECTION,
                     value_offset: 0,  // 0=Off, 1=On
                     constraint: Constraint::Boolean,
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "sensitivity",
@@ -1351,7 +1363,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2],
                         names: &["Low", "Medium", "High"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
             ],
         },
@@ -1372,7 +1384,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::BOUNDARY_DETECTION,
                     value_offset: 0,  // 0=Off, 1=On
                     constraint: Constraint::Boolean,
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
                     name: "sensitivity",
@@ -1384,7 +1396,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2],
                         names: &["Low", "Medium", "High"],
                     },
-                    requires_enabled: true,
+                    enabled_when: EnableCondition::WhenGroupEnabled,
                 },
             ],
         },
@@ -1405,7 +1417,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::TASKBAR_DETECTION,
                     value_offset: 0,  // 0=Off, 1=On
                     constraint: Constraint::Boolean,
-                    requires_enabled: false,
+                    enabled_when: EnableCondition::Always,
                 },
                 // Note: Taskbar detection might not have separate sensitivity in protocol
             ],

@@ -392,9 +392,9 @@ impl Monitor {
         let encoded_value = if sub_feature.value_offset == 0 {
             // Boolean toggle
             value  // 0 or 1
-        } else if value == 0 && sub_feature.requires_enabled {
+        } else if value == 0 && matches!(sub_feature.enabled_when, crate::features::EnableCondition::WhenGroupEnabled) {
             // Setting to 0 might mean "keep current value" or disable
-            // For requires_enabled features, we should disable the parent
+            // For WhenGroupEnabled features, we should disable the parent
             return self.set_feature(sub_feature.parent_code, 0);
         } else if sub_feature.value_offset >= 1000 {
             // Large offsets (1000+) are true offsets to add

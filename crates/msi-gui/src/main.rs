@@ -456,16 +456,16 @@ fn CompositeFeatureGroup(
             // Render each sub-feature
             div { class: "sub-features",
                 {
-                    // First, determine if the group is enabled by checking the enable toggle
+                    // Build a map of sub-feature values for enable condition checking
                     let current_state = state.read();
-                    let is_group_enabled = sub_features.iter()
-                        .find(|sf| sf.value_offset == 0)
-                        .and_then(|enable_sf| {
-                            let enable_name = format!("{}_{}", group_name, enable_sf.name);
-                            current_state.feature_values.get(&enable_name).and_then(|v| *v)
+                    let sub_feature_values: std::collections::HashMap<String, u16> = sub_features.iter()
+                        .filter_map(|sf| {
+                            let key = format!("{}_{}", group_name, sf.name);
+                            current_state.feature_values.get(&key)
+                                .and_then(|v| *v)
+                                .map(|v| (sf.name.to_string(), v))
                         })
-                        .unwrap_or(0) != 0;
-
+                        .collect();
                     drop(current_state);
 
                     let rows = sub_features.iter().map(|sub_feature| {
@@ -473,8 +473,27 @@ fn CompositeFeatureGroup(
                         let sub_display = sub_feature.display_name.to_string();
                         let sub_desc = sub_feature.description.to_string();
                         let parent_code = sub_feature.parent_code;
-                        let requires_enabled = sub_feature.requires_enabled;
+                        let enabled_when = sub_feature.enabled_when.clone();
                         let meta = sub_feature.constraint.to_control_metadata();
+
+                        // Determine if this sub-feature should be disabled based on EnableCondition
+                        let is_disabled = match &enabled_when {
+                            msi_core::features::EnableCondition::Always => false,
+                            msi_core::features::EnableCondition::WhenGroupEnabled => {
+                                // Find the boolean enable toggle and check if it's on
+                                !sub_features.iter()
+                                    .find(|sf| matches!(sf.constraint, msi_core::features::Constraint::Boolean) && sf.value_offset == 0)
+                                    .and_then(|enable_sf| sub_feature_values.get(enable_sf.name))
+                                    .map(|&v| v != 0)
+                                    .unwrap_or(false)
+                            }
+                            msi_core::features::EnableCondition::WhenValueEquals { sub_feature_name, value } => {
+                                // Check if the specified sub-feature has the required value
+                                sub_feature_values.get(*sub_feature_name)
+                                    .map(|&v| v != *value)
+                                    .unwrap_or(true)  // Disabled if we can't find the value
+                            }
+                        };
 
                         // Get current value for this sub-feature
                         let current_state = state.read();
@@ -489,6 +508,7 @@ fn CompositeFeatureGroup(
 
                         let sf = sub_feature.clone();
                         let full_name = format!("{}_{}", group_name, sub_name);
+                        let enabled_when_clone = enabled_when.clone();
                         rsx! {
                             SubFeatureRow {
                                 sub_feature_name: full_name.clone(),
@@ -496,8 +516,7 @@ fn CompositeFeatureGroup(
                                 sub_feature_desc: sub_desc,
                                 parent_code: parent_code,
                                 value_offset: sf.value_offset,
-                                requires_enabled: requires_enabled,
-                                is_group_enabled: is_group_enabled,
+                                is_disabled: is_disabled,
                                 control_type: meta.control_type,
                                 min_val: meta.min,
                                 max_val: meta.max,
@@ -513,7 +532,7 @@ fn CompositeFeatureGroup(
                                     let encoded_value = if sf.value_offset == 0 {
                                         value  // Boolean toggle
                                     } else {
-                                        if value == 0 && sf.requires_enabled {
+                                        if value == 0 && matches!(enabled_when_clone, msi_core::features::EnableCondition::WhenGroupEnabled) {
                                             0  // Disable parent
                                         } else if sf.value_offset >= 1000 {
                                             // Large offsets (1000+) are true offsets to add
@@ -550,8 +569,7 @@ fn SubFeatureRow(
     sub_feature_desc: String,
     parent_code: msi_core::features::FeatureCode,
     value_offset: u16,
-    requires_enabled: bool,
-    is_group_enabled: bool,
+    is_disabled: bool,
     control_type: msi_core::features::ControlType,
     min_val: u16,
     max_val: u16,
@@ -567,16 +585,12 @@ fn SubFeatureRow(
     let name2 = sub_feature_name.clone();
     let name3 = sub_feature_name.clone();
 
-    // Determine if this control should be disabled
-    // If this sub-feature requires the group to be enabled, disable it when the group is off
-    let is_disabled = requires_enabled && !is_group_enabled;
-
     rsx! {
         div { class: "sub-feature-row",
             // Name and description
             div { class: "sub-feature-info",
                 span {
-                    class: if requires_enabled { "sub-feature-name dependent" } else { "sub-feature-name" },
+                    class: if is_disabled { "sub-feature-name dependent" } else { "sub-feature-name" },
                     "{sub_feature_display_name}"
                 }
                 span { class: "sub-feature-desc", "{sub_feature_desc}" }

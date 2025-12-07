@@ -6,7 +6,7 @@ pub mod value;
 
 pub use code::FeatureCode;
 pub use registry::{
-    Category, Feature, FeatureGroup, FeatureGroupId, FeatureRegistry, SubFeature,
+    Category, EnableCondition, Feature, FeatureGroup, FeatureGroupId, FeatureRegistry, SubFeature,
     FEATURE_GROUPS, FEATURE_REGISTRY,
 };
 pub use value::{Constraint, ControlMetadata, ControlType, FeatureValue, ValueHint};
