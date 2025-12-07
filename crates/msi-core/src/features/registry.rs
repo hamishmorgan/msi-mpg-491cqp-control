@@ -619,9 +619,9 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::PIP_SOURCE,
             name: "pip_source",
-            display_name: "PIP Video Source",
+            display_name: "Main/Left Source",
             category: Category::Display,
-            description: "Video input source for the secondary Picture-in-Picture window when PIP mode is enabled",
+            description: "Main source in PIP mode (background), or left source in PBP mode",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
@@ -658,12 +658,12 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
             name: "pbp_source_assignment",
-            display_name: "PBP Source Assignment",
+            display_name: "PIP/Right Source",
             category: Category::Display,
-            description: "Left and right video source assignments for Picture-by-Picture split-screen mode",
+            description: "PIP window source in PIP mode, or right source in PBP mode",
             constraint: Constraint::Enum {
-                values: &[1000, 1003, 2000, 2003],
-                names: &["Left-HDMI1", "Left-TypeC", "Right-HDMI1", "Right-TypeC"],
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
             group: Some(FeatureGroupId::PbpConfig),
             read_only: false,
