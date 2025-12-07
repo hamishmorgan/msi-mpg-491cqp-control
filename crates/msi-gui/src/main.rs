@@ -258,8 +258,8 @@ impl eframe::App for MonitorApp {
         // Main content area
         egui::CentralPanel::default().show(ctx, |ui| {
             // Search box with fixed height
-            egui::Frame::none()
-                .inner_margin(egui::Margin::symmetric(12.0, 8.0))
+            egui::Frame::NONE
+                .inner_margin(egui::Margin::symmetric(12, 8))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.label("🔍");

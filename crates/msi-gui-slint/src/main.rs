@@ -16,6 +16,10 @@ slint::include_modules!();
 fn main() {
     msi_core::init_logging();
 
+    // Initialize tokio runtime for zbus (used by Slint's desktop integration)
+    let _rt = tokio::runtime::Runtime::new().expect("Failed to create Tokio runtime");
+    let _guard = _rt.enter();
+
     let app = MainWindow::new().unwrap();
 
     // Setup I/O thread communication

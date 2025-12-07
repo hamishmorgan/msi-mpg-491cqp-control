@@ -13,12 +13,12 @@ path = "src/main.rs"
 
 [dependencies]
 msi-core = { path = "../msi-core" }
-eframe = { version = "0.30", default-features = false, features = [
+eframe = { version = "0.33", default-features = false, features = [
     "default_fonts",
     "glow",
     "wayland",
     "x11",
 ] }
-egui = "0.30"
+egui = "0.33"
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
