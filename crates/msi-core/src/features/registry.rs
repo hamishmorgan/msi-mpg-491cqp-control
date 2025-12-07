@@ -23,8 +23,7 @@ pub enum Category {
 pub enum FeatureGroupId {
     ColorCalibration,
     InputSource,
-    PipConfig,
-    PbpConfig,
+    MultiInput,  // Combined PIP/PBP configuration
     FpsCounter,
     GameTimer,
     Crosshair,
@@ -613,7 +612,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Off", "PIP", "PBP"],
             },
-            group: Some(FeatureGroupId::PipConfig),
+            group: Some(FeatureGroupId::MultiInput),
             read_only: false,
         },
         Feature {
@@ -626,7 +625,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
-            group: Some(FeatureGroupId::PipConfig),
+            group: Some(FeatureGroupId::MultiInput),
             read_only: false,
         },
         Feature {
@@ -639,7 +638,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Small", "Medium", "Large"],
             },
-            group: Some(FeatureGroupId::PipConfig),
+            group: Some(FeatureGroupId::MultiInput),
             read_only: false,
         },
         Feature {
@@ -652,7 +651,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2, 4],
                 names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
             },
-            group: Some(FeatureGroupId::PipConfig),
+            group: Some(FeatureGroupId::MultiInput),
             read_only: false,
         },
         Feature {
@@ -665,7 +664,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
-            group: Some(FeatureGroupId::PbpConfig),
+            group: Some(FeatureGroupId::MultiInput),
             read_only: false,
         },
         Feature {
@@ -678,7 +677,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[1],
                 names: &["50/50"],
             },
-            group: Some(FeatureGroupId::PbpConfig),
+            group: Some(FeatureGroupId::MultiInput),
             read_only: false,
         },
         Feature {
@@ -1303,26 +1302,88 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             ],
         },
         // ====================================================================
-        // PIP Configuration Group
+        // Multi-Input (PIP/PBP) Configuration Group
         // ====================================================================
         FeatureGroup {
-            id: FeatureGroupId::PipConfig,
-            name: "pip_config",
-            display_name: "Picture-in-Picture",
-            description: "Secondary video window configuration (requires PIP mode enabled)",
+            id: FeatureGroupId::MultiInput,
+            name: "multi_input",
+            display_name: "Multi-Input Display",
+            description: "PIP (Picture-in-Picture) and PBP (Picture-by-Picture) configuration",
             category: Category::Display,
-            sub_features: vec![],  // Simple group
-        },
-        // ====================================================================
-        // PBP Configuration Group
-        // ====================================================================
-        FeatureGroup {
-            id: FeatureGroupId::PbpConfig,
-            name: "pbp_config",
-            display_name: "Picture-by-Picture",
-            description: "Split-screen dual input configuration (requires PBP mode enabled)",
-            category: Category::Display,
-            sub_features: vec![],  // Simple group
+            sub_features: vec![
+                SubFeature {
+                    name: "mode",
+                    display_name: "Mode",
+                    description: "Multi-input display mode",
+                    parent_code: FeatureCode::PIP_PBP_MODE,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["Off", "PIP", "PBP"],
+                    },
+                    enabled_when: EnableCondition::Always,
+                },
+                SubFeature {
+                    name: "main_source",
+                    display_name: "Main/Left Source",
+                    description: "Main source (PIP background) or left source (PBP)",
+                    parent_code: FeatureCode::PIP_SOURCE,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 3],
+                        names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+                    },
+                    enabled_when: EnableCondition::Always,
+                },
+                SubFeature {
+                    name: "secondary_source",
+                    display_name: "PIP/Right Source",
+                    description: "PIP window source or right source (PBP)",
+                    parent_code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 3],
+                        names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+                    },
+                    enabled_when: EnableCondition::Always,
+                },
+                SubFeature {
+                    name: "pip_size",
+                    display_name: "PIP Window Size",
+                    description: "Size of the PIP window",
+                    parent_code: FeatureCode::PIP_SIZE,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["Small", "Medium", "Large"],
+                    },
+                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 1 },
+                },
+                SubFeature {
+                    name: "pip_position",
+                    display_name: "PIP Window Position",
+                    description: "Corner position for PIP window",
+                    parent_code: FeatureCode::PIP_LOCATION,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 4],
+                        names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
+                    },
+                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 1 },
+                },
+                SubFeature {
+                    name: "pbp_split",
+                    display_name: "PBP Split Ratio",
+                    description: "Screen split ratio for PBP mode",
+                    parent_code: FeatureCode::PBP_SPLIT,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["50:50", "70:30", "30:70"],
+                    },
+                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 2 },
+                },
+            ],
         },
         // ====================================================================
         // KVM Routing Group
