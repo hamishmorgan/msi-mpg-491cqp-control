@@ -9,14 +9,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 fn main() -> Result<(), eframe::Error> {
-    // Setup logging
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .with_target(false)
-        .init();
+    msi_core::init_logging();
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

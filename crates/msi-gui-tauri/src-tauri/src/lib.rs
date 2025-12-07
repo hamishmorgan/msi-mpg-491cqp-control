@@ -26,6 +26,7 @@ struct FeatureInfo {
     min: u16,
     max: u16,
     enum_options: Vec<String>,
+    enum_values: Vec<u16>,
 }
 
 #[derive(Serialize, Clone)]
@@ -39,6 +40,7 @@ struct MonitorInfo {
 struct FeatureValue {
     name: String,
     value: Option<u16>,
+    formatted: String,
 }
 
 #[derive(Serialize, Clone)]
@@ -83,6 +85,7 @@ fn get_features() -> Vec<FeatureInfo> {
         .map(|f| {
             let meta = f.constraint.to_control_metadata();
             let enum_options: Vec<String> = meta.enum_names.iter().map(|n| n.to_string()).collect();
+            let enum_values: Vec<u16> = meta.enum_values.to_vec();
 
             FeatureInfo {
                 name: f.name.to_string(),
@@ -93,6 +96,7 @@ fn get_features() -> Vec<FeatureInfo> {
                 min: meta.min,
                 max: meta.max,
                 enum_options,
+                enum_values,
             }
         })
         .collect()
@@ -109,9 +113,13 @@ fn get_all_values(state: State<Mutex<AppState>>) -> Result<Vec<FeatureValue>, St
     let values: Vec<FeatureValue> = FEATURE_REGISTRY
         .all()
         .iter()
-        .map(|f| FeatureValue {
-            name: f.name.to_string(),
-            value: monitor.get_feature(f.code).ok(),
+        .map(|f| {
+            let value = monitor.get_feature(f.code).ok();
+            FeatureValue {
+                name: f.name.to_string(),
+                formatted: f.constraint.format_value(value.unwrap_or(0)),
+                value,
+            }
         })
         .collect();
 
@@ -137,13 +145,7 @@ fn set_feature(state: State<Mutex<AppState>>, name: String, value: u16) -> Resul
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .with_target(false)
-        .init();
+    msi_core::init_logging();
 
     // Try to open monitor
     let monitor = Monitor::open(DeviceIndex::new(0)).ok();

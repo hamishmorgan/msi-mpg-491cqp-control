@@ -11,14 +11,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .with_target(false)
-        .init();
-
+    msi_core::init_logging();
     dioxus::launch(App);
 }
 
@@ -251,6 +244,9 @@ fn App() -> Element {
                                         enum_names: meta.enum_names.iter().map(|s| s.to_string()).collect(),
                                         value: current_state.feature_values.get(feature.name).and_then(|v| *v),
                                         is_loading: current_state.loading_features.get(feature.name).copied().unwrap_or(false),
+                                        formatted_value: feature.constraint.format_value(
+                                            current_state.feature_values.get(feature.name).and_then(|v| *v).unwrap_or(0)
+                                        ),
                                         on_change: move |(name, value): (String, u16)| {
                                             pending_sets.write().insert(name.clone(), (value, Instant::now()));
                                             state.write().feature_values.insert(name, Some(value));
@@ -278,6 +274,7 @@ fn FeatureRow(
     enum_names: Vec<String>,
     value: Option<u16>,
     is_loading: bool,
+    formatted_value: String,
     on_change: EventHandler<(String, u16)>,
 ) -> Element {
     let current = value.unwrap_or(0);
@@ -296,7 +293,7 @@ fn FeatureRow(
             // Control
             div { class: "feature-control",
                 if read_only {
-                    span { class: "readonly-value", {format!("{}", current)} }
+                    span { class: "readonly-value", {formatted_value.clone()} }
                 } else if control_type == ControlType::Slider {
                     input {
                         r#type: "range",

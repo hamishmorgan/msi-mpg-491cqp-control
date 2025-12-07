@@ -15,13 +15,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
 fn main() -> iced::Result {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .with_target(false)
-        .init();
+    msi_core::init_logging();
 
     iced::application("MSI Monitor Control", App::update, App::view)
         .subscription(App::subscription)
@@ -328,7 +322,9 @@ impl App {
                     let names_owned: Vec<String> = meta.enum_names.iter().map(|s| s.to_string()).collect();
                     pick_list(options, selected, move |s: String| {
                         let idx = names_owned.iter().position(|n| *n == s).unwrap_or(0);
-                        Message::FeatureChanged(name.clone(), enum_values[idx])
+                        // Safely get enum value with bounds check
+                        let actual_value = enum_values.get(idx).copied().unwrap_or(idx as u16);
+                        Message::FeatureChanged(name.clone(), actual_value)
                     })
                     .into()
                 }

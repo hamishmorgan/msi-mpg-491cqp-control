@@ -22,6 +22,7 @@ repository = "https://github.com/yourusername/msi-mpg-491cqp-control"
 hidapi = "2.6"
 thiserror = "2.0"
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # CLI dependencies
 clap = { version = "4.5", features = ["derive"] }

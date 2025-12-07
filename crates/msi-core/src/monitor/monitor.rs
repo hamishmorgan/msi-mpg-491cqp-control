@@ -29,6 +29,9 @@ impl Monitor {
     /// println!("Monitor: {}", monitor.info());
     /// ```
     pub fn open(index: DeviceIndex) -> Result<Self> {
+        tracing::debug!(index = *index, "Opening monitor");
+        let start = std::time::Instant::now();
+
         let devices = HidDevice::enumerate()?;
 
         let device_info = devices
@@ -54,7 +57,12 @@ impl Monitor {
             },
         )?;
 
-        tracing::info!("Opened monitor: {}", info);
+        let elapsed_ms = start.elapsed().as_millis();
+        tracing::info!(
+            monitor = %info,
+            elapsed_ms = elapsed_ms,
+            "Monitor opened"
+        );
 
         Ok(Self {
             device,
@@ -123,29 +131,45 @@ impl Monitor {
     /// println!("Brightness: {}", brightness);
     /// ```
     pub fn get_feature(&self, code: FeatureCode) -> Result<u16> {
+        tracing::debug!(feature = %code, "Reading feature");
+        let start = std::time::Instant::now();
+
         let dev = self.device.lock();
         let response = dev.get_feature(code)?;
         let parsed = Response::parse(&response)?;
 
+        let elapsed_ms = start.elapsed().as_millis();
+
         match parsed {
             Response::Value { value, .. } => {
-                tracing::debug!("GET {}: {}", code, value);
+                tracing::info!(feature = %code, value = value, elapsed_ms = elapsed_ms, "Feature read");
                 Ok(value)
             }
             Response::StringValue { value, .. } => {
                 // Try to parse string as number
-                value.parse::<u16>().map_err(|_| {
-                    MonitorError::ProtocolError(
-                        format!("Feature {} returned non-numeric value: {}", code, value)
-                    )
-                })
+                match value.parse::<u16>() {
+                    Ok(v) => {
+                        tracing::info!(feature = %code, value = v, elapsed_ms = elapsed_ms, "Feature read (string)");
+                        Ok(v)
+                    }
+                    Err(_) => {
+                        tracing::error!(feature = %code, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
+                        Err(MonitorError::ProtocolError(
+                            format!("Feature {} returned non-numeric value: {}", code, value)
+                        ))
+                    }
+                }
             }
             Response::NotSupported => {
+                tracing::warn!(feature = %code, elapsed_ms = elapsed_ms, "Feature not supported");
                 Err(MonitorError::UnsupportedFeature(code.to_string()))
             }
-            _ => Err(MonitorError::ProtocolError(
-                "Expected value response".into(),
-            )),
+            _ => {
+                tracing::error!(feature = %code, elapsed_ms = elapsed_ms, "Unexpected response type");
+                Err(MonitorError::ProtocolError(
+                    "Expected value response".into(),
+                ))
+            }
         }
     }
 
@@ -160,26 +184,40 @@ impl Monitor {
     /// monitor.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
     /// ```
     pub fn set_feature(&self, code: FeatureCode, value: u16) -> Result<()> {
+        tracing::debug!(feature = %code, value = value, "Setting feature");
+        let start = std::time::Instant::now();
+
         // Validate if feature is registered
         if let Some(feature) = FEATURE_REGISTRY.get(&code) {
-            feature.validate(value)?;
+            if let Err(e) = feature.validate(value) {
+                tracing::warn!(feature = %code, value = value, error = %e, "Validation failed");
+                return Err(e);
+            }
         }
 
         let dev = self.device.lock();
         let response = dev.set_feature(code, value)?;
         let parsed = Response::parse(&response)?;
 
+        let elapsed_ms = start.elapsed().as_millis();
+
         match parsed {
             Response::Ack => {
-                tracing::debug!("SET {}: {} → OK", code, value);
+                tracing::info!(feature = %code, value = value, elapsed_ms = elapsed_ms, "Feature set");
                 Ok(())
             }
-            Response::Error => Err(MonitorError::CommandRejected {
-                feature: code.to_string(),
-            }),
-            _ => Err(MonitorError::ProtocolError(
-                "Unexpected response to SET".into(),
-            )),
+            Response::Error => {
+                tracing::error!(feature = %code, value = value, elapsed_ms = elapsed_ms, "Command rejected by monitor");
+                Err(MonitorError::CommandRejected {
+                    feature: code.to_string(),
+                })
+            }
+            _ => {
+                tracing::error!(feature = %code, elapsed_ms = elapsed_ms, "Unexpected response to SET");
+                Err(MonitorError::ProtocolError(
+                    "Unexpected response to SET".into(),
+                ))
+            }
         }
     }
 

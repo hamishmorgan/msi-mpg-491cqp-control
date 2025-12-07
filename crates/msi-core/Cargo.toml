@@ -11,6 +11,7 @@ description = "Core library for controlling MSI monitors via USB HID"
 hidapi = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
 parking_lot = { workspace = true }
 once_cell = { workspace = true }
 

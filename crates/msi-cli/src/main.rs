@@ -144,13 +144,7 @@ fn main() -> Result<()> {
         2 => "debug",
         _ => "trace",
     };
-
-    tracing_subscriber::fmt()
-        .with_env_filter(tracing_subscriber::EnvFilter::new(log_level))
-        .with_target(false)
-        .with_thread_ids(false)
-        .with_thread_names(false)
-        .init();
+    msi_core::logging::init_logging_with_default(log_level);
 
     let device_index = DeviceIndex::new(cli.device);
     let json = cli.json;
