@@ -337,8 +337,10 @@ impl FeatureCode {
     /// Alarm Clock System (0x;2 where ; = 0x3B) - Multi-timer system
     pub const ALARM_CLOCK: Self = Self(*b"00;20");
 
-    /// Screen Saver (0x;5 where ; = 0x3B)
-    pub const SCREEN_SAVER: Self = Self(*b"00;50");
+    /// Multi Logo Detection (0xB5 = 0x;5 where ; = 0x3B)
+    /// OLED protection for detecting multiple static logos
+    /// Has enable toggle and reducing level (1 or 2)
+    pub const MULTI_LOGO_DETECTION: Self = Self(*b"00;50");
 
     /// Logo Detection (0x;6 where ; = 0x3B)
     pub const LOGO_DETECTION: Self = Self(*b"00;60");
