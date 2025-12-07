@@ -59,7 +59,11 @@ pub fn build_get_command(feature: FeatureCode) -> [u8; HID_REPORT_SIZE] {
 
 /// Build SET command packet
 ///
-/// Format: `[0x01][5b][feature_code][value_3digits][\r][padding...]`
+/// Format: `[0x01][5b][feature_code][value][\r][padding...]`
+///
+/// Values are encoded as:
+/// - 3 digits (000-999) for most features
+/// - 4 digits (0000-9999) for composite features (FPS counter, crosshair, etc.)
 ///
 /// # Example
 /// ```
@@ -87,10 +91,16 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
     report[pos..pos + 5].copy_from_slice(feature.as_bytes());
     pos += 5;
 
-    // Add value (3 digits, zero-padded)
-    let value_str = format!("{:03}", value);
-    report[pos..pos + 3].copy_from_slice(value_str.as_bytes());
-    pos += 3;
+    // Add value (3 or 4 digits depending on value size)
+    // Composite features (FPS, crosshair, etc.) use 4-digit values (1000-3999)
+    let value_str = if value >= 1000 {
+        format!("{:04}", value) // 4 digits for values >= 1000
+    } else {
+        format!("{:03}", value) // 3 digits for values < 1000
+    };
+    let value_len = value_str.len();
+    report[pos..pos + value_len].copy_from_slice(value_str.as_bytes());
+    pos += value_len;
 
     // Add terminator
     report[pos] = TERMINATOR;

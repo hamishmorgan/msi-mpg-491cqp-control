@@ -105,6 +105,7 @@ fn output_features_json(features: &[&msi_core::features::Feature]) -> Result<()>
 
             json!({
                 "name": feature.name,
+                "display_name": feature.display_name,
                 "code": format!("{}", feature.code),
                 "category": feature.category.as_str(),
                 "description": feature.description,
@@ -378,6 +379,7 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
     ]);
 
     let mut current_category = None;
+    let mut processed_groups = std::collections::HashSet::new();
 
     for feature in &features {
         // Add category separator row
@@ -385,6 +387,26 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
             current_category = Some(feature.category);
             if table.row_iter().count() > 0 {
                 table.add_row(vec!["", "", "", ""]);
+            }
+        }
+
+        // Check if this feature belongs to a group with sub-features
+        if let Some(group_id) = feature.group {
+            // Skip if we already processed this group
+            if processed_groups.contains(&group_id) {
+                continue;
+            }
+            processed_groups.insert(group_id);
+
+            // Get the group from registry
+            if let Some(group) = msi_core::features::FEATURE_GROUPS.get(&group_id) {
+                if !group.sub_features.is_empty() {
+                    // This is a composite feature group - show sub-features instead
+                    display_composite_group(&mut table, group, monitor.as_ref(), no_color);
+                    continue;
+                }
+                // Simple group - show group header then features
+                // (we'll fall through to show the feature normally)
             }
         }
 
@@ -455,9 +477,9 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
 
         // Dim read-only features (if color enabled)
         let name_cell = if !no_color && feature.read_only {
-            Cell::new(feature.name).fg(Color::DarkCyan)
+            Cell::new(feature.display_name).fg(Color::DarkCyan)
         } else {
-            Cell::new(feature.name)
+            Cell::new(feature.display_name)
         };
 
         table.add_row(vec![
@@ -471,4 +493,91 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
     println!("{}", table);
 
     Ok(())
+}
+
+/// Display a composite feature group with sub-features
+fn display_composite_group(
+    table: &mut comfy_table::Table,
+    group: &msi_core::features::FeatureGroup,
+    monitor: Option<&msi_core::Monitor>,
+    no_color: bool,
+) {
+    use comfy_table::{Cell, Color};
+
+    // Add group header row
+    let group_header = if no_color {
+        Cell::new(format!("┌─ {} ─┐", group.display_name))
+    } else {
+        Cell::new(format!("┌─ {} ─┐", group.display_name))
+            .fg(Color::Cyan)
+    };
+    table.add_row(vec![
+        group_header,
+        Cell::new(""),
+        Cell::new(""),
+        Cell::new(group.description),
+    ]);
+
+    // Display each sub-feature
+    for sub_feature in &group.sub_features {
+        // Get current value
+        let (current_val, value_color) = if let Some(mon) = monitor {
+            match mon.get_sub_feature(sub_feature) {
+                Ok(val) => {
+                    let text = if let Some(name) = sub_feature.constraint.enum_name(val) {
+                        format!("{} ({})", val, name)
+                    } else {
+                        format!("{}", val)
+                    };
+                    (text, Some(Color::Green))
+                }
+                Err(_) => ("N/A".to_string(), Some(Color::DarkYellow)),
+            }
+        } else {
+            ("N/A".to_string(), Some(Color::Grey))
+        };
+
+        // Format constraint
+        let constraint_str = match &sub_feature.constraint {
+            msi_core::features::Constraint::Range { min, max } => {
+                format!("{}..{}", min, max)
+            }
+            msi_core::features::Constraint::Enum { values, names } => {
+                let pairs: Vec<String> = values.iter().zip(names.iter())
+                    .map(|(v, n)| format!("{}={}", v, n))
+                    .collect();
+                let joined = pairs.join(", ");
+                if joined.len() > 60 {
+                    format!("{}...", &joined[..57])
+                } else {
+                    joined
+                }
+            }
+            msi_core::features::Constraint::Boolean => "0=off, 1=on".to_string(),
+            msi_core::features::Constraint::Any => "any".to_string(),
+        };
+
+        // Create cells with indentation
+        let name_prefix = if sub_feature.requires_enabled { "  ├─ " } else { "  ┌─ " };
+        let name_cell = if no_color {
+            Cell::new(format!("{}{}", name_prefix, sub_feature.display_name))
+        } else {
+            Cell::new(format!("{}{}", name_prefix, sub_feature.display_name))
+                .fg(if sub_feature.requires_enabled { Color::DarkCyan } else { Color::White })
+        };
+
+        let mut value_cell = Cell::new(current_val);
+        if !no_color {
+            if let Some(color) = value_color {
+                value_cell = value_cell.fg(color);
+            }
+        }
+
+        table.add_row(vec![
+            name_cell,
+            value_cell,
+            Cell::new(constraint_str),
+            Cell::new(sub_feature.description),
+        ]);
+    }
 }

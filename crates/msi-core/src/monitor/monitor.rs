@@ -2,7 +2,7 @@
 
 use crate::device::HidDevice;
 use crate::error::{MonitorError, Result};
-use crate::features::{FeatureCode, FeatureValue, FEATURE_REGISTRY};
+use crate::features::{FeatureCode, FeatureValue, SubFeature, FEATURE_GROUPS, FEATURE_REGISTRY};
 use crate::monitor::{DeviceInfo, MonitorConfig};
 use crate::protocol::Response;
 use crate::types::DeviceIndex;
@@ -131,7 +131,12 @@ impl Monitor {
     /// println!("Brightness: {}", brightness);
     /// ```
     pub fn get_feature(&self, code: FeatureCode) -> Result<u16> {
-        tracing::debug!(feature = %code, "Reading feature");
+        let feature_name = FEATURE_REGISTRY
+            .get(&code)
+            .map(|f| f.name)
+            .unwrap_or("unknown");
+
+        tracing::debug!(feature = %code, name = feature_name, "Reading feature");
         let start = std::time::Instant::now();
 
         let dev = self.device.lock();
@@ -142,18 +147,18 @@ impl Monitor {
 
         match parsed {
             Response::Value { value, .. } => {
-                tracing::info!(feature = %code, value = value, elapsed_ms = elapsed_ms, "Feature read");
+                tracing::info!(feature = %code, name = feature_name, value = value, elapsed_ms = elapsed_ms, "Feature read");
                 Ok(value)
             }
             Response::StringValue { value, .. } => {
                 // Try to parse string as number
                 match value.parse::<u16>() {
                     Ok(v) => {
-                        tracing::info!(feature = %code, value = v, elapsed_ms = elapsed_ms, "Feature read (string)");
+                        tracing::info!(feature = %code, name = feature_name, value = v, elapsed_ms = elapsed_ms, "Feature read (string)");
                         Ok(v)
                     }
                     Err(_) => {
-                        tracing::error!(feature = %code, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
+                        tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
                         Err(MonitorError::ProtocolError(
                             format!("Feature {} returned non-numeric value: {}", code, value)
                         ))
@@ -161,11 +166,11 @@ impl Monitor {
                 }
             }
             Response::NotSupported => {
-                tracing::warn!(feature = %code, elapsed_ms = elapsed_ms, "Feature not supported");
+                tracing::warn!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Feature not supported");
                 Err(MonitorError::UnsupportedFeature(code.to_string()))
             }
             _ => {
-                tracing::error!(feature = %code, elapsed_ms = elapsed_ms, "Unexpected response type");
+                tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response type");
                 Err(MonitorError::ProtocolError(
                     "Expected value response".into(),
                 ))
@@ -184,13 +189,18 @@ impl Monitor {
     /// monitor.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
     /// ```
     pub fn set_feature(&self, code: FeatureCode, value: u16) -> Result<()> {
-        tracing::debug!(feature = %code, value = value, "Setting feature");
+        let feature_name = FEATURE_REGISTRY
+            .get(&code)
+            .map(|f| f.name)
+            .unwrap_or("unknown");
+
+        tracing::debug!(feature = %code, name = feature_name, value = value, "Setting feature");
         let start = std::time::Instant::now();
 
         // Validate if feature is registered
         if let Some(feature) = FEATURE_REGISTRY.get(&code) {
             if let Err(e) = feature.validate(value) {
-                tracing::warn!(feature = %code, value = value, error = %e, "Validation failed");
+                tracing::warn!(feature = %code, name = feature_name, value = value, error = %e, "Validation failed");
                 return Err(e);
             }
         }
@@ -203,17 +213,17 @@ impl Monitor {
 
         match parsed {
             Response::Ack => {
-                tracing::info!(feature = %code, value = value, elapsed_ms = elapsed_ms, "Feature set");
+                tracing::info!(feature = %code, name = feature_name, value = value, elapsed_ms = elapsed_ms, "Feature set");
                 Ok(())
             }
             Response::Error => {
-                tracing::error!(feature = %code, value = value, elapsed_ms = elapsed_ms, "Command rejected by monitor");
+                tracing::error!(feature = %code, name = feature_name, value = value, elapsed_ms = elapsed_ms, "Command rejected by monitor");
                 Err(MonitorError::CommandRejected {
                     feature: code.to_string(),
                 })
             }
             _ => {
-                tracing::error!(feature = %code, elapsed_ms = elapsed_ms, "Unexpected response to SET");
+                tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response to SET");
                 Err(MonitorError::ProtocolError(
                     "Unexpected response to SET".into(),
                 ))
@@ -296,6 +306,86 @@ impl Monitor {
         let raw_value = value.to_u16()?;
 
         self.set_feature(feature.code, raw_value)
+    }
+
+    // ====================================================================
+    // Sub-Feature Methods for Composite Features
+    // ====================================================================
+
+    /// Get a sub-feature value by decoding the parent feature
+    ///
+    /// For composite features (FPS counter, crosshair, etc.), this decodes
+    /// the appropriate sub-value from the parent feature code.
+    pub fn get_sub_feature(&self, sub_feature: &SubFeature) -> Result<u16> {
+        let parent_value = self.get_feature(sub_feature.parent_code)?;
+
+        // Decode based on value offset
+        if sub_feature.value_offset == 0 {
+            // Boolean toggle: 0 or 1
+            if parent_value == 0 {
+                Ok(0)  // Off
+            } else if parent_value < sub_feature.value_offset.saturating_add(100) {
+                Ok(1)  // On (any non-zero value < next offset)
+            } else {
+                Ok(1)  // Enabled if we're in a higher range
+            }
+        } else {
+            // Offset-based value: extract the value portion
+            if parent_value >= sub_feature.value_offset &&
+               parent_value < sub_feature.value_offset + 1000 {
+                Ok(parent_value - sub_feature.value_offset)
+            } else if parent_value == 0 {
+                // Feature is off, return default
+                Ok(0)
+            } else {
+                // Value is in a different sub-feature's range, return current setting
+                // (we'd need to track this separately, for now return 0)
+                Ok(0)
+            }
+        }
+    }
+
+    /// Set a sub-feature value by encoding it into the parent feature
+    ///
+    /// For composite features, this adds the value offset to encode the
+    /// sub-feature value correctly for the HID protocol.
+    pub fn set_sub_feature(&self, sub_feature: &SubFeature, value: u16) -> Result<()> {
+        // Validate value against sub-feature constraint
+        sub_feature.constraint.validate(value)?;
+
+        let encoded_value = if sub_feature.value_offset == 0 {
+            // Boolean toggle
+            value  // 0 or 1
+        } else {
+            // Offset-based value
+            if value == 0 && sub_feature.requires_enabled {
+                // Setting to 0 might mean "keep current value" or disable
+                // For requires_enabled features, we should disable the parent
+                return self.set_feature(sub_feature.parent_code, 0);
+            }
+            sub_feature.value_offset + value
+        };
+
+        self.set_feature(sub_feature.parent_code, encoded_value)
+    }
+
+    /// Get all sub-feature values for a feature group
+    ///
+    /// Returns a vector of (sub_feature_name, value) pairs
+    pub fn get_group_values(&self, group_id: crate::features::FeatureGroupId) -> Result<Vec<(String, u16)>> {
+        let group = FEATURE_GROUPS
+            .get(&group_id)
+            .ok_or_else(|| MonitorError::UnsupportedFeature(format!("{:?}", group_id)))?;
+
+        let mut values = Vec::new();
+        for sub_feature in &group.sub_features {
+            match self.get_sub_feature(sub_feature) {
+                Ok(value) => values.push((sub_feature.name.to_string(), value)),
+                Err(_) => continue,  // Skip unavailable sub-features
+            }
+        }
+
+        Ok(values)
     }
 }
 

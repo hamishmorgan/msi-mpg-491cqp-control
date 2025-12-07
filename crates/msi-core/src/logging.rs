@@ -20,7 +20,8 @@
 //! - `RUST_LOG=warn` - Warnings and errors only
 
 use std::sync::Once;
-use tracing_subscriber::EnvFilter;
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, Layer, EnvFilter};
+use tracing_appender::rolling;
 
 static INIT: Once = Once::new();
 
@@ -56,6 +57,52 @@ pub fn init_logging_with_default(default_level: &str) {
             .with_env_filter(filter)
             .with_target(false)
             .init();
+    });
+}
+
+/// Initialize logging with file output for debugging.
+///
+/// Logs to both console and a rotating log file. The file is written to `/tmp/msi-gui.log`
+/// with automatic daily rotation. Console output respects RUST_LOG, file logging is always DEBUG level.
+///
+/// # Example
+///
+/// ```
+/// msi_core::logging::init_file_logging();
+/// ```
+pub fn init_file_logging() {
+    INIT.call_once(|| {
+        // File appender - writes to /tmp with daily rotation
+        let file_appender = rolling::daily("/tmp", "msi-gui.log");
+        let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
+
+        // Console filter (respects RUST_LOG env var, defaults to info)
+        let console_filter = EnvFilter::try_from_default_env()
+            .unwrap_or_else(|_| EnvFilter::new("info"));
+
+        // File always logs at debug level
+        let file_filter = EnvFilter::new("debug");
+
+        // Console layer
+        let console_layer = tracing_subscriber::fmt::layer()
+            .with_target(false);
+
+        // File layer
+        let file_layer = tracing_subscriber::fmt::layer()
+            .with_writer(non_blocking)
+            .with_target(true)
+            .with_ansi(false);
+
+        // Combine layers with separate filters
+        tracing_subscriber::registry()
+            .with(console_layer.with_filter(console_filter))
+            .with(file_layer.with_filter(file_filter))
+            .init();
+
+        // Leak the guard to prevent it from being dropped
+        std::mem::forget(_guard);
+
+        tracing::info!("Logging initialized - writing to /tmp/msi-gui.log");
     });
 }
 

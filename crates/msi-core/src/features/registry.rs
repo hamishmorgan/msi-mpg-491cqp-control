@@ -18,6 +18,22 @@ pub enum Category {
     System,
 }
 
+/// Feature group identifier for related features
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum FeatureGroupId {
+    ColorCalibration,
+    PipConfig,
+    PbpConfig,
+    FpsCounter,
+    GameTimer,
+    Crosshair,
+    OptixScope,
+    KvmRouting,
+    LogoProtection,
+    BoundaryProtection,
+    TaskbarProtection,
+}
+
 impl Category {
     /// Returns all categories in display order
     pub fn all() -> &'static [Category] {
@@ -47,15 +63,40 @@ impl Category {
     }
 }
 
+/// Virtual sub-feature for composite HID features
+#[derive(Debug, Clone, PartialEq)]
+pub struct SubFeature {
+    pub name: &'static str,
+    pub display_name: &'static str,
+    pub description: &'static str,
+    pub parent_code: FeatureCode,
+    pub value_offset: u16,
+    pub constraint: Constraint,
+    pub requires_enabled: bool,
+}
+
+/// Feature group definition
+#[derive(Debug, Clone, PartialEq)]
+pub struct FeatureGroup {
+    pub id: FeatureGroupId,
+    pub name: &'static str,
+    pub display_name: &'static str,
+    pub description: &'static str,
+    pub category: Category,
+    pub sub_features: Vec<SubFeature>,
+}
+
 /// Feature definition with metadata
 #[derive(Debug, Clone, PartialEq)]
 pub struct Feature {
     pub code: FeatureCode,
     pub name: &'static str,
+    pub display_name: &'static str,
     pub category: Category,
     pub description: &'static str,
     pub constraint: Constraint,
     pub read_only: bool,
+    pub group: Option<FeatureGroupId>,
 }
 
 impl Feature {
@@ -176,57 +217,71 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::MODEL_ID,
             name: "model_id",
+            display_name: "Model ID",
             category: Category::System,
-            description: "Monitor model identifier",
+            description: "Hardware model identifier used for monitor detection and feature compatibility verification",
             constraint: Constraint::Any,
+            group: None,
             read_only: true,
         },
         Feature {
             code: FeatureCode::UART_VERSION,
             name: "uart_version",
+            display_name: "UART Version",
             category: Category::System,
-            description: "UART controller firmware version",
+            description: "Firmware version of the internal UART controller that handles USB HID communication",
             constraint: Constraint::Any,
+            group: None,
             read_only: true,
         },
         Feature {
             code: FeatureCode::FW_VERSION,
             name: "fw_version",
+            display_name: "Firmware Version",
             category: Category::System,
-            description: "Monitor firmware version",
+            description: "Main monitor firmware version number controlling display features and processing",
             constraint: Constraint::Any,
+            group: None,
             read_only: true,
         },
         Feature {
             code: FeatureCode::CUR_MODE,
             name: "cur_mode",
+            display_name: "Current Mode",
             category: Category::System,
-            description: "Current picture mode",
+            description: "Currently active picture mode ID combining gaming presets and professional color spaces",
             constraint: Constraint::Any,
+            group: None,
             read_only: true,
         },
         Feature {
             code: FeatureCode::REFRESH_RATE,
             name: "refresh_rate",
+            display_name: "Refresh Rate",
             category: Category::System,
-            description: "Current refresh rate (Hz)",
+            description: "Current display refresh rate in Hz (up to 144Hz native)",
             constraint: Constraint::Any,
+            group: None,
             read_only: true,
         },
         Feature {
             code: FeatureCode::FREESYNC_STATUS,
             name: "freesync_status",
+            display_name: "FreeSync Status",
             category: Category::System,
-            description: "FreeSync enabled/disabled status",
+            description: "Real-time status indicating whether AMD FreeSync or NVIDIA G-Sync Compatible VRR is currently active",
             constraint: Constraint::Any,
+            group: None,
             read_only: true,
         },
         Feature {
             code: FeatureCode::HDR_STATUS,
             name: "hdr_status",
+            display_name: "HDR Status",
             category: Category::System,
-            description: "HDR status",
+            description: "Current HDR mode status indicating SDR or active HDR processing level",
             constraint: Constraint::Any,
+            group: None,
             read_only: true,
         },
         // ====================================================================
@@ -235,60 +290,74 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::BRIGHTNESS,
             name: "brightness",
+            display_name: "Brightness",
             category: Category::Display,
-            description: "Screen brightness level (0-100%)",
+            description: "Panel backlight brightness level controlling overall screen luminance from minimum to maximum nits output",
             constraint: Constraint::Range { min: 0, max: 100 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::CONTRAST,
             name: "contrast",
+            display_name: "Contrast",
             category: Category::Display,
-            description: "Screen contrast level (0-100%)",
+            description: "Contrast ratio adjustment controlling the difference between darkest blacks and brightest whites for improved depth perception",
             constraint: Constraint::Range { min: 0, max: 100 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::SHARPNESS,
             name: "sharpness",
+            display_name: "Sharpness",
             category: Category::Display,
-            description: "Image sharpness (0-5)",
+            description: "Image edge enhancement processing with 6 discrete levels to make text and details appear crisper (higher values may introduce artifacts)",
             constraint: Constraint::Range { min: 0, max: 5 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::COLOR_TEMPERATURE,
             name: "color_temperature",
+            display_name: "Color Temperature",
             category: Category::Display,
-            description: "Color temperature preset",
+            description: "White point color temperature preset adjusting the warmth or coolness of whites and grays for different viewing preferences or lighting conditions",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5],
                 names: &["Normal", "Warm", "Cool", "Custom", "sRGB", "Adobe RGB"],
             },
+            group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
         },
         Feature {
             code: FeatureCode::COLOR_R,
             name: "color_red",
+            display_name: "Red Gain",
             category: Category::Display,
-            description: "Red color gain (0-100%)",
+            description: "Red channel intensity adjustment for custom color temperature calibration and white point tuning",
             constraint: Constraint::Range { min: 0, max: 100 },
+            group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
         },
         Feature {
             code: FeatureCode::COLOR_G,
             name: "color_green",
+            display_name: "Green Gain",
             category: Category::Display,
-            description: "Green color gain (0-100%)",
+            description: "Green channel intensity adjustment for custom color temperature calibration and white point tuning",
             constraint: Constraint::Range { min: 0, max: 100 },
+            group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
         },
         Feature {
             code: FeatureCode::COLOR_B,
             name: "color_blue",
+            display_name: "Blue Gain",
             category: Category::Display,
-            description: "Blue color gain (0-100%)",
+            description: "Blue channel intensity adjustment for custom color temperature calibration and white point tuning",
             constraint: Constraint::Range { min: 0, max: 100 },
+            group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
         },
         // ====================================================================
@@ -297,107 +366,129 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::GAMING_MODE,
             name: "gaming_mode",
+            display_name: "Gaming Mode",
             category: Category::Gaming,
-            description: "Gaming mode preset (0-5)",
+            description: "Picture preset optimized for different game genres with pre-configured brightness, contrast, and color settings (User allows full customization, Reader mode optimized for text-heavy content)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5],
                 names: &["User", "FPS", "Racing", "RTS", "RPG", "Reader"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::BLACK_EQUALIZER,
             name: "black_equalizer",
+            display_name: "Black Equalizer",
             category: Category::Gaming,
-            description: "Black equalizer level (0-20)",
+            description: "Shadow detail enhancement that brightens dark areas without washing out the entire image, making enemies visible in shadows (higher values increase visibility in dark scenes)",
             constraint: Constraint::Range { min: 0, max: 20 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::RESPONSE_TIME,
             name: "response_time",
+            display_name: "Response Time",
             category: Category::Gaming,
-            description: "Response time / overdrive setting",
+            description: "Pixel response time overdrive setting controlling how fast pixels transition between colors (Faster reduces motion blur but may introduce overshoot ghosting artifacts)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Normal", "Fast", "Fastest"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::MOTION_BLUR_FREE,
             name: "motion_blur_free",
+            display_name: "Motion Blur Reduction",
             category: Category::Gaming,
-            description: "Motion blur reduction",
+            description: "Backlight strobing technology that reduces motion blur by turning off the backlight between frames for sharper motion (reduces brightness and may cause flicker sensitivity)",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::HDCR,
             name: "hdcr",
+            display_name: "Dynamic Contrast",
             category: Category::Gaming,
-            description: "High Dynamic Contrast Ratio",
+            description: "High Dynamic Contrast Ratio mode that dynamically adjusts backlight based on scene content for deeper blacks and brighter highlights (may cause brightness flickering in varied content)",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::FPS_COUNTER,
             name: "fps_counter",
+            display_name: "FPS Counter",
             category: Category::Gaming,
-            description: "FPS counter display and position (0-1=toggle, 1000-1004=positions)",
+            description: "On-screen frames-per-second display overlay showing real-time rendering performance with configurable screen position",
             constraint: Constraint::Enum {
                 values: &[0, 1, 1000, 1001, 1002, 1003, 1004],
                 names: &["Off", "On", "Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
             },
+            group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
         },
         Feature {
             code: FeatureCode::GAME_TIMER,
             name: "game_timer",
+            display_name: "Game Timer",
             category: Category::Gaming,
-            description: "Game timer display and position (0=off, 3000-3004=positions)",
+            description: "On-screen countdown or count-up timer overlay for tracking game sessions, speedruns, or managing break reminders with configurable screen position",
             constraint: Constraint::Enum {
                 values: &[0, 3000, 3001, 3002, 3003, 3004],
                 names: &["Off", "Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
             },
+            group: Some(FeatureGroupId::GameTimer),
             read_only: false,
         },
         Feature {
             code: FeatureCode::CROSSHAIR,
             name: "crosshair",
+            display_name: "Crosshair Overlay",
             category: Category::Gaming,
-            description: "Crosshair style and color (0-6=style, 1000-1002=color)",
+            description: "On-screen aiming reticle overlay with multiple style options and color choices for games without built-in crosshairs or for hip-fire aiming assistance",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6, 1000, 1001, 1002],
                 names: &["Off", "Style1", "Style2", "Style3", "Style4", "Style5", "Style6", "Red", "Green", "Blue"],
             },
+            group: Some(FeatureGroupId::Crosshair),
             read_only: false,
         },
         Feature {
             code: FeatureCode::ADAPTIVE_SYNC,
             name: "adaptive_sync",
+            display_name: "Adaptive Sync",
             category: Category::Gaming,
-            description: "Adaptive sync / FreeSync / G-Sync compatible",
+            description: "Variable Refresh Rate technology (AMD FreeSync / NVIDIA G-Sync Compatible) that synchronizes monitor refresh rate with GPU frame rate to eliminate screen tearing and reduce stuttering",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::OPTIX_SCOPE,
             name: "optix_scope",
+            display_name: "Optix Scope",
             category: Category::Gaming,
-            description: "Aiming scope overlay (0-1=toggle, 1000-1002=size, 2000-2002=ratio)",
+            description: "Magnified zoom window overlay for precision aiming in sniper scenarios with configurable size and aspect ratio (acts like a picture-in-picture zoom for center screen area)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 1000, 1001, 1002, 2000, 2001, 2002],
                 names: &["Off", "On", "Small", "Medium", "Large", "16:9", "4:3", "1:1"],
             },
+            group: Some(FeatureGroupId::OptixScope),
             read_only: false,
         },
         Feature {
             code: FeatureCode::AI_VISION,
             name: "ai_vision",
+            display_name: "AI Vision",
             category: Category::Gaming,
-            description: "AI-powered image enhancement",
+            description: "AI-powered image enhancement that automatically detects scene content and optimizes brightness, contrast, and color for improved visual clarity and enemy visibility",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         // ====================================================================
@@ -406,36 +497,44 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::PROFESSIONAL_MODE,
             name: "professional_mode",
+            display_name: "Professional Mode",
             category: Category::Display,
-            description: "Professional color space preset",
+            description: "Industry-standard color space presets for content creation (sRGB for web, Adobe RGB for print, DCI-P3 for cinema, Display P3 for Apple devices, REC.709 for HD video, REC.2020 for 4K/8K)",
             constraint: Constraint::Enum {
                 values: &[1, 2, 3, 4, 5, 6, 7],
                 names: &["sRGB", "Adobe RGB", "DCI-P3", "Display P3", "REC.709", "REC.2020", "Custom"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::EYE_CARE,
             name: "eye_care",
+            display_name: "Blue Light Filter",
             category: Category::Display,
-            description: "Blue light filter / eye care mode",
+            description: "Low blue light mode that reduces eye strain during extended viewing by filtering high-energy blue wavelengths (may shift color temperature warmer)",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::CONTRAST_ENHANCE,
             name: "contrast_enhance",
+            display_name: "Contrast Enhancement",
             category: Category::Display,
-            description: "Dynamic contrast enhancement level",
+            description: "Dynamic contrast processing with 5 levels of intensity to make images pop with deeper blacks and brighter highlights without clipping details",
             constraint: Constraint::Range { min: 0, max: 4 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::DISPLAY_HDR,
             name: "display_hdr",
+            display_name: "DisplayHDR Mode",
             category: Category::Display,
-            description: "DisplayHDR mode toggle",
+            description: "HDR processing toggle for High Dynamic Range content enabling wider color gamut and increased brightness range beyond SDR limits",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         // ====================================================================
@@ -444,97 +543,115 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::INPUT_SOURCE,
             name: "input_source",
+            display_name: "Video Input",
             category: Category::Display,
-            description: "Active video input source",
+            description: "Active video input source selection for switching between connected devices (HDMI 1/2, DisplayPort, or USB Type-C with DisplayPort Alt Mode)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::AUTO_SCAN,
             name: "auto_scan",
+            display_name: "Auto Input Detection",
             category: Category::Display,
-            description: "Auto input detection",
+            description: "Automatic input source switching that detects and switches to active video signals when the current input loses signal",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::PIP_PBP_MODE,
             name: "pip_pbp_mode",
+            display_name: "Multi-Input Mode",
             category: Category::Display,
-            description: "Multi-input display mode",
+            description: "Multi-input display mode: PIP (Picture-in-Picture) shows small secondary window, PBP (Picture-by-Picture) splits screen between two sources side-by-side",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Off", "PIP", "PBP"],
             },
+            group: Some(FeatureGroupId::PipConfig),
             read_only: false,
         },
         Feature {
             code: FeatureCode::PIP_SOURCE,
             name: "pip_source",
+            display_name: "PIP Video Source",
             category: Category::Display,
-            description: "Picture-in-picture source selection",
+            description: "Video input source for the secondary Picture-in-Picture window when PIP mode is enabled",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
+            group: Some(FeatureGroupId::PipConfig),
             read_only: false,
         },
         Feature {
             code: FeatureCode::PIP_SIZE,
             name: "pip_size",
+            display_name: "PIP Window Size",
             category: Category::Display,
-            description: "Picture-in-picture window size",
+            description: "Size preset for the Picture-in-Picture secondary window (Small, Medium, or Large relative to main display)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Small", "Medium", "Large"],
             },
+            group: Some(FeatureGroupId::PipConfig),
             read_only: false,
         },
         Feature {
             code: FeatureCode::PIP_LOCATION,
             name: "pip_location",
+            display_name: "PIP Window Position",
             category: Category::Display,
-            description: "Picture-in-picture window position",
+            description: "Screen corner position for the Picture-in-Picture secondary window overlay",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 4],
                 names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
             },
+            group: Some(FeatureGroupId::PipConfig),
             read_only: false,
         },
         Feature {
             code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
             name: "pbp_source_assignment",
+            display_name: "PBP Source Assignment",
             category: Category::Display,
-            description: "PBP source assignment (1000/1003=left, 2000/2003=right)",
+            description: "Left and right video source assignments for Picture-by-Picture split-screen mode",
             constraint: Constraint::Enum {
                 values: &[1000, 1003, 2000, 2003],
                 names: &["Left-HDMI1", "Left-TypeC", "Right-HDMI1", "Right-TypeC"],
             },
+            group: Some(FeatureGroupId::PbpConfig),
             read_only: false,
         },
         Feature {
             code: FeatureCode::PBP_SPLIT,
             name: "pbp_split",
+            display_name: "PBP Split Ratio",
             category: Category::Display,
-            description: "PBP split ratio configuration",
+            description: "Horizontal split ratio for Picture-by-Picture mode (currently only 50/50 equal split supported)",
             constraint: Constraint::Enum {
                 values: &[1],
                 names: &["50/50"],
             },
+            group: Some(FeatureGroupId::PbpConfig),
             read_only: false,
         },
         Feature {
             code: FeatureCode::ASPECT_RATIO,
             name: "aspect_ratio",
+            display_name: "Aspect Ratio Mode",
             category: Category::Display,
-            description: "Display aspect ratio mode",
+            description: "Display scaling and aspect ratio behavior for non-native resolutions (Auto detects source, other modes force specific scaling)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 6],
                 names: &["Mode0", "Mode1", "Mode2", "Mode3", "Auto"],
             },
+            group: None,
             read_only: false,
         },
         // ====================================================================
@@ -543,33 +660,41 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::TYPEC_PD_CHARGE,
             name: "typec_pd_charge",
+            display_name: "USB-C Power Delivery",
             category: Category::Power,
-            description: "USB Type-C Power Delivery charging",
+            description: "USB Type-C Power Delivery charging control enabling laptop charging through the monitor's USB-C port (up to 65W)",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::DEEP_SLEEP,
             name: "deep_sleep",
+            display_name: "Deep Sleep Mode",
             category: Category::Power,
-            description: "Deep sleep power saving mode",
+            description: "Ultra-low power consumption mode that powers down most monitor electronics when no signal is detected (slower wake-up time)",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::HDMI_CEC,
             name: "hdmi_cec",
+            display_name: "HDMI CEC Control",
             category: Category::Power,
-            description: "HDMI CEC device control",
+            description: "HDMI Consumer Electronics Control enabling device control commands over HDMI cable (power on/off synchronization with connected devices)",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::HDMI_21_FEATURES,
             name: "hdmi_21_features",
+            display_name: "HDMI 2.1 Features",
             category: Category::Display,
-            description: "HDMI 2.1 features (VRR, ALLM, etc.)",
+            description: "HDMI 2.1 advanced features including Variable Refresh Rate (VRR), Auto Low Latency Mode (ALLM), and Quick Frame Transport (QFT)",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         // ====================================================================
@@ -578,20 +703,24 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::OSD_TRANSPARENCY,
             name: "osd_transparency",
+            display_name: "OSD Transparency",
             category: Category::System,
-            description: "On-screen display transparency level",
+            description: "On-screen display menu transparency level with 6 levels from opaque to semi-transparent for seeing content behind menus",
             constraint: Constraint::Range { min: 0, max: 5 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::OSD_TIMEOUT,
             name: "osd_timeout",
+            display_name: "OSD Timeout",
             category: Category::System,
-            description: "OSD timeout in seconds (5-30 in 5s increments)",
+            description: "On-screen display menu auto-hide timeout in seconds (5-30s) before menus automatically disappear when inactive",
             constraint: Constraint::Enum {
                 values: &[5, 10, 15, 20, 25, 30],
                 names: &["5s", "10s", "15s", "20s", "25s", "30s"],
             },
+            group: None,
             read_only: false,
         },
         // ====================================================================
@@ -600,45 +729,53 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::KVM_MODE,
             name: "kvm_mode",
+            display_name: "KVM USB Mode",
             category: Category::KVM,
-            description: "KVM USB switching mode",
+            description: "Built-in KVM USB hub routing: Auto follows active video input, Upstream locks to upstream USB-B port, Type-C locks to USB-C port",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
         },
         Feature {
             code: FeatureCode::HDMI1_KVM,
             name: "hdmi1_kvm",
+            display_name: "HDMI 1 KVM Routing",
             category: Category::KVM,
-            description: "HDMI 1 KVM setting",
+            description: "USB hub routing preference when HDMI 1 input is active (Auto, Upstream, or Type-C)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
         },
         Feature {
             code: FeatureCode::HDMI2_KVM,
             name: "hdmi2_kvm",
+            display_name: "HDMI 2 KVM Routing",
             category: Category::KVM,
-            description: "HDMI 2 KVM setting",
+            description: "USB hub routing preference when HDMI 2 input is active (Auto, Upstream, or Type-C)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
         },
         Feature {
             code: FeatureCode::DP_KVM,
             name: "dp_kvm",
+            display_name: "DisplayPort KVM Routing",
             category: Category::KVM,
-            description: "DisplayPort KVM setting",
+            description: "USB hub routing preference when DisplayPort input is active (Auto, Upstream, or Type-C)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
         },
         // ====================================================================
@@ -647,20 +784,24 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::AUDIO_SELECT,
             name: "audio_select",
+            display_name: "Audio Source",
             category: Category::Audio,
-            description: "Audio input selection",
+            description: "Audio input source selection for monitor speakers independent of video source (allows listening to one device while viewing another)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DP", "Type-C"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::AUDIO_VOLUME,
             name: "audio_volume",
+            display_name: "Speaker Volume",
             category: Category::Audio,
-            description: "Audio volume (0-100%)",
+            description: "Built-in speaker volume level from 0 (mute) to 100 (maximum)",
             constraint: Constraint::Range { min: 0, max: 100 },
+            group: None,
             read_only: false,
         },
         // ====================================================================
@@ -669,36 +810,44 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::MYSTIC_LIGHT,
             name: "mystic_light",
+            display_name: "Mystic Light RGB",
             category: Category::RGB,
-            description: "Mystic Light RGB on/off toggle",
+            description: "MSI Mystic Light RGB LED toggle controlling ambient backlighting effects on monitor rear panel",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::MYSTIC_LIGHT_MODE,
             name: "mystic_light_mode",
+            display_name: "RGB Effect Mode",
             category: Category::RGB,
-            description: "Mystic Light RGB effect/mode (0-11)",
+            description: "MSI Mystic Light effect selection with 12 different RGB animation patterns (Rainbow, Meteor, Planet, Breathing, etc.)",
             constraint: Constraint::Range { min: 0, max: 11 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::RGB_BRIGHTNESS,
             name: "rgb_brightness",
+            display_name: "RGB LED Brightness",
             category: Category::RGB,
-            description: "RGB LED brightness level (0-11)",
+            description: "RGB ambient backlight intensity level with 12 steps from off to maximum LED brightness",
             constraint: Constraint::Range { min: 0, max: 11 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::LOCAL_DIMMING,
             name: "local_dimming",
+            display_name: "Local Dimming Zones",
             category: Category::Display,
-            description: "Local dimming zones (0=off, 1=on, 11=custom)",
+            description: "Zone-based backlight dimming for OLED burn-in protection (Off disables, On enables automatic dimming, Custom allows manual configuration)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 11],
                 names: &["Off", "On", "Custom"],
             },
+            group: None,
             read_only: false,
         },
         // ====================================================================
@@ -707,128 +856,454 @@ fn create_feature_list() -> Vec<Feature> {
         Feature {
             code: FeatureCode::PIXEL_SHIFT,
             name: "pixel_shift",
+            display_name: "Pixel Shift",
             category: Category::OLED,
-            description: "Pixel shift for OLED burn-in protection",
+            description: "OLED burn-in prevention that periodically shifts the entire image by a few pixels to prevent static UI elements from causing permanent image retention",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::AI_DETECTION,
             name: "ai_detection",
+            display_name: "AI Burn-in Detection",
             category: Category::OLED,
-            description: "AI-powered burn-in detection (0-2)",
+            description: "AI-powered burn-in risk detection with 3 sensitivity levels that automatically identifies static screen elements and applies protective measures",
             constraint: Constraint::Range { min: 0, max: 2 },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::SCREEN_SAVER,
             name: "screen_saver",
+            display_name: "Screen Saver Mode",
             category: Category::OLED,
-            description: "Screen saver mode (0-1=toggle, 1000-1001=config)",
+            description: "Automatic screen saver activation after detecting prolonged static content to prevent OLED burn-in (activates dimming or pixel orbit)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 1000, 1001],
                 names: &["Off", "On", "Config0", "Config1"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::LOGO_DETECTION,
             name: "logo_detection",
+            display_name: "Logo Burn-in Protection",
             category: Category::OLED,
-            description: "Static logo detection (0-1=toggle, 1000-1002=sensitivity)",
+            description: "Detects static channel logos or app icons and automatically dims those regions with 3 sensitivity levels to prevent OLED burn-in",
             constraint: Constraint::Enum {
                 values: &[0, 1, 1000, 1001, 1002],
                 names: &["Off", "On", "Low", "Medium", "High"],
             },
+            group: Some(FeatureGroupId::LogoProtection),
             read_only: false,
         },
         Feature {
             code: FeatureCode::BOUNDARY_DETECTION,
             name: "boundary_detection",
+            display_name: "Letterbox Protection",
             category: Category::OLED,
-            description: "Static border/letterbox detection (0-1=toggle, 1000-1002=sensitivity)",
+            description: "Detects static black bars from ultrawide or letterboxed content and dims those regions with 3 sensitivity levels to prevent OLED burn-in",
             constraint: Constraint::Enum {
                 values: &[0, 1, 1000, 1001, 1002],
                 names: &["Off", "On", "Low", "Medium", "High"],
             },
+            group: Some(FeatureGroupId::BoundaryProtection),
             read_only: false,
         },
         Feature {
             code: FeatureCode::TASKBAR_DETECTION,
             name: "taskbar_detection",
+            display_name: "Taskbar Protection",
             category: Category::OLED,
-            description: "Windows taskbar burn-in protection",
+            description: "Windows taskbar-specific burn-in protection that detects and dims the taskbar region to prevent OLED image retention",
             constraint: Constraint::Boolean,
+            group: Some(FeatureGroupId::TaskbarProtection),
             read_only: false,
         },
         // Additional validated features from Windows capture
         Feature {
             code: FeatureCode::AUDIO_PICTURE_MODE,
             name: "audio_picture_mode",
+            display_name: "Audio/Picture Preset",
             category: Category::Audio,
-            description: "Audio/Picture mode selection",
+            description: "Combined audio and picture mode selection preset (purpose unclear from capture data)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2],
                 names: &["Mode0", "Mode1", "Mode2"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::ALARM_CLOCK,
             name: "alarm_clock",
+            display_name: "Alarm Timer System",
             category: Category::OLED,
-            description: "Alarm clock/timer system (0=off, 1xxx=timer1, 2xxx=timer2, 3xxx=timer3)",
+            description: "Multi-timer alarm system with 3 independent countdown timers for break reminders or scheduled shutdowns",
             constraint: Constraint::Enum {
                 values: &[0, 1000, 1001, 2000, 2001, 3000, 3001, 3002, 3003, 3004, 3005, 3006],
                 names: &["Off", "Timer1-0", "Timer1-1", "Timer2-0", "Timer2-1",
                          "Timer3-0", "Timer3-1", "Timer3-2", "Timer3-3", "Timer3-4", "Timer3-5", "Timer3-6"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::UNKNOWN_66,
             name: "unknown_66",
+            display_name: "Unknown Feature 66",
             category: Category::Display,
-            description: "Unknown display feature (possibly PBP-related)",
+            description: "Undocumented display feature captured from Windows software, possibly related to PBP configuration",
             constraint: Constraint::Enum {
                 values: &[1],
                 names: &["Value1"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::UNKNOWN_6E,
             name: "unknown_6e",
+            display_name: "Unknown Feature 6E",
             category: Category::Display,
-            description: "Unknown display feature",
+            description: "Undocumented display feature captured from Windows software with 4 possible values",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["Value0", "Value1", "Value2", "Value3"],
             },
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::UNKNOWN_8A,
             name: "unknown_8a",
+            display_name: "Unknown Feature 8A",
             category: Category::Power,
-            description: "Unknown connectivity feature",
+            description: "Undocumented connectivity/power feature captured from Windows software",
             constraint: Constraint::Boolean,
+            group: None,
             read_only: false,
         },
         Feature {
             code: FeatureCode::UNKNOWN_93,
             name: "unknown_93",
+            display_name: "Unknown Feature 93",
             category: Category::RGB,
-            description: "Unknown RGB/HDR feature (possibly dimming related)",
+            description: "Undocumented RGB/HDR feature captured from Windows software, possibly related to local dimming or HDR tone mapping",
             constraint: Constraint::Enum {
                 values: &[0, 5, 11],
                 names: &["Mode0", "Mode5", "Mode11"],
             },
+            group: None,
             read_only: false,
         },
         // More features can be added here...
     ]
 }
+
+/// Create the feature groups with virtual sub-features
+fn create_feature_groups() -> Vec<FeatureGroup> {
+    vec![
+        // ====================================================================
+        // Color Calibration Group
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::ColorCalibration,
+            name: "color_calibration",
+            display_name: "Color Calibration",
+            description: "RGB channel gains and color temperature presets for white point calibration",
+            category: Category::Display,
+            sub_features: vec![],  // Simple group, no sub-features
+        },
+        // ====================================================================
+        // FPS Counter Group (Composite Feature)
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::FpsCounter,
+            name: "fps_counter",
+            display_name: "FPS Counter",
+            description: "On-screen frames-per-second display with configurable position",
+            category: Category::Gaming,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable FPS Counter",
+                    description: "Toggle on-screen FPS display on or off",
+                    parent_code: FeatureCode::FPS_COUNTER,
+                    value_offset: 0,  // 0=Off, 1=On
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "position",
+                    display_name: "Position",
+                    description: "Screen position for the FPS counter overlay",
+                    parent_code: FeatureCode::FPS_COUNTER,
+                    value_offset: 1000,  // 1000-1004 for positions
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 3, 4],
+                        names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
+        },
+        // ====================================================================
+        // Game Timer Group (Composite Feature)
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::GameTimer,
+            name: "game_timer",
+            display_name: "Game Timer",
+            description: "On-screen countdown/count-up timer with configurable position",
+            category: Category::Gaming,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable Timer",
+                    description: "Toggle on-screen game timer on or off",
+                    parent_code: FeatureCode::GAME_TIMER,
+                    value_offset: 0,  // 0=Off, 3000+=On with position
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "position",
+                    display_name: "Position",
+                    description: "Screen position for the timer overlay",
+                    parent_code: FeatureCode::GAME_TIMER,
+                    value_offset: 3000,  // 3000-3004 for positions
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 3, 4],
+                        names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
+        },
+        // ====================================================================
+        // Crosshair Group (Composite Feature)
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::Crosshair,
+            name: "crosshair",
+            display_name: "Crosshair Overlay",
+            description: "On-screen aiming reticle with style and color options",
+            category: Category::Gaming,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable Crosshair",
+                    description: "Toggle crosshair overlay on or off",
+                    parent_code: FeatureCode::CROSSHAIR,
+                    value_offset: 0,  // 0=Off, 1+=On
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "style",
+                    display_name: "Style",
+                    description: "Crosshair reticle style selection",
+                    parent_code: FeatureCode::CROSSHAIR,
+                    value_offset: 1,  // 1-6 for styles
+                    constraint: Constraint::Enum {
+                        values: &[1, 2, 3, 4, 5, 6],
+                        names: &["Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6"],
+                    },
+                    requires_enabled: true,
+                },
+                SubFeature {
+                    name: "color",
+                    display_name: "Color",
+                    description: "Crosshair color selection",
+                    parent_code: FeatureCode::CROSSHAIR,
+                    value_offset: 1000,  // 1000-1002 for colors
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["Red", "Green", "Blue/White"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
+        },
+        // ====================================================================
+        // Optix Scope Group (Composite Feature)
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::OptixScope,
+            name: "optix_scope",
+            display_name: "Optix Scope",
+            description: "Magnified zoom window for precision aiming",
+            category: Category::Gaming,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable Scope",
+                    description: "Toggle zoom scope overlay on or off",
+                    parent_code: FeatureCode::OPTIX_SCOPE,
+                    value_offset: 0,  // 0=Off, 1=On
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "size",
+                    display_name: "Zoom Window Size",
+                    description: "Size of the magnified zoom window",
+                    parent_code: FeatureCode::OPTIX_SCOPE,
+                    value_offset: 1000,  // 1000-1002 for sizes
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["Small", "Medium", "Large"],
+                    },
+                    requires_enabled: true,
+                },
+                SubFeature {
+                    name: "aspect_ratio",
+                    display_name: "Aspect Ratio",
+                    description: "Aspect ratio of the zoom window",
+                    parent_code: FeatureCode::OPTIX_SCOPE,
+                    value_offset: 2000,  // 2000-2002 for ratios
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["16:9", "4:3", "1:1"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
+        },
+        // ====================================================================
+        // PIP Configuration Group
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::PipConfig,
+            name: "pip_config",
+            display_name: "Picture-in-Picture",
+            description: "Secondary video window configuration (requires PIP mode enabled)",
+            category: Category::Display,
+            sub_features: vec![],  // Simple group
+        },
+        // ====================================================================
+        // PBP Configuration Group
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::PbpConfig,
+            name: "pbp_config",
+            display_name: "Picture-by-Picture",
+            description: "Split-screen dual input configuration (requires PBP mode enabled)",
+            category: Category::Display,
+            sub_features: vec![],  // Simple group
+        },
+        // ====================================================================
+        // KVM Routing Group
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::KvmRouting,
+            name: "kvm_routing",
+            display_name: "KVM USB Routing",
+            description: "USB hub routing preferences for each video input",
+            category: Category::KVM,
+            sub_features: vec![],  // Simple group
+        },
+        // ====================================================================
+        // Logo Protection Group (Composite Feature)
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::LogoProtection,
+            name: "logo_detection",
+            display_name: "Logo Burn-in Protection",
+            description: "Detect and dim static logos to prevent OLED burn-in",
+            category: Category::OLED,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable Detection",
+                    description: "Toggle logo detection on or off",
+                    parent_code: FeatureCode::LOGO_DETECTION,
+                    value_offset: 0,  // 0=Off, 1=On
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "sensitivity",
+                    display_name: "Sensitivity",
+                    description: "Logo detection sensitivity level",
+                    parent_code: FeatureCode::LOGO_DETECTION,
+                    value_offset: 1000,  // 1000-1002 for sensitivity
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["Low", "Medium", "High"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
+        },
+        // ====================================================================
+        // Boundary Protection Group (Composite Feature)
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::BoundaryProtection,
+            name: "boundary_detection",
+            display_name: "Letterbox Protection",
+            description: "Detect and dim static borders to prevent OLED burn-in",
+            category: Category::OLED,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable Detection",
+                    description: "Toggle boundary detection on or off",
+                    parent_code: FeatureCode::BOUNDARY_DETECTION,
+                    value_offset: 0,  // 0=Off, 1=On
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "sensitivity",
+                    display_name: "Sensitivity",
+                    description: "Boundary detection sensitivity level",
+                    parent_code: FeatureCode::BOUNDARY_DETECTION,
+                    value_offset: 1000,  // 1000-1002 for sensitivity
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2],
+                        names: &["Low", "Medium", "High"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
+        },
+        // ====================================================================
+        // Taskbar Protection Group (Composite Feature)
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::TaskbarProtection,
+            name: "taskbar_detection",
+            display_name: "Taskbar Protection",
+            description: "Windows taskbar-specific burn-in protection",
+            category: Category::OLED,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable Detection",
+                    description: "Toggle taskbar detection on or off",
+                    parent_code: FeatureCode::TASKBAR_DETECTION,
+                    value_offset: 0,  // 0=Off, 1=On
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                // Note: Taskbar detection might not have separate sensitivity in protocol
+            ],
+        },
+    ]
+}
+
+/// Global feature groups registry
+pub static FEATURE_GROUPS: Lazy<HashMap<FeatureGroupId, FeatureGroup>> = Lazy::new(|| {
+    create_feature_groups()
+        .into_iter()
+        .map(|g| (g.id, g))
+        .collect()
+});
 
 #[cfg(test)]
 mod tests {
