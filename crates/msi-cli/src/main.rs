@@ -19,6 +19,14 @@ struct Cli {
     #[arg(short, long, global = true, action = clap::ArgAction::Count)]
     verbose: u8,
 
+    /// Output in JSON format
+    #[arg(long, global = true)]
+    json: bool,
+
+    /// Disable color output
+    #[arg(long, global = true)]
+    no_color: bool,
+
     #[command(subcommand)]
     command: Command,
 }
@@ -72,16 +80,12 @@ enum Command {
         category: Option<String>,
 
         /// Show only writable features
-        #[arg(short, long)]
+        #[arg(short = 'w', long)]
         writable: bool,
 
-        /// Disable color output
-        #[arg(long)]
-        no_color: bool,
-
-        /// Output in JSON format
-        #[arg(long)]
-        json: bool,
+        /// Show only readable (read-only) features
+        #[arg(short = 'r', long)]
+        readable: bool,
     },
 }
 
@@ -149,60 +153,103 @@ fn main() -> Result<()> {
         .init();
 
     let device_index = DeviceIndex::new(cli.device);
+    let json = cli.json;
+    let no_color = cli.no_color;
 
     match cli.command {
-        Command::List => cmd_list(),
-        Command::Info => cmd_info(device_index),
-        Command::Get { feature } => cmd_get(device_index, &feature),
+        Command::List => cmd_list(json),
+        Command::Info => cmd_info(device_index, json),
+        Command::Get { feature } => cmd_get(device_index, &feature, json),
         Command::Set { feature, value } => cmd_set(device_index, &feature, &value),
-        Command::Features { category, writable, no_color, json } =>
-            cmd_features(category, writable, no_color, json),
+        Command::Features { category, writable, readable } =>
+            cmd_features(category, writable, readable, no_color, json),
     }
 }
 
-fn cmd_list() -> Result<()> {
+fn cmd_list(json: bool) -> Result<()> {
     use msi_core::device::HidDevice;
-
-    println!("Detected MSI monitors:");
 
     let devices = HidDevice::enumerate()?;
 
-    for (i, device_info) in devices.iter().enumerate() {
-        let manufacturer = device_info.manufacturer_string().unwrap_or("Unknown");
-        let product = device_info.product_string().unwrap_or("Unknown");
-        let serial = device_info.serial_number().unwrap_or("");
+    if json {
+        use serde_json::json;
+        let devices_json: Vec<_> = devices.iter().enumerate().map(|(i, device_info)| {
+            let mut dev_json = json!({
+                "index": i,
+                "manufacturer": device_info.manufacturer_string().unwrap_or("Unknown"),
+                "product": device_info.product_string().unwrap_or("Unknown"),
+                "vendor_id": format!("{:04x}", device_info.vendor_id()),
+                "product_id": format!("{:04x}", device_info.product_id()),
+                "serial": device_info.serial_number().unwrap_or(""),
+            });
 
-        print!(
-            "  [{}] {} {} (VID:{:04x} PID:{:04x})",
-            i, manufacturer, product, device_info.vendor_id(), device_info.product_id()
-        );
+            // Try to get model name
+            if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
+                if let Some(obj) = dev_json.as_object_mut() {
+                    obj.insert("model".to_string(), json!(monitor.config().name));
+                }
+            }
+            dev_json
+        }).collect();
 
-        // Try to get model name by querying the device
-        if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
-            print!(" - {}", monitor.config().name);
+        let json_str = serde_json::to_string_pretty(&devices_json)
+            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+        println!("{}", json_str);
+    } else {
+        println!("Detected MSI monitors:");
+
+        for (i, device_info) in devices.iter().enumerate() {
+            let manufacturer = device_info.manufacturer_string().unwrap_or("Unknown");
+            let product = device_info.product_string().unwrap_or("Unknown");
+            let serial = device_info.serial_number().unwrap_or("");
+
+            print!(
+                "  [{}] {} {} (VID:{:04x} PID:{:04x})",
+                i, manufacturer, product, device_info.vendor_id(), device_info.product_id()
+            );
+
+            // Try to get model name by querying the device
+            if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
+                print!(" - {}", monitor.config().name);
+            }
+
+            println!(" S/N:{}", serial);
         }
-
-        println!(" S/N:{}", serial);
     }
 
     Ok(())
 }
 
-fn cmd_info(device_index: DeviceIndex) -> Result<()> {
+fn cmd_info(device_index: DeviceIndex, json: bool) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
     let info = monitor.info();
 
-    println!("Monitor Information:");
-    println!("  Device: {}", info);
-    println!("  Model: {} ({})", monitor.config().name, info.model_id);
-    println!("  Firmware: {}", info.firmware_version);
-    println!("  UART: {}", info.uart_version);
-    println!("  Serial: {}", info.serial_number);
+    if json {
+        use serde_json::json;
+        let info_json = json!({
+            "device": format!("{}", info),
+            "model_name": monitor.config().name,
+            "model_id": format!("{}", info.model_id),
+            "firmware_version": format!("{}", info.firmware_version),
+            "uart_version": info.uart_version,
+            "serial_number": format!("{}", info.serial_number),
+        });
+        let json_str = serde_json::to_string_pretty(&info_json)
+            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+        println!("{}", json_str);
+    } else {
+        println!("Monitor Information:");
+        println!("  Device: {}", info);
+        println!("  Model: {} ({})", monitor.config().name, info.model_id);
+        println!("  Firmware: {}", info.firmware_version);
+        println!("  UART: {}", info.uart_version);
+        println!("  Serial: {}", info.serial_number);
+    }
 
     Ok(())
 }
 
-fn cmd_get(device_index: DeviceIndex, feature_name: &str) -> Result<()> {
+fn cmd_get(device_index: DeviceIndex, feature_name: &str, json: bool) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
 
     // Get feature info from registry
@@ -215,18 +262,41 @@ fn cmd_get(device_index: DeviceIndex, feature_name: &str) -> Result<()> {
     // Try to get as integer first
     match monitor.get_feature(feature.code) {
         Ok(value) => {
-            // Try to get enum name if applicable
-            if let Some(name) = feature.constraint.enum_name(value) {
-                println!("{} = {} ({})", feature_name, value, name);
+            if json {
+                use serde_json::json;
+                let value_json = json!({
+                    "feature": feature_name,
+                    "value": value,
+                    "value_name": feature.constraint.enum_name(value),
+                });
+                let json_str = serde_json::to_string_pretty(&value_json)
+                    .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+                println!("{}", json_str);
             } else {
-                println!("{} = {}", feature_name, value);
+                // Try to get enum name if applicable
+                if let Some(name) = feature.constraint.enum_name(value) {
+                    println!("{} = {} ({})", feature_name, value, name);
+                } else {
+                    println!("{} = {}", feature_name, value);
+                }
             }
         }
         Err(msi_core::MonitorError::ProtocolError(ref msg)) if msg.contains("non-numeric value") => {
             // Extract string value from error message
             if let Some(start) = msg.find(": ") {
                 let string_value = &msg[start + 2..];
-                println!("{} = {}", feature_name, string_value);
+                if json {
+                    use serde_json::json;
+                    let value_json = json!({
+                        "feature": feature_name,
+                        "value": string_value,
+                    });
+                    let json_str = serde_json::to_string_pretty(&value_json)
+                        .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+                    println!("{}", json_str);
+                } else {
+                    println!("{} = {}", feature_name, string_value);
+                }
             } else {
                 return Err(msi_core::MonitorError::ProtocolError(msg.clone()));
             }
@@ -243,12 +313,12 @@ fn cmd_set(device_index: DeviceIndex, feature_name: &str, value_str: &str) -> Re
     // Use smart string parsing
     monitor.set_from_string(feature_name, value_str)?;
 
-    println!("Set {} to {}", feature_name, value_str);
+    tracing::info!("Set {} to {}", feature_name, value_str);
 
     Ok(())
 }
 
-fn cmd_features(category_filter: Option<String>, writable_only: bool, no_color: bool, json_output: bool) -> Result<()> {
+fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_only: bool, no_color: bool, json_output: bool) -> Result<()> {
     let mut features = if let Some(cat_str) = category_filter {
         let category = match cat_str.to_lowercase().as_str() {
             "display" => Category::Display,
@@ -271,9 +341,17 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, no_color: 
         FEATURE_REGISTRY.all().iter().collect()
     };
 
-    // Filter writable-only if requested
+    // Filter by read/write status
+    if writable_only && readable_only {
+        return Err(msi_core::MonitorError::ParseError(
+            "Cannot specify both --writable and --readable".to_string()
+        ));
+    }
     if writable_only {
         features.retain(|f| !f.read_only);
+    }
+    if readable_only {
+        features.retain(|f| f.read_only);
     }
 
     if features.is_empty() {

@@ -1,213 +1,375 @@
 # MSI MPG 491CQP Monitor Control
 
-Linux/macOS controller for the MSI MPG 491CQP monitor via DDC/CI and USB HID protocols.
+**Complete monitor control for Linux, macOS, and Windows via USB HID protocol.**
 
-**Control**: Video input switching, KVM mode, display settings, and more.
+Control all aspects of your MSI MPG 491CQP monitor: display settings, gaming features, KVM switching, RGB lighting, OLED protection, and more—all from the command line or GUI.
 
-**Documentation**: See **[docs/](docs/)** for complete documentation.
+## Features
 
-## Quick Start - KVM Control
+- 🖥️ **GUI Application** - Modern, responsive interface for all monitor controls
+- ⌨️ **CLI Tool** - Full-featured command-line interface with JSON output
+- 🎮 **66 Features** - Complete control over display, gaming, KVM, audio, RGB, and OLED settings
+- 🔄 **KVM Control** - Switch inputs and USB devices programmatically
+- 🚀 **Fast & Lightweight** - Native Rust implementation, small binaries
+- 📊 **Real-time Monitoring** - Live feature values with auto-refresh
+- 🌍 **Cross-platform** - Works on Linux, macOS, and Windows
 
-### Switch Video + USB Together (Recommended)
+## Quick Start
+
+### GUI Application
+
 ```bash
-# First, enable Auto mode (USB follows video input)
-uv run msi-kvm kvm auto
+# Build and run the GUI
+cargo run --release --bin msi-gui
 
-# Then switch inputs (video + USB automatically follow)
-uv run msi-kvm switch hdmi1    # Switch to HDMI-1 (video + USB)
-uv run msi-kvm switch hdmi2    # Switch to HDMI-2 (video + USB)
-uv run msi-kvm switch dp1      # Switch to DisplayPort-1 (video + USB)
-uv run msi-kvm switch dp2      # Switch to DisplayPort-2 (video + USB)
+# Or install system-wide
+cargo install --path crates/msi-gui
+msi-gui
 ```
 
-### Manual KVM Mode Control
+![GUI Screenshot](docs/images/gui-screenshot.png)
+
+### CLI Usage
+
 ```bash
-uv run msi-kvm kvm auto        # Auto-switch USB with video (recommended)
-uv run msi-kvm kvm upstream    # Lock USB to upstream port
-uv run msi-kvm kvm typec       # Lock USB to Type-C port
+# List detected monitors
+cargo run --bin msi-monitor -- list
+
+# Get monitor information
+cargo run --bin msi-monitor -- info
+
+# Get current brightness
+cargo run --bin msi-monitor -- get brightness
+
+# Set brightness to 75%
+cargo run --bin msi-monitor -- set brightness 75
+
+# List all available features
+cargo run --bin msi-monitor -- features
+
+# Filter by category
+cargo run --bin msi-monitor -- features --category gaming
+
+# Show only writable features
+cargo run --bin msi-monitor -- features --writable
+
+# JSON output for scripting
+cargo run --bin msi-monitor -- --json get brightness
+cargo run --bin msi-monitor -- --json features
 ```
 
-In Auto mode, USB follows video input automatically via DDC/CI control.
+### KVM Control Examples
 
-## Hardware Details
-- **Model:** MSI MPG 491C OLED (Model code: FALCON)
-- **Product Code:** 16296 (0x3fa8)
-- **DDC/CI:** Supported via I2C bus `/dev/i2c-0`
-- **VCP Version:** 2.1 (MCCS 2.0)
-
-## What Works via DDC/CI
-
-### Standard Input Switching
-**VCP Code 0x60** (Input Source) - Confirmed working:
-- `0x0f` - DisplayPort-1
-- `0x10` - DisplayPort-2
-- `0x11` - HDMI-1
-- `0x12` - HDMI-2
-
-**Usage:**
 ```bash
-./test-switch.sh 0x11  # Switch to HDMI-1
-./test-switch.sh 0x10  # Switch to DisplayPort-2
+# Switch to HDMI-1
+cargo run --bin msi-monitor -- set video_source 4  # HDMI-1
+
+# Switch to DisplayPort-1
+cargo run --bin msi-monitor -- set video_source 1  # DP-1
+
+# Enable KVM Auto mode (USB follows video input)
+cargo run --bin msi-monitor -- set kvm_mode 0  # Auto
+
+# Gaming mode profiles
+cargo run --bin msi-monitor -- set gaming_mode 1   # FPS
+cargo run --bin msi-monitor -- set gaming_mode 4   # RPG
+cargo run --bin msi-monitor -- set fps_counter on
 ```
 
-### Other Standard Controls
-- Brightness (0x10)
-- Contrast (0x12)
-- Audio volume (0x62)
-- Color temperature (0x14, 0x0C)
-- RGB gains (0x16, 0x18, 0x1A)
-- Power mode (0xD6)
-- OSD settings (0xCA, 0xCC)
+## Installation
 
-## How It Works
+### Prerequisites
 
-### Video Input Switching
-Uses standard DDC/CI VCP code **0x60** (Input Source) to switch monitor video input.
-
-### USB Switching
-Monitor has built-in **KVM Auto mode** that automatically switches USB devices to follow the active video input. No additional USB commands needed.
-
-**One-time setup:** Set "KVM Mode" to "Auto" in monitor OSD (Settings → KVM → Mode → Auto)
-
-### Sleeping Computers
-For switching to sleeping/powered-off computers, use the Wake-on-LAN integration:
+**Linux:**
 ```bash
-uv run msi-kvm-wake hdmi2  # Wakes computer via WoL, then switches
+# Debian/Ubuntu
+sudo apt install libusb-1.0-0-dev pkg-config libudev-dev
+
+# Fedora
+sudo dnf install systemd-devel libusb-devel
+
+# Arch
+sudo pacman -S libusb systemd
 ```
 
-See `sleep-workarounds.md` for setup details.
-
-## Investigation Results
-
-Extensive reverse engineering successfully completed:
-
-✅ **Video switching** - VCP 0x60 works perfectly
-✅ **USB switching** - Works via monitor's Auto mode
-✅ **KVM mode control** - USB HID protocol reverse engineered and working!
-✅ **Windows utility** - Uses DDC/CI for video switching (VCP 0x60)
-✅ **Wake-on-LAN** - Solves sleeping computer issue
-
-### What We Tested
-
-1. **USB HID** - Wireshark capture confirmed Windows utility doesn't use USB HID (only 3 enumeration packets)
-2. **Vendor VCP codes** - Tested 0xE6, 0xF1, 0xF4, 0xFE, 0xFF - all read-only or non-functional
-3. **JSON config analysis** - MSI tool's config shows KVM settings have no DDC/CI mapping (`CmdByte: null`)
-4. **Direct code testing** - Codes 0x5C, 0x69, 0x83-0x87 all return "unsupported"
-5. **Manual analysis** - Confirmed three KVM modes (Auto/Upstream/Type C)
-
-### Protocol Discovery
-
-**Method:** Reverse engineering via:
-1. Analysis of [msigd](https://github.com/couriersud/msigd) open-source project
-2. Windows USB packet capture (Wireshark/USBPcap)
-3. Protocol analysis and testing
-
-**Discovery:** Monitor uses custom ASCII protocol over USB HID device (1462:3fa4):
-- **Report ID:** 0x01 (critical - 0x00 doesn't work!)
-- **Command format:** `[5b][feature_5chars][value_3digits]\r`
-- **Feature code:** 5-character hex encoded as ASCII 0x30-0x3F
-- **KVM mode feature:** `008>0` (0x08E0, where `>` = hex digit E)
-- **Values:** 3-digit decimal (000=Auto, 001=Upstream, 002=Type-C)
-- **Transport:** USB HID interrupt endpoint, 65-byte reports
-
-**Credits**: Protocol understanding based on [msigd](https://github.com/couriersud/msigd) codebase. Our unique contributions: KVM control documentation, timing requirements (500ms POST_SET_DELAY), OLED protection features, and MPG 491CQP validation.
-
-See **[docs/protocol/](docs/protocol/)** for complete protocol specification.
-
-## Manufacturer-Specific VCP Codes
-
-Probing revealed **5 responsive vendor codes:**
-
-| Code | Current Value | Writable | Notes |
-|------|---------------|----------|-------|
-| 0xE6 | `0x00010001` | No | Unknown function |
-| 0xF1 | `0x00000000` | No | Unknown function |
-| 0xF4 | `0x00000000` | No | Unknown function |
-| 0xFE | `0x00000000` | No | Unknown function |
-| 0xFF | `0x00010000` | No | Listed in capabilities, read-only |
-
-**None of these control KVM mode.** Tested exhaustively - all are either read-only or have no effect on KVM functionality.
-
-## Tools
-
-- `test-switch.sh` - Switch video inputs via DDC/CI
-- `probe-vendor-codes.sh` - Scan for manufacturer-specific VCP codes
-
-## Dependencies
-
-### System packages
+**macOS:**
 ```bash
-sudo apt install ddcutil ddccontrol libusb-1.0-0-dev libudev-dev
+# Install Homebrew if needed
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# Install libusb
+brew install libusb
 ```
 
-### Python dependencies (managed by uv)
-```bash
-# Install uv if not already installed
-curl -LsSf https://astral.sh/uv/install.sh | sh
+**Windows:**
+- No additional dependencies required
+- May need to install USB HID driver (usually automatic)
 
-# Sync dependencies
-uv sync
+### Build from Source
+
+```bash
+# Clone repository
+git clone https://github.com/yourusername/msi-mpg-491cqp-control
+cd msi-mpg-491cqp-control
+
+# Build release binaries
+cargo build --release
+
+# Binaries will be in target/release/
+# - msi-monitor (CLI)
+# - msi-gui (GUI)
 ```
 
-### HID device permissions
-To access the monitor's HID device without sudo:
+### USB Permissions (Linux)
+
+To access the monitor without sudo:
+
 ```bash
-sudo cp 99-msi-monitor.rules /etc/udev/rules.d/
+# Copy udev rule
+sudo cp config/udev/99-msi-monitor.rules /etc/udev/rules.d/
+
+# Reload udev rules
 sudo udevadm control --reload-rules
 sudo udevadm trigger
+
+# Add your user to plugdev group
+sudo usermod -a -G plugdev $USER
+
+# Log out and back in, or reboot
 ```
 
-Then unplug and replug the monitor's USB cable, or reboot.
+## Available Features
 
-## Monitor Capabilities Summary
+### Display Settings (8 features)
+- **brightness** - Screen brightness (0-100%)
+- **contrast** - Screen contrast (0-100%)
+- **sharpness** - Image sharpness (0-5)
+- **color_temperature** - Color preset (Normal, Warm, Cool, Custom, sRGB, Adobe RGB)
+- **color_red/green/blue** - RGB gains (0-100%)
 
-Full capabilities output available via `ddcutil capabilities`.
+### Gaming Features (15 features)
+- **gaming_mode** - Preset profiles (User, FPS, Racing, RTS, RPG, Reader)
+- **black_equalizer** - Shadow detail enhancement (0-20)
+- **response_time** - Pixel response (Normal, Fast, Fastest)
+- **motion_blur_free** - Motion blur reduction (on/off)
+- **fps_counter** - Show FPS overlay (Off, On, Top-Left, Top-Right, etc.)
+- **crosshair** - Aiming crosshair styles and colors
+- **game_timer** - On-screen timer (Off, Top-Left, Top-Right, etc.)
+- **adaptive_sync** - FreeSync/G-Sync Compatible (on/off)
+- **optix_scope** - Zoom overlay (Off, On, sizes, aspect ratios)
+- **alarm_clock** - Timer alarm (Off, 30min, 1hr, 2hr, 3hr, 4hr)
+- **night_vision** - Low-light enhancement (0-20, AI mode)
+- **screen_assistance** - Grid overlays (Off, Grid1-5, Border1-5)
 
-Key specs:
-- **Controller:** Novatek
-- **Display Tech:** Active Matrix LCD (OLED)
-- **Usage Time:** Readable via VCP 0xC0
-- **Firmware:** Version readable via VCP 0xC9
+### KVM Features (7 features)
+- **kvm_mode** - USB switching (Auto, Upstream, Type-C)
+- **video_source** - Input selection (DP-1, DP-2, HDMI-1, HDMI-2, Type-C)
+- **pip_mode** - Picture-in-Picture (Off, PIP, PBP)
+- **pbp_split** - PBP split ratio (1:1, 3:1, 1:3, etc.)
+- **pip_input** - PIP video source
+- **pip_size/position** - PIP window control
 
----
+### Audio Features (4 features)
+- **audio_volume** - Speaker volume (0-100)
+- **audio_select** - Audio source selection
+- **audio_mute** - Mute toggle
+
+### RGB Lighting (2 features)
+- **mystic_light** - RGB mode (Off, Rainbow, Meteor, Planet, etc.)
+- **rgb_color** - RGB color selection
+
+### OLED Protection (6 features)
+- **pixel_shift** - Pixel shift amount (0-5)
+- **screen_saver** - Screensaver timeout (Off, 5min, 10min, 15min, 30min)
+- **logo_brightness** - LED logo brightness (0-100%)
+- **oled_care** - OLED maintenance features
+
+### Power & System (24 features)
+- **power_led** - Power LED on/off
+- **hdmi_21_features** - HDMI 2.1 features
+- **eye_saver** - Blue light filter (on/off)
+- **refresh_rate** - Current refresh rate (read-only)
+- **freesync_status** - FreeSync status (read-only)
+- **hdr_status** - HDR mode status (read-only)
+- **model_id** - Monitor model identifier (read-only)
+- **fw_version** - Firmware version (read-only)
+- **uart_version** - UART controller version (read-only)
+
+**Total: 66 features** across 8 categories
+
+See `cargo run --bin msi-monitor -- features` for the complete list with current values.
+
+## Architecture
+
+```
+┌─────────────────────────────────────────┐
+│         msi-gui (GUI App)               │
+│    Modern egui-based interface         │
+│    Async I/O, real-time updates         │
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────┴──────────────────────────┐
+│      msi-monitor (CLI Tool)             │
+│   Command-line interface with JSON      │
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────┴──────────────────────────┐
+│         msi-core (Library)              │
+│  - Monitor abstraction                  │
+│  - USB HID protocol implementation      │
+│  - Feature registry (66 features)       │
+│  - Type-safe feature codes              │
+└──────────────┬──────────────────────────┘
+               │
+┌──────────────┴──────────────────────────┐
+│         USB HID Device                  │
+│    VID: 1462 (MSI)                      │
+│    PID: 3FA4 (MPG 491CQP)               │
+└─────────────────────────────────────────┘
+```
+
+## USB HID Protocol
+
+The MSI MPG 491CQP uses a custom ASCII-based protocol over USB HID:
+
+### Protocol Specification
+
+- **USB Device:** VID=0x1462, PID=0x3FA4
+- **Report ID:** 0x01 (critical - 0x00 doesn't work!)
+- **Report Size:** 65 bytes (1 byte Report ID + 64 byte data)
+- **Encoding:** ASCII characters 0x30-0x3F (characters '0' through '?')
+
+### Command Format
+
+**GET Command:**
+```
+[58][feature_5chars]\r
+```
+
+**SET Command:**
+```
+[5b][feature_5chars][value_5chars]\r
+```
+
+**Examples:**
+```
+Get brightness: 5800400\r
+Set brightness: 5b00400064\r  (sets to 100)
+```
+
+### Feature Code Encoding
+
+Feature codes are 16-bit values encoded as 5 ASCII characters:
+- Each hex digit encoded as ASCII 0x30-0x3F (offset by 0x30)
+- Example: Feature 0x0400 (brightness) → "00400"
+  - 0x0 → '0' (0x30)
+  - 0x4 → '4' (0x34)
+  - 0x0 → '0' (0x30)
+  - 0x0 → '0' (0x30)
+
+### Response Format
+
+**GET Response:**
+```
+[5b][feature_5chars][value_5chars]
+```
+
+**SET Response:**
+```
+5600+\r  (success)
+5600-\r  (failure)
+```
+
+See **[docs/protocol/usb-hid-reference.md](docs/protocol/usb-hid-reference.md)** for complete protocol documentation.
+
+## Hardware Details
+
+- **Model:** MSI MPG 491CQP QD-OLED
+- **USB VID:PID:** 1462:3FA4
+- **Panel:** 49" QD-OLED, 5120x1440, 144Hz
+- **Aspect Ratio:** 32:9 (super ultrawide)
+- **Inputs:** 2× DisplayPort 1.4, 2× HDMI 2.1, 1× USB-C (DP Alt Mode)
+- **USB Hub:** Built-in KVM with auto-switching
+- **DDC/CI:** Supported (VCP 2.1, MCCS 2.0)
 
 ## Documentation
 
-### For Users
-- **[Usage Guide](docs/guides/usage.md)** - Quick start and common use cases
-- **[Troubleshooting](docs/guides/troubleshooting.md)** - Common issues and solutions
-- **[API Documentation](src/msi_mpg_control/README.md)** - Python library reference
+### User Guides
+- **[CLI Reference](docs/guides/cli-reference.md)** - Complete CLI documentation
+- **[GUI Guide](docs/guides/gui-guide.md)** - GUI features and usage
+- **[Feature List](docs/guides/features.md)** - All 66 features explained
+- **[Troubleshooting](docs/guides/troubleshooting.md)** - Common issues
 
-### For Developers
-- **[USB HID Protocol](docs/protocol/usb-hid-reference.md)** - Complete protocol reference
-- **[Protocol Specification](docs/research/protocol-specification.md)** - Complete spec with evidence
-- **[Command Reference](docs/protocol/usb-hid-command-reference.md)** - All available commands
+### Developer Documentation
+- **[USB HID Protocol](docs/protocol/usb-hid-reference.md)** - Complete protocol spec
+- **[Feature Codes](docs/protocol/usb-hid-command-reference.md)** - All feature codes
+- **[Validated Commands](docs/protocol/validated-commands.md)** - Tested command reference
+- **[API Documentation](crates/msi-core/README.md)** - Rust library API
 
-### Hardware
-- **[KVM Switcher Mod](docs/hardware/hardware-kvm-mod.md)** - Physical button modification
-- **[Sleep Workarounds](docs/hardware/sleep-workarounds.md)** - USB power management fixes
+### Hardware Modifications
+- **[KVM Hardware Mod](docs/hardware/hardware-kvm-mod.md)** - Physical button modification
+- **[Sleep Workarounds](docs/hardware/sleep-workarounds.md)** - USB power management
 
 See **[docs/README.md](docs/README.md)** for complete documentation index.
 
----
+## Protocol Discovery
+
+This project builds on extensive reverse engineering work:
+
+### Method
+1. Analysis of [msigd](https://github.com/couriersud/msigd) open-source project
+2. Windows USB packet capture (Wireshark/USBPcap)
+3. Protocol analysis and extensive testing
+4. Comprehensive validation on MPG 491CQP hardware
+
+### Discoveries
+- ✅ **USB HID Protocol** - Complete ASCII protocol reverse-engineered
+- ✅ **66 Features** - Full feature set documented and validated
+- ✅ **KVM Control** - USB switching modes (Auto/Upstream/Type-C)
+- ✅ **OLED Protection** - Pixel shift, screensaver, OLED care features
+- ✅ **Timing Requirements** - Critical 200-500ms delays for SET operations
+- ✅ **Response Parsing** - GET and SET response formats documented
 
 ## Credits & Prior Art
 
-This project builds on extensive community work:
+**Protocol Foundation:**
+- **[msigd](https://github.com/couriersud/msigd)** by couriersud - Original MSI monitor control (40+ models)
+- Protocol encoding scheme and feature code structure
 
-- **[msigd](https://github.com/couriersud/msigd)** by couriersud - Original MSI monitor control project (40+ models supported)
-- **[ddcutil](https://www.ddcutil.com/)** - Comprehensive DDC/CI implementation
-- MSI Gaming Intelligence (Windows utility) - Protocol reverse engineering target
+**Our Contributions:**
+- Complete Rust implementation with type safety
+- GUI application with async I/O
+- CLI tool with JSON output and filtering
+- Full feature registry (66 features documented)
+- KVM control protocol documentation
+- OLED protection feature discovery
+- Comprehensive protocol testing and validation
+- Cross-platform support (Linux, macOS, Windows)
 
-**Our contributions**:
-- First documentation of USB HID KVM control protocol
-- Discovered OLED protection and screen saver features
-- Identified critical timing requirements (500ms POST_SET_DELAY)
-- Comprehensive protocol analysis and byte-level documentation
-- Full validation on MPG 491CQP model
+**Tools:**
+- **[ddcutil](https://www.ddcutil.com/)** - DDC/CI reference implementation
+- **Wireshark/USBPcap** - USB packet capture and analysis
+- MSI Gaming Intelligence (Windows utility) - Reverse engineering target
 
----
+## Contributing
+
+Contributions welcome! Areas of interest:
+- Testing on other MSI monitor models
+- Additional feature discovery
+- GUI improvements
+- Platform-specific enhancements
+- Documentation improvements
 
 ## License
 
-See [LICENSE](LICENSE) for details.
+MIT License - See [LICENSE](LICENSE) for details.
+
+---
+
+## Support
+
+- **Issues:** [GitHub Issues](https://github.com/yourusername/msi-mpg-491cqp-control/issues)
+- **Documentation:** [docs/](docs/)
+- **Protocol Specs:** [docs/protocol/](docs/protocol/)
+
+**Note:** This is an unofficial, community-developed tool. Not affiliated with or endorsed by MSI.

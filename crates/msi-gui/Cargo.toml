@@ -1,0 +1,24 @@
+[package]
+name = "msi-gui"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "GUI application for controlling MSI monitors"
+
+[[bin]]
+name = "msi-gui"
+path = "src/main.rs"
+
+[dependencies]
+msi-core = { path = "../msi-core" }
+eframe = { version = "0.30", default-features = false, features = [
+    "default_fonts",
+    "glow",
+    "wayland",
+    "x11",
+] }
+egui = "0.30"
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
