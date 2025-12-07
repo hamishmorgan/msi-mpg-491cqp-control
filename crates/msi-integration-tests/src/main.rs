@@ -550,8 +550,12 @@ fn run_tests(monitor: &mut Monitor, tests: &[TestCase], fail_fast: bool) -> Vec<
 fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
     let result = match test.operation {
         TestOperation::Read => {
-            // Determine if this is a sub-feature
-            let is_sub_feature = test.group.is_some() && test.feature_name.contains('_');
+            // Determine if this is a sub-feature by checking if the group has sub-features
+            let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
+                FEATURE_GROUPS.get(&group_id).map_or(false, |g| !g.sub_features.is_empty())
+            } else {
+                false
+            };
 
             if is_sub_feature {
                 // Read sub-feature
@@ -609,8 +613,12 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
             }
         }
         TestOperation::Write => {
-            // Determine if this is a sub-feature
-            let is_sub_feature = test.group.is_some() && test.feature_name.contains('_');
+            // Determine if this is a sub-feature by checking if the group has sub-features
+            let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
+                FEATURE_GROUPS.get(&group_id).map_or(false, |g| !g.sub_features.is_empty())
+            } else {
+                false
+            };
 
             if is_sub_feature {
                 // Write sub-feature
