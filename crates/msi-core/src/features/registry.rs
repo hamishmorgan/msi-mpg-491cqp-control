@@ -526,10 +526,10 @@ fn create_feature_list() -> Vec<Feature> {
             name: "professional_mode",
             display_name: "Professional Mode",
             category: Category::Display,
-            description: "Industry-standard color space presets for content creation (sRGB for web, Adobe RGB for print, DCI-P3 for cinema, Display P3 for Apple devices, REC.709 for HD video, REC.2020 for 4K/8K)",
+            description: "Color presets for different use cases",
             constraint: Constraint::Enum {
-                values: &[1, 2, 3, 4, 5, 6, 7],
-                names: &["sRGB", "Adobe RGB", "DCI-P3", "Display P3", "REC.709", "REC.2020", "Custom"],
+                values: &[0, 1, 2, 3, 4, 5, 6, 7],
+                names: &["Eco", "User", "Anti-Blue", "Movie", "Office", "sRGB", "Adobe RGB", "Display P3"],
             },
             group: None,
             read_only: false,
@@ -897,7 +897,7 @@ fn create_feature_list() -> Vec<Feature> {
             category: Category::OLED,
             description: "OLED burn-in prevention that periodically shifts the entire image by a few pixels to prevent static UI elements from causing permanent image retention",
             constraint: Constraint::Enum {
-                values: &[1, 2, 3],
+                values: &[0, 1, 2],
                 names: &["Slow", "Normal", "Fast"],
             },
             group: None,
