@@ -248,8 +248,10 @@ impl FeatureCode {
     // Power & Connectivity Features (0x80-0x8D)
     // ========================================================================
 
-    /// Type-C PD Charge (0x83)
-    pub const TYPEC_PD_CHARGE: Self = Self(*b"00830");
+    /// Display Info Overlay (0x83)
+    /// Shows on-screen info panel with: input source, native/physical resolution,
+    /// refresh rate, picture mode, HDR/SDR content type, and bit depth
+    pub const DISPLAY_INFO: Self = Self(*b"00830");
 
     /// Deep Sleep (0x88)
     pub const DEEP_SLEEP: Self = Self(*b"00880");
