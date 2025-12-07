@@ -8,6 +8,9 @@
 //! use msi_core::monitor::Monitor;
 //! use msi_core::types::DeviceIndex;
 //!
+//! // Initialize logging (optional - call once at startup)
+//! msi_core::init_logging();
+//!
 //! // Open first monitor
 //! let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
 //! println!("Monitor: {}", monitor.info());
@@ -27,6 +30,7 @@
 pub mod device;
 pub mod error;
 pub mod features;
+pub mod logging;
 pub mod monitor;
 pub mod protocol;
 pub mod types;
@@ -35,5 +39,6 @@ pub mod types;
 pub use device::{DeviceInfo as UsbDeviceInfo, HidDevice};
 pub use error::{MonitorError, Result};
 pub use features::FeatureCode;
+pub use logging::init_logging;
 pub use monitor::{DeviceInfo, Monitor, MonitorConfig};
 pub use protocol::{build_get_command, build_set_command, Response};

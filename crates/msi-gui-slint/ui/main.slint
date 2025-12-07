@@ -15,6 +15,7 @@ export struct FeatureData {
     enum-options: [string],
     is-loading: bool,
     category: string,
+    formatted-value: string, // Human-readable value for read-only displays
 }
 
 // Category for sidebar
@@ -58,7 +59,7 @@ component FeatureRow inherits Rectangle {
             alignment: start;
 
             if feature.read-only: Text {
-                text: "\{feature.value}";
+                text: feature.formatted-value;
                 font-family: "monospace";
                 color: Palette.foreground;
             }
@@ -66,11 +67,13 @@ component FeatureRow inherits Rectangle {
             if !feature.read-only && feature.control-type == "slider": HorizontalBox {
                 spacing: 8px;
                 Slider {
+                    min-width: 200px;
+                    horizontal-stretch: 1;
                     minimum: feature.min;
                     maximum: feature.max;
                     value: feature.value;
                     enabled: !feature.is-loading;
-                    changed(val) => { value-changed(feature.name, round(val)); }
+                    released => { value-changed(feature.name, round(self.value)); }
                 }
                 Text {
                     text: "\{feature.value}";

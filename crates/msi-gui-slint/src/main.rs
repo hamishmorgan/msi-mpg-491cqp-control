@@ -14,14 +14,7 @@ use std::time::Duration;
 slint::include_modules!();
 
 fn main() {
-    // Setup logging
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info")),
-        )
-        .with_target(false)
-        .init();
+    msi_core::init_logging();
 
     let app = MainWindow::new().unwrap();
 
@@ -68,10 +61,19 @@ fn main() {
         let name_str = name.to_string();
         if let Some(feature) = FEATURE_REGISTRY.get_by_name(&name_str) {
             state_set.borrow_mut().loading_features.insert(name_str.clone(), true);
+
+            // For enum types, map index back to actual enum value
+            let meta = feature.constraint.to_control_metadata();
+            let actual_value = if !meta.enum_values.is_empty() {
+                meta.enum_values.get(value as usize).copied().unwrap_or(value as u16)
+            } else {
+                value as u16
+            };
+
             let _ = cmd_tx_set.send(MonitorCommand::SetFeature {
                 code: feature.code,
                 name: name_str,
-                value: value as u16,
+                value: actual_value,
             });
         }
     });
@@ -193,10 +195,17 @@ fn build_features(
             let enum_options: Vec<slint::SharedString> =
                 meta.enum_names.iter().map(|n| (*n).into()).collect();
 
+            // For combobox, convert raw enum value to index position
+            let display_value = if !meta.enum_values.is_empty() {
+                meta.enum_values.iter().position(|&v| v == value).unwrap_or(0) as i32
+            } else {
+                value as i32
+            };
+
             FeatureData {
                 name: f.name.into(),
                 description: f.description.into(),
-                value: value as i32,
+                value: display_value,
                 min: meta.min as i32,
                 max: meta.max as i32,
                 read_only: f.read_only,
@@ -204,6 +213,7 @@ fn build_features(
                 enum_options: enum_options.as_slice().into(),
                 is_loading: *loading.get(f.name).unwrap_or(&false),
                 category: f.category.as_str().into(),
+                formatted_value: f.constraint.format_value(value).into(),
             }
         })
         .collect()
