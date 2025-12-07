@@ -3,7 +3,7 @@
 //! This demonstrates Tauri's architecture: Rust backend + Web frontend.
 //! The frontend (HTML/CSS/JS) is completely separate from the Rust code.
 
-use msi_core::features::{Category, Constraint, FEATURE_REGISTRY};
+use msi_core::features::{Category, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use serde::Serialize;
@@ -66,22 +66,13 @@ fn get_monitor_info(state: State<Mutex<AppState>>) -> Result<MonitorInfo, String
 
 #[tauri::command]
 fn get_categories() -> Vec<CategoryInfo> {
-    [
-        Category::Display,
-        Category::Gaming,
-        Category::KVM,
-        Category::Audio,
-        Category::RGB,
-        Category::OLED,
-        Category::Power,
-        Category::System,
-    ]
-    .iter()
-    .map(|c| CategoryInfo {
-        id: c.as_str().to_lowercase().replace(" ", "_"),
-        name: c.as_str().to_string(),
-    })
-    .collect()
+    Category::all()
+        .iter()
+        .map(|c| CategoryInfo {
+            id: c.as_str().to_lowercase().replace(" ", "_"),
+            name: c.as_str().to_string(),
+        })
+        .collect()
 }
 
 #[tauri::command]
@@ -90,24 +81,17 @@ fn get_features() -> Vec<FeatureInfo> {
         .all()
         .iter()
         .map(|f| {
-            let (control_type, min, max, enum_options) = match &f.constraint {
-                Constraint::Range { min, max } => ("slider", *min, *max, Vec::new()),
-                Constraint::Boolean => ("checkbox", 0, 1, Vec::new()),
-                Constraint::Enum { values: _, names } => {
-                    let opts: Vec<String> = names.iter().map(|n| n.to_string()).collect();
-                    ("combobox", 0, names.len() as u16 - 1, opts)
-                }
-                Constraint::Any => ("label", 0, 65535, Vec::new()),
-            };
+            let meta = f.constraint.to_control_metadata();
+            let enum_options: Vec<String> = meta.enum_names.iter().map(|n| n.to_string()).collect();
 
             FeatureInfo {
                 name: f.name.to_string(),
                 description: f.description.to_string(),
                 category: f.category.as_str().to_string(),
                 read_only: f.read_only,
-                control_type: control_type.to_string(),
-                min,
-                max,
+                control_type: meta.control_type.as_str().to_string(),
+                min: meta.min,
+                max: meta.max,
                 enum_options,
             }
         })

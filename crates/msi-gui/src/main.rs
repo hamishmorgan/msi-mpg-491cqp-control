@@ -1,7 +1,7 @@
 //! MSI Monitor Control GUI with Async I/O
 
 use eframe::egui;
-use msi_core::features::{Category, Constraint, Feature, FeatureCode, FEATURE_REGISTRY};
+use msi_core::features::{Category, ControlType, Feature, FeatureCode, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
@@ -203,7 +203,7 @@ impl eframe::App for MonitorApp {
                     ui.vertical(|ui| {
                         ui.heading(egui::RichText::new("🖥️ MSI Monitor Control").size(20.0));
                         if let Some(info) = &self.monitor_info {
-                            ui.label(egui::RichText::new(info).size(12.0).color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new(info).size(12.0).weak());
                         }
                     });
 
@@ -222,7 +222,7 @@ impl eframe::App for MonitorApp {
 
                 if let Some(error) = &self.error_message {
                     ui.add_space(4.0);
-                    ui.colored_label(egui::Color32::RED, error);
+                    ui.label(egui::RichText::new(error).strong());
                 }
             });
 
@@ -249,24 +249,15 @@ impl eframe::App for MonitorApp {
 
                 ui.add_space(8.0);
 
-                for category in [
-                    Category::Display,
-                    Category::Gaming,
-                    Category::KVM,
-                    Category::Audio,
-                    Category::RGB,
-                    Category::OLED,
-                    Category::Power,
-                    Category::System,
-                ] {
+                for category in Category::all() {
                     if ui
                         .selectable_label(
-                            self.selected_category == Some(category),
+                            self.selected_category == Some(*category),
                             egui::RichText::new(category.as_str()).size(13.0),
                         )
                         .clicked()
                     {
-                        self.selected_category = Some(category);
+                        self.selected_category = Some(*category);
                     }
                 }
             });
@@ -301,25 +292,12 @@ impl eframe::App for MonitorApp {
                     ui.add_space(8.0);
 
                     // Get filtered features
-                    let mut features: Vec<_> = if let Some(category) = self.selected_category {
-                        FEATURE_REGISTRY.by_category(category)
-                    } else {
-                        FEATURE_REGISTRY.all().iter().collect()
-                    };
-
-                    // Apply search filter
-                    if !self.search_query.is_empty() {
-                        let query = self.search_query.to_lowercase();
-                        features.retain(|f| {
-                            f.name.to_lowercase().contains(&query)
-                                || f.description.to_lowercase().contains(&query)
-                        });
-                    }
+                    let features = FEATURE_REGISTRY.filter(self.selected_category, &self.search_query);
 
                     // Group by category
                     let mut current_category = None;
                     for feature in features {
-                        // Category header with better styling
+                        // Category header
                         if current_category != Some(feature.category) {
                             current_category = Some(feature.category);
                             if ui.available_width() > 0.0 {
@@ -327,9 +305,7 @@ impl eframe::App for MonitorApp {
                                 ui.horizontal(|ui| {
                                     ui.add_space(8.0);
                                     ui.heading(
-                                        egui::RichText::new(feature.category.as_str())
-                                            .size(16.0)
-                                            .color(egui::Color32::from_rgb(100, 149, 237)),
+                                        egui::RichText::new(feature.category.as_str()).size(16.0),
                                     );
                                 });
                                 ui.add_space(8.0);
@@ -351,6 +327,7 @@ impl MonitorApp {
         let current_value = self.feature_values.get(feature.name).and_then(|v| *v);
         let is_loading = self.loading_features.get(feature.name).copied().unwrap_or(false);
         let is_pending = self.pending_sets.contains_key(feature.name);
+        let meta = feature.constraint.to_control_metadata();
 
         // Use Grid for perfect column alignment
         ui.push_id(feature.name, |ui| {
@@ -365,37 +342,28 @@ impl MonitorApp {
                         ui.label(
                             egui::RichText::new(feature.description)
                                 .size(11.0)
-                                .color(ui.visuals().weak_text_color()),
+                                .weak(),
                         );
                     });
 
-                    // Column 2: Control (Grid ensures alignment)
+                    // Column 2: Control
                     ui.horizontal(|ui| {
                     if feature.read_only {
-                        // Read-only: just show value with consistent spacing
+                        // Read-only: show formatted value
                         if let Some(value) = current_value {
-                            let display = if let Some(name) = feature.constraint.enum_name(value) {
-                                format!("{} ({})", value, name)
-                            } else {
-                                value.to_string()
-                            };
-                            ui.label(
-                                egui::RichText::new(display)
-                                    .color(egui::Color32::LIGHT_BLUE)
-                                    .monospace(),
-                            );
+                            ui.label(egui::RichText::new(feature.constraint.format_value(value)).monospace());
                         } else {
-                            ui.label(egui::RichText::new("N/A").color(egui::Color32::GRAY));
+                            ui.label(egui::RichText::new("N/A").weak());
                         }
                     } else {
-                        // Writable: show control (Grid handles alignment)
-                        match &feature.constraint {
-                            Constraint::Range { min, max } => {
-                                let mut value = current_value.unwrap_or(*min);
+                        // Writable: show control based on type
+                        match meta.control_type {
+                            ControlType::Slider => {
+                                let mut value = current_value.unwrap_or(meta.min);
                                 let changed = ui
                                     .add_enabled(
                                         !is_loading,
-                                        egui::Slider::new(&mut value, *min..=*max)
+                                        egui::Slider::new(&mut value, meta.min..=meta.max)
                                             .show_value(true)
                                             .min_decimals(0)
                                             .max_decimals(0),
@@ -406,7 +374,7 @@ impl MonitorApp {
                                     self.set_feature_debounced(feature.name, value);
                                 }
                             }
-                            Constraint::Boolean => {
+                            ControlType::Checkbox => {
                                 let mut checked = current_value.unwrap_or(0) != 0;
                                 if ui
                                     .add_enabled(!is_loading, egui::Checkbox::new(&mut checked, ""))
@@ -418,8 +386,8 @@ impl MonitorApp {
                                     );
                                 }
                             }
-                            Constraint::Enum { values, names } => {
-                                let current = current_value.unwrap_or(values[0]);
+                            ControlType::Combobox => {
+                                let current = current_value.unwrap_or(meta.enum_values.first().copied().unwrap_or(0));
                                 let current_name = feature
                                     .constraint
                                     .enum_name(current)
@@ -430,7 +398,7 @@ impl MonitorApp {
                                     .selected_text(&current_name)
                                     .show_ui(ui, |ui| {
                                         ui.add_enabled_ui(!is_loading, |ui| {
-                                            for (val, name) in values.iter().zip(names.iter()) {
+                                            for (val, name) in meta.enum_values.iter().zip(meta.enum_names.iter()) {
                                                 if ui
                                                     .selectable_label(current == *val, *name)
                                                     .clicked()
@@ -441,7 +409,7 @@ impl MonitorApp {
                                         });
                                     });
                             }
-                            Constraint::Any => {
+                            ControlType::Label => {
                                 if let Some(value) = current_value {
                                     ui.label(egui::RichText::new(value.to_string()).monospace());
                                 } else {

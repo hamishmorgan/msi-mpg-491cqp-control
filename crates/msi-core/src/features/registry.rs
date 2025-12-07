@@ -19,6 +19,20 @@ pub enum Category {
 }
 
 impl Category {
+    /// Returns all categories in display order
+    pub fn all() -> &'static [Category] {
+        &[
+            Self::Display,
+            Self::Gaming,
+            Self::KVM,
+            Self::Audio,
+            Self::RGB,
+            Self::OLED,
+            Self::Power,
+            Self::System,
+        ]
+    }
+
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Display => "Display",
@@ -105,6 +119,28 @@ impl FeatureRegistry {
     /// Get all read-only features
     pub fn read_only(&self) -> Vec<&Feature> {
         self.features.iter().filter(|f| f.read_only).collect()
+    }
+
+    /// Filter features by category and/or search query
+    ///
+    /// - If `category` is `Some`, only features in that category are returned
+    /// - If `search` is non-empty, features are filtered by name or description containing the query (case-insensitive)
+    pub fn filter(&self, category: Option<Category>, search: &str) -> Vec<&Feature> {
+        let mut features: Vec<&Feature> = if let Some(cat) = category {
+            self.by_category(cat)
+        } else {
+            self.features.iter().collect()
+        };
+
+        if !search.is_empty() {
+            let query = search.to_lowercase();
+            features.retain(|f| {
+                f.name.to_lowercase().contains(&query)
+                    || f.description.to_lowercase().contains(&query)
+            });
+        }
+
+        features
     }
 }
 

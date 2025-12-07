@@ -7,7 +7,7 @@ use iced::widget::{
     text, text_input, Column, Row,
 };
 use iced::{Element, Length, Subscription, Task, Theme};
-use msi_core::features::{Category, Constraint, Feature, FeatureCode, FEATURE_REGISTRY};
+use msi_core::features::{Category, ControlType, Feature, FeatureCode, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
@@ -226,17 +226,6 @@ impl App {
         };
 
         // Sidebar
-        let categories = [
-            Category::Display,
-            Category::Gaming,
-            Category::KVM,
-            Category::Audio,
-            Category::RGB,
-            Category::OLED,
-            Category::Power,
-            Category::System,
-        ];
-
         let mut sidebar = column![text("Categories").size(14)]
             .push(
                 button(text("All Features"))
@@ -247,10 +236,10 @@ impl App {
             .padding(12)
             .width(160);
 
-        for cat in categories {
+        for cat in Category::all() {
             sidebar = sidebar.push(
                 button(text(cat.as_str()))
-                    .on_press(Message::SelectCategory(Some(cat)))
+                    .on_press(Message::SelectCategory(Some(*cat)))
                     .width(Length::Fill),
             );
         }
@@ -297,26 +286,27 @@ impl App {
 
         let feature_name = feature.name.to_string();
         let feature_desc = feature.description.to_string();
+        let meta = feature.constraint.to_control_metadata();
 
         let name_col = column![
             text(feature_name.clone()).size(14),
-            text(feature_desc).size(11).color([0.5, 0.5, 0.5]),
+            text(feature_desc).size(11),
         ]
         .width(260);
 
         let control: Element<Message> = if feature.read_only {
-            text(format!("{}", value)).into()
+            text(feature.constraint.format_value(value)).into()
         } else {
-            match &feature.constraint {
-                Constraint::Range { min, max } => {
+            match meta.control_type {
+                ControlType::Slider => {
                     let name = feature_name.clone();
-                    slider(*min..=*max, value, move |v| {
+                    slider(meta.min..=meta.max, value, move |v| {
                         Message::FeatureChanged(name.clone(), v)
                     })
                     .width(300)
                     .into()
                 }
-                Constraint::Boolean => {
+                ControlType::Checkbox => {
                     let name = feature_name.clone();
                     checkbox("", value != 0)
                         .on_toggle(move |checked| {
@@ -327,22 +317,22 @@ impl App {
                         })
                         .into()
                 }
-                Constraint::Enum { values, names } => {
-                    let options: Vec<String> = names.iter().map(|s| s.to_string()).collect();
-                    let selected = values
+                ControlType::Combobox => {
+                    let options: Vec<String> = meta.enum_names.iter().map(|s| s.to_string()).collect();
+                    let selected = meta.enum_values
                         .iter()
                         .position(|v| *v == value)
                         .and_then(|i| options.get(i).cloned());
                     let name = feature_name.clone();
-                    let enum_values = values.clone();
-                    let names_owned: Vec<String> = names.iter().map(|s| s.to_string()).collect();
+                    let enum_values = meta.enum_values.to_vec();
+                    let names_owned: Vec<String> = meta.enum_names.iter().map(|s| s.to_string()).collect();
                     pick_list(options, selected, move |s: String| {
                         let idx = names_owned.iter().position(|n| *n == s).unwrap_or(0);
                         Message::FeatureChanged(name.clone(), enum_values[idx])
                     })
                     .into()
                 }
-                Constraint::Any => text(format!("{}", value)).into(),
+                ControlType::Label => text(format!("{}", value)).into(),
             }
         };
 
@@ -359,21 +349,7 @@ impl App {
     }
 
     fn filtered_features(&self) -> Vec<&Feature> {
-        let mut features: Vec<_> = if let Some(category) = self.selected_category {
-            FEATURE_REGISTRY.by_category(category)
-        } else {
-            FEATURE_REGISTRY.all().iter().collect()
-        };
-
-        if !self.search_query.is_empty() {
-            let query = self.search_query.to_lowercase();
-            features.retain(|f| {
-                f.name.to_lowercase().contains(&query)
-                    || f.description.to_lowercase().contains(&query)
-            });
-        }
-
-        features
+        FEATURE_REGISTRY.filter(self.selected_category, &self.search_query)
     }
 
     fn subscription(&self) -> Subscription<Message> {

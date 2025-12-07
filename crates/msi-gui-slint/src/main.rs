@@ -2,7 +2,7 @@
 //!
 //! This demonstrates Slint's separation of UI (.slint files) from business logic (Rust).
 
-use msi_core::features::{Category, Constraint, FEATURE_REGISTRY};
+use msi_core::features::{Category, ControlType, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
@@ -36,22 +36,13 @@ fn main() {
     let _ = cmd_tx.send(MonitorCommand::RefreshAll);
 
     // Setup categories
-    let categories: Vec<CategoryData> = [
-        Category::Display,
-        Category::Gaming,
-        Category::KVM,
-        Category::Audio,
-        Category::RGB,
-        Category::OLED,
-        Category::Power,
-        Category::System,
-    ]
-    .iter()
-    .map(|c| CategoryData {
-        name: c.as_str().into(),
-        selected: false,
-    })
-    .collect();
+    let categories: Vec<CategoryData> = Category::all()
+        .iter()
+        .map(|c| CategoryData {
+            name: c.as_str().into(),
+            selected: false,
+        })
+        .collect();
     app.set_categories(categories.as_slice().into());
 
     // State
@@ -98,44 +89,23 @@ fn main() {
         category: Option<Category>,
         search: &str,
     ) -> Vec<FeatureData> {
-        let mut features: Vec<_> = if let Some(cat) = category {
-            FEATURE_REGISTRY.by_category(cat)
-        } else {
-            FEATURE_REGISTRY.all().iter().collect()
-        };
-
-        // Apply search filter
-        if !search.is_empty() {
-            let query = search.to_lowercase();
-            features.retain(|f| {
-                f.name.to_lowercase().contains(&query)
-                    || f.description.to_lowercase().contains(&query)
-            });
-        }
+        let features = FEATURE_REGISTRY.filter(category, search);
 
         features
             .iter()
             .map(|f| {
                 let value = values.get(f.name).and_then(|v| *v).unwrap_or(0);
-                let (control_type, min, max, enum_options) = match &f.constraint {
-                    Constraint::Range { min, max } => {
-                        ("slider".into(), *min as i32, *max as i32, Vec::new())
-                    }
-                    Constraint::Boolean => ("checkbox".into(), 0, 1, Vec::new()),
-                    Constraint::Enum { values: _, names } => {
-                        let opts: Vec<slint::SharedString> =
-                            names.iter().map(|n| (*n).into()).collect();
-                        ("combobox".into(), 0, names.len() as i32 - 1, opts)
-                    }
-                    Constraint::Any => ("label".into(), 0, 65535, Vec::new()),
-                };
+                let meta = f.constraint.to_control_metadata();
+                let control_type: slint::SharedString = meta.control_type.as_str().into();
+                let enum_options: Vec<slint::SharedString> =
+                    meta.enum_names.iter().map(|n| (*n).into()).collect();
 
                 FeatureData {
                     name: f.name.into(),
                     description: f.description.into(),
                     value: value as i32,
-                    min,
-                    max,
+                    min: meta.min as i32,
+                    max: meta.max as i32,
                     read_only: f.read_only,
                     control_type,
                     enum_options: enum_options.as_slice().into(),
