@@ -151,17 +151,40 @@ impl Monitor {
                 Ok(value)
             }
             Response::StringValue { value, .. } => {
-                // Try to parse string as number
-                match value.parse::<u16>() {
-                    Ok(v) => {
-                        tracing::info!(feature = %code, name = feature_name, value = v, elapsed_ms = elapsed_ms, "Feature read (string)");
-                        Ok(v)
+                // Some features return string identifiers that should be preserved
+                // Display controller returns "V59" which is a model identifier
+                let is_string_identifier = code == FeatureCode::REFRESH_RATE; // Display controller
+
+                if is_string_identifier {
+                    // For string identifiers, try to parse as-is first, then without prefix
+                    // This preserves "V59" as 59 for backward compatibility but logs the full string
+                    let cleaned = value.trim_start_matches('V').trim_start_matches('H');
+                    match cleaned.parse::<u16>() {
+                        Ok(v) => {
+                            tracing::info!(feature = %code, name = feature_name, value = v, string_id = %value, elapsed_ms = elapsed_ms, "Feature read (string identifier)");
+                            Ok(v)
+                        }
+                        Err(_) => {
+                            tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric string identifier");
+                            Err(MonitorError::ProtocolError(
+                                format!("Feature {} returned non-numeric string: {}", code, value)
+                            ))
+                        }
                     }
-                    Err(_) => {
-                        tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
-                        Err(MonitorError::ProtocolError(
-                            format!("Feature {} returned non-numeric value: {}", code, value)
-                        ))
+                } else {
+                    // Try to parse string as number, stripping common prefixes
+                    let cleaned = value.trim_start_matches('V').trim_start_matches('H');
+                    match cleaned.parse::<u16>() {
+                        Ok(v) => {
+                            tracing::info!(feature = %code, name = feature_name, value = v, string = %value, elapsed_ms = elapsed_ms, "Feature read (string)");
+                            Ok(v)
+                        }
+                        Err(_) => {
+                            tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
+                            Err(MonitorError::ProtocolError(
+                                format!("Feature {} returned non-numeric value: {}", code, value)
+                            ))
+                        }
                     }
                 }
             }
