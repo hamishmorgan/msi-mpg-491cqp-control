@@ -204,7 +204,7 @@ See `cargo run --bin msi-monitor -- features` for the complete list with current
 ```
 ┌─────────────────────────────────────────┐
 │         msi-gui (GUI App)               │
-│    Modern egui-based interface         │
+│   Dioxus-based desktop interface        │
 │    Async I/O, real-time updates         │
 └──────────────┬──────────────────────────┘
                │
