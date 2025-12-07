@@ -1053,9 +1053,49 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             id: FeatureGroupId::ColorCalibration,
             name: "color_calibration",
             display_name: "Color Calibration",
-            description: "RGB channel gains and color temperature presets for white point calibration",
+            description: "Color temperature presets and custom RGB gains. Presets (Cool/Normal/Warm) are quick selections; adjusting R/G/B gains switches to Customization mode.",
             category: Category::Display,
-            sub_features: vec![],  // Simple group, no sub-features
+            sub_features: vec![
+                SubFeature {
+                    name: "preset",
+                    display_name: "Temperature Preset",
+                    description: "Quick color temperature selection. Adjusting RGB gains changes this to Customization.",
+                    parent_code: FeatureCode::COLOR_TEMPERATURE,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 3],
+                        names: &["Cool", "Normal", "Warm", "Customization"],
+                    },
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "red",
+                    display_name: "Red Gain",
+                    description: "Red channel intensity (0-100)",
+                    parent_code: FeatureCode::COLOR_R,
+                    value_offset: 0,
+                    constraint: Constraint::Range { min: 0, max: 100 },
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "green",
+                    display_name: "Green Gain",
+                    description: "Green channel intensity (0-100)",
+                    parent_code: FeatureCode::COLOR_G,
+                    value_offset: 0,
+                    constraint: Constraint::Range { min: 0, max: 100 },
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "blue",
+                    display_name: "Blue Gain",
+                    description: "Blue channel intensity (0-100)",
+                    parent_code: FeatureCode::COLOR_B,
+                    value_offset: 0,
+                    constraint: Constraint::Range { min: 0, max: 100 },
+                    requires_enabled: false,
+                },
+            ],
         },
         // ====================================================================
         // FPS Counter Group
