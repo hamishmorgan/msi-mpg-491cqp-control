@@ -88,7 +88,7 @@ pub enum ValueHint {
 }
 
 /// Feature constraint for validation
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Constraint {
     /// Value must be in range [min, max]
     Range { min: u16, max: u16 },

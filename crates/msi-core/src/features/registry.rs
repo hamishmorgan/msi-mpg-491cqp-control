@@ -34,7 +34,7 @@ impl Category {
 }
 
 /// Feature definition with metadata
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Feature {
     pub code: FeatureCode,
     pub name: &'static str,

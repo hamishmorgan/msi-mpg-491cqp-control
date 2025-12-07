@@ -1,0 +1,12 @@
+[package]
+name = "msi-gui-iced"
+version = "0.1.0"
+edition = "2024"
+description = "MSI Monitor Control GUI - Iced version"
+
+[dependencies]
+msi-core = { path = "../msi-core" }
+iced = { version = "0.13", features = ["tokio"] }
+tokio = { version = "1", features = ["sync", "rt-multi-thread", "macros"] }
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
