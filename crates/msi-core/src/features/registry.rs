@@ -22,6 +22,7 @@ pub enum Category {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum FeatureGroupId {
     ColorCalibration,
+    InputSource,
     PipConfig,
     PbpConfig,
     FpsCounter,
@@ -589,7 +590,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
-            group: None,
+            group: Some(FeatureGroupId::InputSource),
             read_only: false,
         },
         Feature {
@@ -599,7 +600,7 @@ fn create_feature_list() -> Vec<Feature> {
             category: Category::Display,
             description: "Automatic input source switching that detects and switches to active video signals when the current input loses signal",
             constraint: Constraint::Boolean,
-            group: None,
+            group: Some(FeatureGroupId::InputSource),
             read_only: false,
         },
         Feature {
@@ -1106,6 +1107,39 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     value_offset: 0,
                     constraint: Constraint::Range { min: 0, max: 100 },
                     enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 },
+                },
+            ],
+        },
+        // ====================================================================
+        // Input Source Group
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::InputSource,
+            name: "input_source_group",
+            display_name: "Video Input",
+            description: "Video input source selection and automatic detection",
+            category: Category::Display,
+            sub_features: vec![
+                SubFeature {
+                    name: "source",
+                    display_name: "Active Input",
+                    description: "Select the video input source",
+                    parent_code: FeatureCode::INPUT_SOURCE,
+                    value_offset: 0,
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 3],
+                        names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+                    },
+                    enabled_when: EnableCondition::Always,
+                },
+                SubFeature {
+                    name: "auto_detect",
+                    display_name: "Auto Detect",
+                    description: "Automatically switch to active input when current loses signal",
+                    parent_code: FeatureCode::AUTO_SCAN,
+                    value_offset: 0,
+                    constraint: Constraint::Boolean,
+                    enabled_when: EnableCondition::Always,
                 },
             ],
         },
