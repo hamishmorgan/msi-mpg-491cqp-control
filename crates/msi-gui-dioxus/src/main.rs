@@ -3,7 +3,7 @@
 //! This demonstrates Dioxus's React-like architecture with RSX syntax.
 
 use dioxus::prelude::*;
-use msi_core::features::{Category, Constraint, Feature, FeatureCode, FEATURE_REGISTRY};
+use msi_core::features::{Category, ControlType, FeatureCode, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
@@ -155,34 +155,9 @@ fn App() -> Element {
     let current_state = state.read();
 
     // Filter features
-    let features: Vec<&Feature> = {
-        let mut features: Vec<_> = if let Some(category) = current_state.selected_category {
-            FEATURE_REGISTRY.by_category(category)
-        } else {
-            FEATURE_REGISTRY.all().iter().collect()
-        };
+    let features = FEATURE_REGISTRY.filter(current_state.selected_category, &current_state.search_query);
 
-        if !current_state.search_query.is_empty() {
-            let query = current_state.search_query.to_lowercase();
-            features.retain(|f| {
-                f.name.to_lowercase().contains(&query)
-                    || f.description.to_lowercase().contains(&query)
-            });
-        }
-
-        features
-    };
-
-    let categories = [
-        Category::Display,
-        Category::Gaming,
-        Category::KVM,
-        Category::Audio,
-        Category::RGB,
-        Category::OLED,
-        Category::Power,
-        Category::System,
-    ];
+    let categories = Category::all();
 
     rsx! {
         style { {include_str!("style.css")} }
@@ -229,9 +204,9 @@ fn App() -> Element {
                     }
                     for category in categories {
                         button {
-                            class: if current_state.selected_category == Some(category) { "selected" } else { "" },
+                            class: if current_state.selected_category == Some(*category) { "selected" } else { "" },
                             onclick: move |_| {
-                                state.write().selected_category = Some(category);
+                                state.write().selected_category = Some(*category);
                             },
                             {category.as_str()}
                         }
@@ -263,28 +238,17 @@ fn App() -> Element {
                     div { class: "feature-list",
                         for feature in features {
                             {
-                                let (control_type, min_val, max_val, enum_values, enum_names) = match &feature.constraint {
-                                    Constraint::Range { min, max } => ("slider".to_string(), *min, *max, vec![], vec![]),
-                                    Constraint::Boolean => ("checkbox".to_string(), 0, 1, vec![], vec![]),
-                                    Constraint::Enum { values, names } => (
-                                        "combobox".to_string(),
-                                        0,
-                                        values.len() as u16,
-                                        values.to_vec(),
-                                        names.iter().map(|s| s.to_string()).collect(),
-                                    ),
-                                    Constraint::Any => ("label".to_string(), 0, 65535, vec![], vec![]),
-                                };
+                                let meta = feature.constraint.to_control_metadata();
                                 rsx! {
                                     FeatureRow {
                                         feature_name: feature.name.to_string(),
                                         feature_desc: feature.description.to_string(),
                                         read_only: feature.read_only,
-                                        control_type: control_type,
-                                        min_val: min_val,
-                                        max_val: max_val,
-                                        enum_values: enum_values,
-                                        enum_names: enum_names,
+                                        control_type: meta.control_type,
+                                        min_val: meta.min,
+                                        max_val: meta.max,
+                                        enum_values: meta.enum_values.to_vec(),
+                                        enum_names: meta.enum_names.iter().map(|s| s.to_string()).collect(),
                                         value: current_state.feature_values.get(feature.name).and_then(|v| *v),
                                         is_loading: current_state.loading_features.get(feature.name).copied().unwrap_or(false),
                                         on_change: move |(name, value): (String, u16)| {
@@ -307,7 +271,7 @@ fn FeatureRow(
     feature_name: String,
     feature_desc: String,
     read_only: bool,
-    control_type: String,
+    control_type: ControlType,
     min_val: u16,
     max_val: u16,
     enum_values: Vec<u16>,
@@ -333,7 +297,7 @@ fn FeatureRow(
             div { class: "feature-control",
                 if read_only {
                     span { class: "readonly-value", {format!("{}", current)} }
-                } else if control_type == "slider" {
+                } else if control_type == ControlType::Slider {
                     input {
                         r#type: "range",
                         min: "{min_val}",
@@ -347,7 +311,7 @@ fn FeatureRow(
                         },
                     }
                     span { class: "slider-value", {format!("{}", current)} }
-                } else if control_type == "checkbox" {
+                } else if control_type == ControlType::Checkbox {
                     input {
                         r#type: "checkbox",
                         checked: current != 0,
@@ -357,7 +321,7 @@ fn FeatureRow(
                             on_change.call((name2.clone(), v));
                         },
                     }
-                } else if control_type == "combobox" {
+                } else if control_type == ControlType::Combobox {
                     select {
                         disabled: is_loading,
                         onchange: move |evt| {

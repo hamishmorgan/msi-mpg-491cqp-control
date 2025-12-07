@@ -165,6 +165,91 @@ impl Constraint {
             _ => None,
         }
     }
+
+    /// Format a value for display, including enum name if applicable
+    pub fn format_value(&self, value: u16) -> String {
+        match self {
+            Self::Boolean => {
+                if value != 0 { "On".to_string() } else { "Off".to_string() }
+            }
+            Self::Enum { values, names } => {
+                if let Some(idx) = values.iter().position(|&v| v == value) {
+                    if let Some(name) = names.get(idx) {
+                        return format!("{} ({})", name, value);
+                    }
+                }
+                value.to_string()
+            }
+            Self::Range { max, .. } if *max == 100 => {
+                format!("{}%", value)
+            }
+            _ => value.to_string(),
+        }
+    }
+
+    /// Extract UI control metadata from this constraint
+    pub fn to_control_metadata(&self) -> ControlMetadata {
+        match self {
+            Self::Range { min, max } => ControlMetadata {
+                control_type: ControlType::Slider,
+                min: *min,
+                max: *max,
+                enum_values: &[],
+                enum_names: &[],
+            },
+            Self::Boolean => ControlMetadata {
+                control_type: ControlType::Checkbox,
+                min: 0,
+                max: 1,
+                enum_values: &[],
+                enum_names: &[],
+            },
+            Self::Enum { values, names } => ControlMetadata {
+                control_type: ControlType::Combobox,
+                min: 0,
+                max: values.len() as u16,
+                enum_values: values,
+                enum_names: names,
+            },
+            Self::Any => ControlMetadata {
+                control_type: ControlType::Label,
+                min: 0,
+                max: 65535,
+                enum_values: &[],
+                enum_names: &[],
+            },
+        }
+    }
+}
+
+/// UI control type for rendering
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControlType {
+    Slider,
+    Checkbox,
+    Combobox,
+    Label,
+}
+
+impl ControlType {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            Self::Slider => "slider",
+            Self::Checkbox => "checkbox",
+            Self::Combobox => "combobox",
+            Self::Label => "label",
+        }
+    }
+}
+
+/// Metadata for rendering a UI control
+#[derive(Debug, Clone, PartialEq)]
+pub struct ControlMetadata {
+    pub control_type: ControlType,
+    pub min: u16,
+    pub max: u16,
+    pub enum_values: &'static [u16],
+    pub enum_names: &'static [&'static str],
 }
 
 #[cfg(test)]
