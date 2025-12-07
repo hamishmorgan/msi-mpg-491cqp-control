@@ -323,10 +323,10 @@ fn create_feature_list() -> Vec<Feature> {
             name: "color_temperature",
             display_name: "Color Temperature",
             category: Category::Display,
-            description: "White point color temperature preset adjusting the warmth or coolness of whites and grays for different viewing preferences or lighting conditions",
+            description: "White point color temperature preset",
             constraint: Constraint::Enum {
-                values: &[0, 1, 2, 3, 4, 5],
-                names: &["Normal", "Warm", "Cool", "Custom", "sRGB", "Adobe RGB"],
+                values: &[0, 1, 2, 3],
+                names: &["Cool", "Normal", "Warm", "Customization"],
             },
             group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
