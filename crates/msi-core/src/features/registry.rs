@@ -450,12 +450,25 @@ fn create_feature_list() -> Vec<Feature> {
             name: "crosshair",
             display_name: "Crosshair Overlay",
             category: Category::Gaming,
-            description: "On-screen aiming reticle overlay with multiple style options and color choices for games without built-in crosshairs or for hip-fire aiming assistance",
+            description: "On-screen aiming reticle overlay with multiple style options for games without built-in crosshairs or for hip-fire aiming assistance",
             constraint: Constraint::Enum {
-                values: &[0, 1, 2, 3, 4, 5, 6, 1000, 1001, 1002],
-                names: &["Off", "Style1", "Style2", "Style3", "Style4", "Style5", "Style6", "Red", "Green", "Blue"],
+                values: &[0, 1, 2, 3, 4, 5, 6],
+                names: &["Off", "Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6"],
             },
             group: Some(FeatureGroupId::Crosshair),
+            read_only: false,
+        },
+        Feature {
+            code: FeatureCode::CROSSHAIR_COLOR,
+            name: "crosshair_color",
+            display_name: "Crosshair Color",
+            category: Category::Gaming,
+            description: "Color selection for crosshair overlay (requires crosshair to be enabled)",
+            constraint: Constraint::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["Red", "Green", "Blue", "White"],
+            },
+            group: None,
             read_only: false,
         },
         Feature {
@@ -1111,18 +1124,6 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     constraint: Constraint::Enum {
                         values: &[1, 2, 3, 4, 5, 6],
                         names: &["Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6"],
-                    },
-                    requires_enabled: true,
-                },
-                SubFeature {
-                    name: "color",
-                    display_name: "Color",
-                    description: "Crosshair color selection",
-                    parent_code: FeatureCode::CROSSHAIR,
-                    value_offset: 1000,  // 1000-1002 for colors
-                    constraint: Constraint::Enum {
-                        values: &[0, 1, 2],
-                        names: &["Red", "Green", "Blue/White"],
                     },
                     requires_enabled: true,
                 },
