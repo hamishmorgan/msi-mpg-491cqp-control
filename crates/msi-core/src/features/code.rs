@@ -262,8 +262,9 @@ impl FeatureCode {
     /// HDMI 2.1 Features (0x8@ where @ = 0x40 in MSI encoding)
     pub const HDMI_21_FEATURES: Self = Self(*b"008@0");
 
-    /// Unknown Connectivity Feature (0x8A) - Possibly connectivity-related
-    pub const UNKNOWN_8A: Self = Self(*b"008A0");
+    /// Type-C PD Charge (0x8A)
+    /// USB Type-C Power Delivery charging control
+    pub const TYPEC_PD_CHARGE: Self = Self(*b"008A0");
 
     // ========================================================================
     // OSD Settings (0x81-0x82)
