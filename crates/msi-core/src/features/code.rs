@@ -88,7 +88,8 @@ impl FeatureCode {
     /// Current Picture Mode (0x12) - Read-only
     pub const CUR_MODE: Self = Self(*b"00120");
 
-    /// Refresh Rate Hz (0x15) - Read-only
+    /// Display Controller Board (0x15) - Read-only
+    /// Returns controller board model (e.g., "V59"), NOT the actual refresh rate
     pub const REFRESH_RATE: Self = Self(*b"00150");
 
     /// FreeSync Status (0x16) - Read-only
@@ -300,8 +301,8 @@ impl FeatureCode {
     // OLED Protection Features (0x900-0x9xx, 0x;x)
     // ========================================================================
 
-    /// Pixel Shift (0x900)
-    pub const PIXEL_SHIFT: Self = Self(*b"09000");
+    /// Pixel Shift (0x96)
+    pub const PIXEL_SHIFT: Self = Self(*b"00960");
 
     /// AI Burn-in Detection (0x;0 where ; = 0x3B)
     pub const AI_DETECTION: Self = Self(*b"00;00");
