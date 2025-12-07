@@ -468,7 +468,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["White", "Red", "Auto"],
             },
-            group: None,
+            group: Some(FeatureGroupId::Crosshair),
             read_only: false,
         },
         Feature {
