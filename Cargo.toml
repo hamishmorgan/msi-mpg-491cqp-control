@@ -2,6 +2,7 @@
 members = [
     "crates/msi-core",
     "crates/msi-cli",
+    "crates/msi-gui",
 ]
 resolver = "2"
 

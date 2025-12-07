@@ -1,0 +1,204 @@
+# msi-core
+
+**Rust library for controlling MSI monitors via USB HID protocol.**
+
+This is the core library that powers the `msi-monitor` CLI and `msi-gui` applications. It provides a type-safe, high-level API for monitor control.
+
+## Features
+
+- 🔧 **Type-safe API** - Strongly typed feature codes and values
+- 📋 **Feature Registry** - Complete registry of all 66 supported features
+- 🔌 **USB HID Protocol** - Low-level protocol implementation
+- 🚀 **Zero-copy parsing** - Efficient command/response handling
+- ✅ **Validated** - Extensively tested on MPG 491CQP hardware
+- 📦 **No async runtime** - Uses standard synchronous I/O
+
+## Quick Example
+
+```rust
+use msi_core::monitor::Monitor;
+use msi_core::types::DeviceIndex;
+use msi_core::features::FEATURE_REGISTRY;
+
+// Open the first MSI monitor
+let monitor = Monitor::open(DeviceIndex::new(0))?;
+
+// Get monitor information
+let info = monitor.info();
+println!("Model: {}", monitor.config().name);
+println!("Firmware: {}", info.firmware_version);
+
+// Get brightness
+let brightness_feature = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+let brightness = monitor.get_feature(brightness_feature.code)?;
+println!("Current brightness: {}", brightness);
+
+// Set brightness to 75
+monitor.set_feature(brightness_feature.code, 75)?;
+
+// Smart string parsing
+monitor.set_from_string("gaming_mode", "FPS")?;  // Uses enum name
+monitor.set_from_string("brightness", "75%")?;   // Accepts percentage
+monitor.set_from_string("fps_counter", "on")?;   // Boolean string
+```
+
+## API Overview
+
+### Monitor Control
+
+```rust
+use msi_core::monitor::Monitor;
+use msi_core::types::DeviceIndex;
+
+// Open monitor by index (0 = first monitor)
+let monitor = Monitor::open(DeviceIndex::new(0))?;
+
+// Get feature value (returns u16)
+let value = monitor.get_feature(feature_code)?;
+
+// Set feature value
+monitor.set_feature(feature_code, value)?;
+
+// Smart string parsing (handles %, on/off, enum names)
+monitor.set_from_string("brightness", "75%")?;
+```
+
+### Feature Registry
+
+```rust
+use msi_core::features::FEATURE_REGISTRY;
+
+// Look up feature by name
+let feature = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+println!("Code: {}", feature.code);
+println!("Description: {}", feature.description);
+println!("Read-only: {}", feature.read_only);
+
+// Get all features
+for feature in FEATURE_REGISTRY.all() {
+    println!("{}: {}", feature.name, feature.description);
+}
+
+// Filter by category
+for feature in FEATURE_REGISTRY.by_category(Category::Gaming) {
+    println!("{}", feature.name);
+}
+```
+
+### Feature Constraints
+
+```rust
+use msi_core::features::Constraint;
+
+match &feature.constraint {
+    Constraint::Range { min, max } => {
+        println!("Range: {} to {}", min, max);
+    }
+    Constraint::Enum { values, names } => {
+        for (val, name) in values.iter().zip(names.iter()) {
+            println!("{} = {}", name, val);
+        }
+    }
+    Constraint::Boolean => {
+        println!("Boolean: 0=off, 1=on");
+    }
+    Constraint::Any => {
+        println!("Any value accepted");
+    }
+}
+```
+
+### Device Enumeration
+
+```rust
+use msi_core::device::HidDevice;
+
+// List all detected MSI monitors
+let devices = HidDevice::enumerate()?;
+
+for (i, device_info) in devices.iter().enumerate() {
+    println!("Monitor {}: {} {}",
+        i,
+        device_info.manufacturer_string().unwrap_or("Unknown"),
+        device_info.product_string().unwrap_or("Unknown")
+    );
+}
+```
+
+## Feature Categories
+
+The feature registry organizes 66 features into 8 categories:
+
+- **Display** (8 features) - Brightness, contrast, color settings
+- **Gaming** (15 features) - Gaming modes, crosshair, FPS counter
+- **KVM** (7 features) - Input switching, PIP/PBP
+- **Audio** (4 features) - Volume, mute, source selection
+- **RGB** (2 features) - Mystic Light modes
+- **OLED** (6 features) - Pixel shift, screen saver, OLED care
+- **Power** (5 features) - Power LED, eye saver
+- **System** (19 features) - Model ID, firmware, status info
+
+See the [main README](../../README.md#available-features) for the complete feature list.
+
+## Error Handling
+
+```rust
+use msi_core::MonitorError;
+
+match monitor.set_feature(code, value) {
+    Ok(()) => println!("Success"),
+    Err(MonitorError::DeviceNotFound) => {
+        eprintln!("No MSI monitor detected");
+    }
+    Err(MonitorError::UnsupportedFeature(code)) => {
+        eprintln!("Feature {:?} not supported", code);
+    }
+    Err(MonitorError::CommandRejected { feature, value, reason }) => {
+        eprintln!("Monitor rejected {}: {} - {}", feature, value, reason);
+    }
+    Err(e) => eprintln!("Error: {}", e),
+}
+```
+
+## Protocol Details
+
+The library implements the MSI USB HID protocol:
+
+- **GET Command:** `58[feature]\r` (returns current value)
+- **SET Command:** `5b[feature][value]\r` (sets new value)
+- **Feature Encoding:** 16-bit codes encoded as 5 ASCII chars
+- **Value Encoding:** u16 values encoded as 5 ASCII chars
+- **Transport:** USB HID Report ID 0x01, 65-byte reports
+
+See [docs/protocol/usb-hid-reference.md](../../docs/protocol/usb-hid-reference.md) for complete protocol documentation.
+
+## Thread Safety
+
+The `Monitor` type is **not** thread-safe:
+- USB HID device requires exclusive access
+- Commands must be executed sequentially
+- Use channels for multi-threaded access (see `msi-gui` for example)
+
+## Testing
+
+```bash
+# Run unit tests
+cargo test -p msi-core
+
+# Run with USB device (integration tests)
+cargo test -p msi-core --features integration-tests
+
+# Run doc tests
+cargo test -p msi-core --doc
+```
+
+## Dependencies
+
+- **hidapi** - Cross-platform USB HID library
+- **thiserror** - Error handling
+- **tracing** - Structured logging
+- **once_cell** - Lazy static initialization
+
+## License
+
+MIT License - See [LICENSE](../../LICENSE) for details.
