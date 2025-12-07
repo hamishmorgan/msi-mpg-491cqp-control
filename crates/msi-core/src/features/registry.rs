@@ -424,9 +424,9 @@ fn create_feature_list() -> Vec<Feature> {
             name: "fps_counter",
             display_name: "FPS Counter",
             category: Category::Gaming,
-            description: "Toggle on-screen frames-per-second display overlay on or off (position controlled separately via fps_counter_position)",
+            description: "Toggle on-screen frames-per-second display overlay on or off",
             constraint: Constraint::Boolean,
-            group: None,
+            group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
         },
         Feature {
@@ -439,7 +439,7 @@ fn create_feature_list() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
             },
-            group: None,
+            group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
         },
         Feature {
@@ -1045,6 +1045,39 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             description: "RGB channel gains and color temperature presets for white point calibration",
             category: Category::Display,
             sub_features: vec![],  // Simple group, no sub-features
+        },
+        // ====================================================================
+        // FPS Counter Group
+        // ====================================================================
+        FeatureGroup {
+            id: FeatureGroupId::FpsCounter,
+            name: "fps_counter_group",
+            display_name: "FPS Counter",
+            description: "On-screen frames-per-second display with configurable position",
+            category: Category::Gaming,
+            sub_features: vec![
+                SubFeature {
+                    name: "enabled",
+                    display_name: "Enable FPS Counter",
+                    description: "Toggle on-screen FPS counter on or off",
+                    parent_code: FeatureCode::FPS_COUNTER,
+                    value_offset: 0,  // Direct boolean, no offset encoding
+                    constraint: Constraint::Boolean,
+                    requires_enabled: false,
+                },
+                SubFeature {
+                    name: "position",
+                    display_name: "Position",
+                    description: "Screen position for the FPS counter overlay",
+                    parent_code: FeatureCode::FPS_COUNTER_POSITION,
+                    value_offset: 0,  // Separate feature code, values are direct
+                    constraint: Constraint::Enum {
+                        values: &[0, 1, 2, 3],
+                        names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
+                    },
+                    requires_enabled: true,
+                },
+            ],
         },
         // ====================================================================
         // Game Timer Group (Composite Feature)
