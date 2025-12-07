@@ -128,6 +128,9 @@ impl FeatureCode {
     /// Crosshair (0x27)
     pub const CROSSHAIR: Self = Self(*b"00270");
 
+    /// Crosshair Color (0x271)
+    pub const CROSSHAIR_COLOR: Self = Self(*b"00271");
+
     /// Adaptive Sync / FreeSync (0x28)
     pub const ADAPTIVE_SYNC: Self = Self(*b"00280");
 
