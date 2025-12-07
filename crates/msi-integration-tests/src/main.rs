@@ -30,6 +30,9 @@
 //! # Combine filters
 //! cargo run --bin msi-test -- --category gaming --operation write
 //!
+//! # Interactive mode - prompt user to verify each test
+//! cargo run --bin msi-test -- --interactive
+//!
 //! # List available tests without running
 //! cargo run --bin msi-test -- --list
 //! ```
@@ -74,6 +77,10 @@ struct Args {
     /// Stop on first failure
     #[arg(long)]
     fail_fast: bool,
+
+    /// Interactive mode - prompt user to verify each test result
+    #[arg(short, long)]
+    interactive: bool,
 }
 
 #[derive(Debug, Clone, ValueEnum)]
@@ -134,6 +141,7 @@ struct TestResult {
     duration_ms: u64,
     error: Option<String>,
     actual_value: Option<u16>,
+    user_verified: Option<bool>,  // None = not asked, Some(true) = user confirmed, Some(false) = user rejected
 }
 
 fn main() {
@@ -176,7 +184,10 @@ fn main() {
 
     // Run tests
     println!("Running {} test(s)...\n", filtered_tests.len());
-    let results = run_tests(&mut monitor, &filtered_tests, args.fail_fast);
+    if args.interactive {
+        println!("{}", "Interactive mode enabled - you will be prompted to verify each test\n".bright_yellow());
+    }
+    let results = run_tests(&mut monitor, &filtered_tests, args.fail_fast, args.interactive);
 
     // Print results
     print_results(&results);
@@ -534,7 +545,7 @@ fn list_tests(tests: &[TestCase]) {
     }
 }
 
-fn run_tests(monitor: &mut Monitor, tests: &[TestCase], fail_fast: bool) -> Vec<TestResult> {
+fn run_tests(monitor: &mut Monitor, tests: &[TestCase], fail_fast: bool, interactive: bool) -> Vec<TestResult> {
     let mut results = Vec::new();
     let total = tests.len();
 
@@ -543,11 +554,16 @@ fn run_tests(monitor: &mut Monitor, tests: &[TestCase], fail_fast: bool) -> Vec<
         std::io::Write::flush(&mut std::io::stdout()).unwrap();
 
         let start = Instant::now();
-        let result = run_test(monitor, test);
+        let mut result = run_test(monitor, test);
         let _duration_ms = start.elapsed().as_millis() as u64;
 
         let success = result.success;
         print_test_result(&result);
+
+        // Interactive verification
+        if interactive {
+            result.user_verified = Some(prompt_user_verification(&test, &result));
+        }
 
         results.push(result);
 
@@ -588,6 +604,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                         duration_ms: 0,
                                         error: None,
                                         actual_value: Some(value),
+                                        user_verified: None,
                                     },
                                     Err(e) => TestResult {
                                         test: test.clone(),
@@ -595,6 +612,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                         duration_ms: 0,
                                         error: Some(e.to_string()),
                                         actual_value: None,
+                                        user_verified: None,
                                     },
                                 };
                             }
@@ -607,6 +625,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                     duration_ms: 0,
                     error: Some("Sub-feature not found".to_string()),
                     actual_value: None,
+                    user_verified: None,
                 }
             } else {
                 // Read regular feature
@@ -617,6 +636,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                         duration_ms: 0,
                         error: None,
                         actual_value: Some(value),
+                        user_verified: None,
                     },
                     Err(e) => TestResult {
                         test: test.clone(),
@@ -624,6 +644,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                         duration_ms: 0,
                         error: Some(e.to_string()),
                         actual_value: None,
+                        user_verified: None,
                     },
                 }
             }
@@ -666,6 +687,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                                 duration_ms: 0,
                                                 error: None,
                                                 actual_value: Some(actual),
+                                                user_verified: None,
                                             },
                                             Ok(actual) => TestResult {
                                                 test: test.clone(),
@@ -673,6 +695,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                                 duration_ms: 0,
                                                 error: Some(format!("Expected {}, got {}", test.value, actual)),
                                                 actual_value: Some(actual),
+                                                user_verified: None,
                                             },
                                             Err(e) => TestResult {
                                                 test: test.clone(),
@@ -680,6 +703,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                                 duration_ms: 0,
                                                 error: Some(format!("Verification failed: {}", e)),
                                                 actual_value: None,
+                                                user_verified: None,
                                             },
                                         }
                                     }
@@ -689,6 +713,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                         duration_ms: 0,
                                         error: Some(e.to_string()),
                                         actual_value: None,
+                                        user_verified: None,
                                     },
                                 };
                             }
@@ -701,6 +726,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                     duration_ms: 0,
                     error: Some("Sub-feature not found".to_string()),
                     actual_value: None,
+                    user_verified: None,
                 }
             } else {
                 // Write regular feature
@@ -714,6 +740,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                 duration_ms: 0,
                                 error: None,
                                 actual_value: Some(actual),
+                                user_verified: None,
                             },
                             Ok(actual) => TestResult {
                                 test: test.clone(),
@@ -721,6 +748,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                 duration_ms: 0,
                                 error: Some(format!("Expected {}, got {}", test.value, actual)),
                                 actual_value: Some(actual),
+                                user_verified: None,
                             },
                             Err(e) => TestResult {
                                 test: test.clone(),
@@ -728,6 +756,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                 duration_ms: 0,
                                 error: Some(format!("Verification failed: {}", e)),
                                 actual_value: None,
+                                user_verified: None,
                             },
                         }
                     }
@@ -737,6 +766,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                         duration_ms: 0,
                         error: Some(e.to_string()),
                         actual_value: None,
+                        user_verified: None,
                     },
                 }
             }
@@ -744,6 +774,35 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
     };
 
     result
+}
+
+fn prompt_user_verification(test: &TestCase, result: &TestResult) -> bool {
+    use std::io::{stdin, stdout, Write};
+
+    println!("  {} {}", "Description:".bright_cyan(), test.description);
+    if let Some(value) = result.actual_value {
+        println!("  {} {}", "Value:".bright_cyan(), value);
+    }
+
+    loop {
+        print!("  {} ", "Did this test work correctly? (y/n/s=skip):".bright_yellow());
+        stdout().flush().unwrap();
+
+        let mut input = String::new();
+        stdin().read_line(&mut input).unwrap();
+
+        match input.trim().to_lowercase().as_str() {
+            "y" | "yes" => return true,
+            "n" | "no" => return false,
+            "s" | "skip" => {
+                println!("  {}", "Skipped - using automated result".bright_black());
+                return result.success;
+            }
+            _ => {
+                println!("  {} Please enter 'y' (yes), 'n' (no), or 's' (skip)", "Invalid input.".red());
+            }
+        }
+    }
 }
 
 fn print_test_result(result: &TestResult) {
@@ -770,18 +829,57 @@ fn print_results(results: &[TestResult]) {
     let failed = results.iter().filter(|r| !r.success).count();
     let total = results.len();
 
+    // User verification stats
+    let user_verified_count = results.iter().filter(|r| r.user_verified.is_some()).count();
+    let user_confirmed = results.iter().filter(|r| r.user_verified == Some(true)).count();
+    let user_rejected = results.iter().filter(|r| r.user_verified == Some(false)).count();
+
     println!("{}", "Test Summary".bright_cyan().bold());
     println!("  Total:  {}", total);
     println!("  Passed: {}", format!("{}", passed).green());
     println!("  Failed: {}", format!("{}", failed).red());
 
+    if user_verified_count > 0 {
+        println!("\n{}", "User Verification:".bright_yellow().bold());
+        println!("  Verified:  {}/{}", user_verified_count, total);
+        println!("  Confirmed: {}", format!("{}", user_confirmed).green());
+        println!("  Rejected:  {}", format!("{}", user_rejected).red());
+    }
+
     if failed > 0 {
         println!("\n{}", "Failed Tests:".red().bold());
         for result in results.iter().filter(|r| !r.success) {
-            println!("  {} {}", "✗".red(), result.test.name);
+            print!("  {} {}", "✗".red(), result.test.name);
+            if let Some(user_verified) = result.user_verified {
+                if user_verified {
+                    print!(" {}", "(user confirmed pass)".green());
+                } else {
+                    print!(" {}", "(user confirmed fail)".red());
+                }
+            }
+            println!();
             if let Some(ref error) = result.error {
                 println!("    {}", error.bright_black());
             }
+        }
+    }
+
+    // Show tests where automated result differs from user verification
+    let mismatches: Vec<_> = results.iter()
+        .filter(|r| r.user_verified.is_some() && r.user_verified != Some(r.success))
+        .collect();
+
+    if !mismatches.is_empty() {
+        println!("\n{}", "Automated vs User Verification Mismatches:".bright_magenta().bold());
+        for result in mismatches {
+            let auto_status = if result.success { "PASS" } else { "FAIL" };
+            let user_status = if result.user_verified == Some(true) { "PASS" } else { "FAIL" };
+            println!("  {} {} - Automated: {}, User: {}",
+                "⚠".yellow(),
+                result.test.name,
+                auto_status.bright_black(),
+                user_status.bright_yellow()
+            );
         }
     }
 
