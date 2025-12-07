@@ -1,0 +1,257 @@
+// MSI Monitor Control - Slint UI Definition
+// This file defines the UI structure and styling separately from Rust logic
+
+import { VerticalBox, HorizontalBox, ScrollView, ListView, Button, Slider, CheckBox, ComboBox, LineEdit, GroupBox } from "std-widgets.slint";
+
+// Feature data model
+export struct FeatureData {
+    name: string,
+    description: string,
+    value: int,
+    min: int,
+    max: int,
+    read-only: bool,
+    control-type: string, // "slider", "checkbox", "combobox", "label"
+    enum-options: [string],
+    is-loading: bool,
+    category: string,
+}
+
+// Category for sidebar
+export struct CategoryData {
+    name: string,
+    selected: bool,
+}
+
+// Reusable feature row component - defined BEFORE MainWindow
+component FeatureRow inherits Rectangle {
+    in property <FeatureData> feature;
+    callback value-changed(string, int);
+
+    padding: 8px;
+    border-radius: 4px;
+    background: #fafafa;
+
+    HorizontalBox {
+        spacing: 20px;
+
+        // Name and description column
+        VerticalBox {
+            width: 260px;
+            alignment: start;
+
+            Text {
+                text: feature.name;
+                font-weight: 600;
+            }
+            Text {
+                text: feature.description;
+                font-size: 11px;
+                color: #666666;
+            }
+        }
+
+        // Control column
+        HorizontalBox {
+            horizontal-stretch: 1;
+            alignment: start;
+
+            if feature.control-type == "slider": Slider {
+                minimum: feature.min;
+                maximum: feature.max;
+                value: feature.value;
+                enabled: !feature.read-only && !feature.is-loading;
+                changed(val) => { value-changed(feature.name, round(val)); }
+            }
+
+            if feature.control-type == "checkbox": CheckBox {
+                checked: feature.value != 0;
+                enabled: !feature.read-only && !feature.is-loading;
+                toggled => { value-changed(feature.name, self.checked ? 1 : 0); }
+            }
+
+            if feature.control-type == "combobox": ComboBox {
+                model: feature.enum-options;
+                current-index: feature.value;
+                enabled: !feature.read-only && !feature.is-loading;
+                selected => { value-changed(feature.name, self.current-index); }
+            }
+
+            if feature.control-type == "label": Text {
+                text: "\{feature.value}";
+                color: #6495ed;
+                font-family: "monospace";
+            }
+        }
+
+        // Status column
+        HorizontalBox {
+            width: 80px;
+            alignment: center;
+
+            if feature.is-loading: Text {
+                text: "Saving...";
+                font-size: 11px;
+                color: #888888;
+            }
+        }
+    }
+}
+
+// Main application component
+export component MainWindow inherits Window {
+    title: "MSI Monitor Control";
+    min-width: 900px;
+    min-height: 600px;
+    preferred-width: 1100px;
+    preferred-height: 700px;
+
+    // Callbacks to Rust
+    callback refresh-all();
+    callback set-feature(string, int);
+    callback select-category(string);
+    callback search-changed(string);
+
+    // Properties bound from Rust
+    in property <string> monitor-info: "Not connected";
+    in property <string> error-message: "";
+    in property <bool> is-refreshing: false;
+    in property <[FeatureData]> features: [];
+    in property <[CategoryData]> categories: [];
+    in property <string> selected-category: "";
+    in-out property <string> search-query: "";
+
+    VerticalBox {
+        // Header
+        HorizontalBox {
+            padding: 16px;
+            spacing: 16px;
+
+            VerticalBox {
+                alignment: start;
+                Text {
+                    text: "MSI Monitor Control";
+                    font-size: 20px;
+                    font-weight: 700;
+                }
+                Text {
+                    text: monitor-info;
+                    font-size: 12px;
+                    color: #888888;
+                }
+            }
+
+            Rectangle { horizontal-stretch: 1; }
+
+            if is-refreshing: HorizontalBox {
+                alignment: center;
+                spacing: 8px;
+                Text { text: "Refreshing..."; }
+            }
+
+            if !is-refreshing: Button {
+                text: "Refresh All";
+                clicked => { refresh-all(); }
+            }
+        }
+
+        // Error message
+        if error-message != "": Rectangle {
+            background: #ffcccc;
+            padding: 8px;
+            Text {
+                text: error-message;
+                color: #cc0000;
+            }
+        }
+
+        HorizontalBox {
+            // Sidebar
+            Rectangle {
+                width: 160px;
+                background: #f5f5f5;
+
+                VerticalBox {
+                    padding: 12px;
+                    spacing: 4px;
+
+                    Text {
+                        text: "Categories";
+                        font-size: 14px;
+                        font-weight: 600;
+                    }
+
+                    Rectangle { height: 8px; }
+
+                    // All Features option
+                    TouchArea {
+                        clicked => { select-category(""); }
+                        Rectangle {
+                            background: selected-category == "" ? #e0e0e0 : transparent;
+                            border-radius: 4px;
+                            padding: 8px;
+                            Text {
+                                text: "All Features";
+                                font-weight: selected-category == "" ? 600 : 400;
+                            }
+                        }
+                    }
+
+                    Rectangle { height: 8px; }
+
+                    for category in categories: TouchArea {
+                        clicked => { select-category(category.name); }
+                        Rectangle {
+                            background: category.selected ? #e0e0e0 : transparent;
+                            border-radius: 4px;
+                            padding: 8px;
+                            Text {
+                                text: category.name;
+                                font-weight: category.selected ? 600 : 400;
+                            }
+                        }
+                    }
+
+                    Rectangle { vertical-stretch: 1; }
+                }
+            }
+
+            // Main content
+            VerticalBox {
+                padding: 16px;
+                spacing: 12px;
+
+                // Search box
+                HorizontalBox {
+                    spacing: 8px;
+                    Text { text: "Search:"; vertical-alignment: center; }
+                    LineEdit {
+                        horizontal-stretch: 1;
+                        placeholder-text: "Filter features...";
+                        text <=> search-query;
+                        edited => { search-changed(self.text); }
+                    }
+                    Button {
+                        text: "Clear";
+                        clicked => { search-query = ""; search-changed(""); }
+                    }
+                }
+
+                // Feature list
+                ScrollView {
+                    vertical-stretch: 1;
+
+                    VerticalBox {
+                        spacing: 4px;
+                        padding-right: 12px;
+
+                        for feature in features: FeatureRow {
+                            feature: feature;
+                            value-changed(name, val) => { set-feature(name, val); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

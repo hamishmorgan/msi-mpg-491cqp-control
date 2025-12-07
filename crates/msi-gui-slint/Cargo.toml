@@ -1,0 +1,14 @@
+[package]
+name = "msi-gui-slint"
+version = "0.1.0"
+edition = "2024"
+description = "MSI Monitor Control GUI - Slint version"
+
+[dependencies]
+msi-core = { path = "../msi-core" }
+slint = "1.9"
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[build-dependencies]
+slint-build = "1.9"

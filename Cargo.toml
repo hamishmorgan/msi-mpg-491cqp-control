@@ -3,12 +3,16 @@ members = [
     "crates/msi-core",
     "crates/msi-cli",
     "crates/msi-gui",
+    "crates/msi-gui-slint",
+    "crates/msi-gui-iced",
+    "crates/msi-gui-dioxus",
+    "crates/msi-gui-tauri/src-tauri",
 ]
 resolver = "2"
 
 [workspace.package]
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 authors = ["MSI Monitor Control Contributors"]
 license = "MIT"
 repository = "https://github.com/yourusername/msi-mpg-491cqp-control"

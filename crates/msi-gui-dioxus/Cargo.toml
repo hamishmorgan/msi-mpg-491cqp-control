@@ -1,0 +1,11 @@
+[package]
+name = "msi-gui-dioxus"
+version = "0.1.0"
+edition = "2024"
+description = "MSI Monitor Control GUI - Dioxus version"
+
+[dependencies]
+msi-core = { path = "../msi-core" }
+dioxus = { version = "0.6", features = ["desktop"] }
+tracing = { workspace = true }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
