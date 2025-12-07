@@ -1,38 +1,53 @@
-//! MSI Monitor Control GUI with Async I/O
+//! MSI Monitor Control GUI - Dioxus version
+//!
+//! This demonstrates Dioxus's React-like architecture with RSX syntax.
 
-use eframe::egui;
-use msi_core::features::{Category, ControlType, Feature, FeatureCode, FEATURE_REGISTRY};
+use dioxus::prelude::*;
+use msi_core::features::{Category, ControlType, FeatureCode, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::{Duration, Instant};
 
-fn main() -> Result<(), eframe::Error> {
+fn main() {
     msi_core::init_logging();
-
-    let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1200.0, 750.0])
-            .with_min_inner_size([900.0, 600.0]),
-        ..Default::default()
-    };
-
-    eframe::run_native(
-        "MSI Monitor Control",
-        options,
-        Box::new(|_cc| Ok(Box::new(MonitorApp::new()))),
-    )
+    dioxus::launch(App);
 }
 
-// Commands sent from UI thread to I/O thread
+// Global state
+#[derive(Clone)]
+struct AppState {
+    monitor_info: Option<String>,
+    error_message: Option<String>,
+    feature_values: HashMap<String, Option<u16>>,
+    selected_category: Option<Category>,
+    search_query: String,
+    loading_features: HashMap<String, bool>,
+    is_refreshing: bool,
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        Self {
+            monitor_info: None,
+            error_message: None,
+            feature_values: HashMap::new(),
+            selected_category: None,
+            search_query: String::new(),
+            loading_features: HashMap::new(),
+            is_refreshing: true,
+        }
+    }
+}
+
+// I/O command/response types
 #[derive(Debug, Clone)]
 enum MonitorCommand {
     SetFeature { code: FeatureCode, name: String, value: u16 },
     RefreshAll,
 }
 
-// Responses sent from I/O thread to UI thread
 #[derive(Debug, Clone)]
 enum MonitorResponse {
     Connected { info: String },
@@ -42,398 +57,301 @@ enum MonitorResponse {
     Error { message: String },
 }
 
-struct MonitorApp {
-    // Communication channels
-    cmd_tx: Sender<MonitorCommand>,
-    resp_rx: Receiver<MonitorResponse>,
+#[component]
+fn App() -> Element {
+    // State signals
+    let mut state = use_signal(AppState::default);
+    let mut pending_sets = use_signal(HashMap::<String, (u16, Instant)>::new);
 
-    // UI state
-    monitor_info: Option<String>,
-    error_message: Option<String>,
-    feature_values: HashMap<String, Option<u16>>,
-    selected_category: Option<Category>,
-    search_query: String,
-
-    // Loading states
-    loading_features: HashMap<String, bool>,
-    is_refreshing: bool,
-
-    // Debouncing for sliders
-    pending_sets: HashMap<String, (u16, Instant)>,
-}
-
-impl MonitorApp {
-    fn new() -> Self {
-        let (cmd_tx, cmd_rx) = mpsc::channel();
-        let (resp_tx, resp_rx) = mpsc::channel();
+    // I/O channels (created once)
+    let channels = use_signal(|| {
+        let (cmd_tx, cmd_rx) = mpsc::channel::<MonitorCommand>();
+        let (resp_tx, resp_rx) = mpsc::channel::<MonitorResponse>();
 
         // Spawn I/O thread
         std::thread::spawn(move || {
             monitor_io_thread(cmd_rx, resp_tx);
         });
 
-        // Request initial full refresh
+        // Initial refresh
         let _ = cmd_tx.send(MonitorCommand::RefreshAll);
 
-        Self {
-            cmd_tx,
-            resp_rx,
-            monitor_info: None,
-            error_message: None,
-            feature_values: HashMap::new(),
-            selected_category: None,
-            search_query: String::new(),
-            loading_features: HashMap::new(),
-            is_refreshing: true,
-            pending_sets: HashMap::new(),
-        }
-    }
+        (cmd_tx, resp_rx)
+    });
 
-    fn process_responses(&mut self, ctx: &egui::Context) {
-        // Process all available responses without blocking
-        while let Ok(response) = self.resp_rx.try_recv() {
-            match response {
-                MonitorResponse::Connected { info } => {
-                    self.monitor_info = Some(info);
-                    self.error_message = None;
-                    tracing::info!("Monitor connected");
-                }
-                MonitorResponse::Disconnected { error } => {
-                    self.error_message = Some(error);
-                    self.monitor_info = None;
-                    tracing::error!("Monitor disconnected");
-                }
-                MonitorResponse::AllValues { values } => {
-                    // Update all values from manual refresh
-                    for (name, value) in values {
-                        self.feature_values.insert(name, value);
+    let cmd_tx = channels.read().0.clone();
+
+    // Poll for responses using a coroutine (runs async, doesn't block UI)
+    let _poller = use_coroutine(move |_rx: UnboundedReceiver<()>| async move {
+        loop {
+            // Async sleep - doesn't block the UI thread
+            tokio::time::sleep(Duration::from_millis(50)).await;
+
+            let (_, ref resp_rx) = *channels.read();
+
+            // Process responses
+            while let Ok(response) = resp_rx.try_recv() {
+                let mut s = state.write();
+                match response {
+                    MonitorResponse::Connected { info } => {
+                        s.monitor_info = Some(info);
+                        s.error_message = None;
                     }
-                    self.is_refreshing = false;
-                    ctx.request_repaint();
-                }
-                MonitorResponse::FeatureSet { name, value } => {
-                    self.feature_values.insert(name.clone(), Some(value));
-                    self.loading_features.remove(&name);
-                    tracing::info!("Set {} = {}", name, value);
-                    ctx.request_repaint();
-                }
-                MonitorResponse::Error { message } => {
-                    tracing::warn!("I/O error: {}", message);
-                    self.is_refreshing = false;
-                }
-            }
-        }
-    }
-
-    fn flush_pending_sets(&mut self) {
-        let now = Instant::now();
-        // Increased from 150ms to 300ms for smoother slider dragging
-        // Gives users more time to finish adjusting before SET fires
-        let debounce_delay = Duration::from_millis(300);
-
-        let mut to_send = Vec::new();
-        self.pending_sets.retain(|name, (value, timestamp)| {
-            if now.duration_since(*timestamp) >= debounce_delay {
-                to_send.push((name.clone(), *value));
-                false // Remove from pending
-            } else {
-                true // Keep pending
-            }
-        });
-
-        for (name, value) in to_send {
-            if let Some(feature) = FEATURE_REGISTRY.get_by_name(&name) {
-                self.loading_features.insert(name.clone(), true);
-                let _ = self.cmd_tx.send(MonitorCommand::SetFeature {
-                    code: feature.code,
-                    name: name.clone(),
-                    value,
-                });
-            }
-        }
-    }
-
-    fn set_feature_debounced(&mut self, feature_name: &str, value: u16) {
-        // Update pending sets with latest value and timestamp
-        self.pending_sets.insert(feature_name.to_string(), (value, Instant::now()));
-
-        // Optimistically update UI
-        self.feature_values.insert(feature_name.to_string(), Some(value));
-    }
-
-    fn refresh_all(&mut self) {
-        if !self.is_refreshing {
-            self.is_refreshing = true;
-            let _ = self.cmd_tx.send(MonitorCommand::RefreshAll);
-        }
-    }
-}
-
-impl eframe::App for MonitorApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        // Process responses from I/O thread
-        self.process_responses(ctx);
-
-        // Flush debounced sets
-        self.flush_pending_sets();
-
-        // NO AUTOMATIC POLLING - Manual refresh only
-        // This eliminates all polling-related UI glitches
-        // User has full control via "Refresh All" button
-
-        // Request repaint if we have pending operations
-        if self.is_refreshing || !self.pending_sets.is_empty() || !self.loading_features.is_empty() {
-            ctx.request_repaint_after(Duration::from_millis(50));
-        }
-
-        // Top panel with title and refresh button
-        egui::TopBottomPanel::top("header")
-            .exact_height(70.0)
-            .show(ctx, |ui| {
-                ui.add_space(12.0);
-                ui.horizontal(|ui| {
-                    ui.add_space(8.0);
-                    ui.vertical(|ui| {
-                        ui.heading(egui::RichText::new("🖥️ MSI Monitor Control").size(20.0));
-                        if let Some(info) = &self.monitor_info {
-                            ui.label(egui::RichText::new(info).size(12.0).weak());
+                    MonitorResponse::Disconnected { error } => {
+                        s.error_message = Some(error);
+                    }
+                    MonitorResponse::AllValues { values } => {
+                        for (name, value) in values {
+                            s.feature_values.insert(name, value);
                         }
-                    });
+                        s.is_refreshing = false;
+                    }
+                    MonitorResponse::FeatureSet { name, value } => {
+                        s.feature_values.insert(name.clone(), Some(value));
+                        s.loading_features.remove(&name);
+                    }
+                    MonitorResponse::Error { message } => {
+                        tracing::warn!("I/O error: {}", message);
+                        s.is_refreshing = false;
+                    }
+                }
+            }
 
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.add_space(8.0);
-                        if self.is_refreshing {
-                            ui.spinner();
-                            ui.label("Refreshing...");
-                        } else {
-                            if ui.button(egui::RichText::new("🔄 Refresh All").size(14.0)).clicked() {
-                                self.refresh_all();
-                            }
-                        }
-                    });
-                });
+            // Flush debounced sets
+            let now = Instant::now();
+            let debounce_delay = Duration::from_millis(300);
+            let mut to_send = Vec::new();
 
-                if let Some(error) = &self.error_message {
-                    ui.add_space(4.0);
-                    ui.label(egui::RichText::new(error).strong());
+            pending_sets.write().retain(|name, (value, timestamp)| {
+                if now.duration_since(*timestamp) >= debounce_delay {
+                    to_send.push((name.clone(), *value));
+                    false
+                } else {
+                    true
                 }
             });
 
-        // Left sidebar for categories
-        egui::SidePanel::left("categories")
-            .exact_width(160.0)
-            .resizable(false)
-            .show(ctx, |ui| {
-                ui.add_space(8.0);
-                ui.heading("Categories");
-                ui.add_space(8.0);
-                ui.separator();
-                ui.add_space(4.0);
-
-                if ui
-                    .selectable_label(
-                        self.selected_category.is_none(),
-                        egui::RichText::new("All Features").size(13.0),
-                    )
-                    .clicked()
-                {
-                    self.selected_category = None;
+            for (name, value) in to_send {
+                if let Some(feature) = FEATURE_REGISTRY.get_by_name(&name) {
+                    state.write().loading_features.insert(name.clone(), true);
+                    let (ref cmd_tx, _) = *channels.read();
+                    let _ = cmd_tx.send(MonitorCommand::SetFeature {
+                        code: feature.code,
+                        name,
+                        value,
+                    });
                 }
+            }
+        }
+    });
 
-                ui.add_space(8.0);
+    let current_state = state.read();
 
-                for category in Category::all() {
-                    if ui
-                        .selectable_label(
-                            self.selected_category == Some(*category),
-                            egui::RichText::new(category.as_str()).size(13.0),
-                        )
-                        .clicked()
-                    {
-                        self.selected_category = Some(*category);
+    // Filter features
+    let features = FEATURE_REGISTRY.filter(current_state.selected_category, &current_state.search_query);
+
+    let categories = Category::all();
+
+    rsx! {
+        style { {include_str!("style.css")} }
+
+        div { class: "app",
+            // Header
+            header { class: "header",
+                div { class: "header-left",
+                    h1 { "MSI Monitor Control" }
+                    p { class: "monitor-info",
+                        {current_state.monitor_info.as_deref().unwrap_or("Not connected")}
                     }
                 }
-            });
-
-        // Main content area
-        egui::CentralPanel::default().show(ctx, |ui| {
-            // Search box with fixed height
-            egui::Frame::NONE
-                .inner_margin(egui::Margin::symmetric(12, 8))
-                .show(ui, |ui| {
-                    ui.horizontal(|ui| {
-                        ui.label("🔍");
-                        let search_response = ui.add(
-                            egui::TextEdit::singleline(&mut self.search_query)
-                                .desired_width(ui.available_width() - 60.0)
-                                .hint_text("Search features..."),
-                        );
-                        if ui.button("✖").clicked() {
-                            self.search_query.clear();
-                            search_response.request_focus();
-                        }
-                    });
-                });
-
-            ui.separator();
-
-            // Scrollable content with always-visible scrollbar
-            egui::ScrollArea::vertical()
-                .auto_shrink([false; 2])
-                .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysVisible)
-                .show(ui, |ui| {
-                    ui.add_space(8.0);
-
-                    // Get filtered features
-                    let features = FEATURE_REGISTRY.filter(self.selected_category, &self.search_query);
-
-                    // Group by category
-                    let mut current_category = None;
-                    for feature in features {
-                        // Category header
-                        if current_category != Some(feature.category) {
-                            current_category = Some(feature.category);
-                            if ui.available_width() > 0.0 {
-                                ui.add_space(16.0);
-                                ui.horizontal(|ui| {
-                                    ui.add_space(8.0);
-                                    ui.heading(
-                                        egui::RichText::new(feature.category.as_str()).size(16.0),
-                                    );
-                                });
-                                ui.add_space(8.0);
-                            }
-                        }
-
-                        // Feature row with fixed layout
-                        self.render_feature(ui, feature);
-                    }
-
-                    ui.add_space(16.0);
-                });
-        });
-    }
-}
-
-impl MonitorApp {
-    fn render_feature(&mut self, ui: &mut egui::Ui, feature: &Feature) {
-        let current_value = self.feature_values.get(feature.name).and_then(|v| *v);
-        let is_loading = self.loading_features.get(feature.name).copied().unwrap_or(false);
-        let is_pending = self.pending_sets.contains_key(feature.name);
-        let meta = feature.constraint.to_control_metadata();
-
-        // Use Grid for perfect column alignment
-        ui.push_id(feature.name, |ui| {
-            egui::Grid::new("feature_grid")
-                .num_columns(3)
-                .spacing([20.0, 0.0])
-                .min_col_width(260.0)
-                .show(ui, |ui| {
-                    // Column 1: Name and description
-                    ui.vertical(|ui| {
-                        ui.label(egui::RichText::new(feature.name).strong());
-                        ui.label(
-                            egui::RichText::new(feature.description)
-                                .size(11.0)
-                                .weak(),
-                        );
-                    });
-
-                    // Column 2: Control
-                    ui.horizontal(|ui| {
-                    if feature.read_only {
-                        // Read-only: show formatted value
-                        if let Some(value) = current_value {
-                            ui.label(egui::RichText::new(feature.constraint.format_value(value)).monospace());
-                        } else {
-                            ui.label(egui::RichText::new("N/A").weak());
-                        }
+                div { class: "header-right",
+                    if current_state.is_refreshing {
+                        span { "Refreshing..." }
                     } else {
-                        // Writable: show control based on type
-                        match meta.control_type {
-                            ControlType::Slider => {
-                                let mut value = current_value.unwrap_or(meta.min);
-                                let changed = ui
-                                    .add_enabled(
-                                        !is_loading,
-                                        egui::Slider::new(&mut value, meta.min..=meta.max)
-                                            .show_value(true)
-                                            .min_decimals(0)
-                                            .max_decimals(0),
-                                    )
-                                    .changed();
+                        button {
+                            onclick: move |_| {
+                                state.write().is_refreshing = true;
+                                let _ = cmd_tx.send(MonitorCommand::RefreshAll);
+                            },
+                            "Refresh All"
+                        }
+                    }
+                }
+            }
 
-                                if changed {
-                                    self.set_feature_debounced(feature.name, value);
-                                }
-                            }
-                            ControlType::Checkbox => {
-                                let mut checked = current_value.unwrap_or(0) != 0;
-                                if ui
-                                    .add_enabled(!is_loading, egui::Checkbox::new(&mut checked, ""))
-                                    .changed()
-                                {
-                                    self.set_feature_debounced(
-                                        feature.name,
-                                        if checked { 1 } else { 0 },
-                                    );
-                                }
-                            }
-                            ControlType::Combobox => {
-                                let current = current_value.unwrap_or(meta.enum_values.first().copied().unwrap_or(0));
-                                let current_name = feature
-                                    .constraint
-                                    .enum_name(current)
-                                    .map(|s| s.to_string())
-                                    .unwrap_or_else(|| current.to_string());
+            // Error message
+            if let Some(error) = &current_state.error_message {
+                div { class: "error", {error.clone()} }
+            }
 
-                                egui::ComboBox::new(feature.name, "")
-                                    .selected_text(&current_name)
-                                    .show_ui(ui, |ui| {
-                                        ui.add_enabled_ui(!is_loading, |ui| {
-                                            for (val, name) in meta.enum_values.iter().zip(meta.enum_names.iter()) {
-                                                if ui
-                                                    .selectable_label(current == *val, *name)
-                                                    .clicked()
-                                                {
-                                                    self.set_feature_debounced(feature.name, *val);
-                                                }
-                                            }
-                                        });
-                                    });
-                            }
-                            ControlType::Label => {
-                                if let Some(value) = current_value {
-                                    ui.label(egui::RichText::new(value.to_string()).monospace());
-                                } else {
-                                    ui.label("N/A");
+            div { class: "main",
+                // Sidebar
+                aside { class: "sidebar",
+                    h3 { "Categories" }
+                    button {
+                        class: if current_state.selected_category.is_none() { "selected" } else { "" },
+                        onclick: move |_| {
+                            state.write().selected_category = None;
+                        },
+                        "All Features"
+                    }
+                    for category in categories {
+                        button {
+                            class: if current_state.selected_category == Some(*category) { "selected" } else { "" },
+                            onclick: move |_| {
+                                state.write().selected_category = Some(*category);
+                            },
+                            {category.as_str()}
+                        }
+                    }
+                }
+
+                // Content
+                div { class: "content",
+                    // Search
+                    div { class: "search",
+                        label { "Search:" }
+                        input {
+                            r#type: "text",
+                            placeholder: "Filter features...",
+                            value: "{current_state.search_query}",
+                            oninput: move |evt| {
+                                state.write().search_query = evt.value();
+                            },
+                        }
+                        button {
+                            onclick: move |_| {
+                                state.write().search_query.clear();
+                            },
+                            "Clear"
+                        }
+                    }
+
+                    // Feature list
+                    div { class: "feature-list",
+                        for feature in features {
+                            {
+                                let meta = feature.constraint.to_control_metadata();
+                                rsx! {
+                                    FeatureRow {
+                                        feature_name: feature.name.to_string(),
+                                        feature_desc: feature.description.to_string(),
+                                        read_only: feature.read_only,
+                                        control_type: meta.control_type,
+                                        min_val: meta.min,
+                                        max_val: meta.max,
+                                        enum_values: meta.enum_values.to_vec(),
+                                        enum_names: meta.enum_names.iter().map(|s| s.to_string()).collect(),
+                                        value: current_state.feature_values.get(feature.name).and_then(|v| *v),
+                                        is_loading: current_state.loading_features.get(feature.name).copied().unwrap_or(false),
+                                        formatted_value: feature.constraint.format_value(
+                                            current_state.feature_values.get(feature.name).and_then(|v| *v).unwrap_or(0)
+                                        ),
+                                        on_change: move |(name, value): (String, u16)| {
+                                            pending_sets.write().insert(name.clone(), (value, Instant::now()));
+                                            state.write().feature_values.insert(name, Some(value));
+                                        },
+                                    }
                                 }
                             }
                         }
                     }
-                    });
-
-                    // Column 3: Status
-                    ui.horizontal(|ui| {
-                        if is_loading {
-                            ui.spinner();
-                            ui.label("Saving");
-                        } else if is_pending {
-                            ui.label("⏱ Pending");
-                        }
-                    });
-
-                    ui.end_row();
-                });
-        });
-
-        ui.add_space(6.0);
+                }
+            }
+        }
     }
 }
 
-// Background I/O thread - owns the Monitor and processes commands sequentially
+#[component]
+fn FeatureRow(
+    feature_name: String,
+    feature_desc: String,
+    read_only: bool,
+    control_type: ControlType,
+    min_val: u16,
+    max_val: u16,
+    enum_values: Vec<u16>,
+    enum_names: Vec<String>,
+    value: Option<u16>,
+    is_loading: bool,
+    formatted_value: String,
+    on_change: EventHandler<(String, u16)>,
+) -> Element {
+    let current = value.unwrap_or(0);
+    let name = feature_name.clone();
+    let name2 = feature_name.clone();
+    let name3 = feature_name.clone();
+
+    rsx! {
+        div { class: "feature-row",
+            // Name and description
+            div { class: "feature-info",
+                span { class: "feature-name", {feature_name.clone()} }
+                span { class: "feature-desc", {feature_desc} }
+            }
+
+            // Control
+            div { class: "feature-control",
+                if read_only {
+                    span { class: "readonly-value", {formatted_value.clone()} }
+                } else if control_type == ControlType::Slider {
+                    input {
+                        r#type: "range",
+                        min: "{min_val}",
+                        max: "{max_val}",
+                        value: "{current}",
+                        disabled: is_loading,
+                        oninput: move |evt| {
+                            if let Ok(v) = evt.value().parse::<u16>() {
+                                on_change.call((name.clone(), v));
+                            }
+                        },
+                    }
+                    span { class: "slider-value", {format!("{}", current)} }
+                } else if control_type == ControlType::Checkbox {
+                    input {
+                        r#type: "checkbox",
+                        checked: current != 0,
+                        disabled: is_loading,
+                        onchange: move |evt| {
+                            let v = if evt.checked() { 1 } else { 0 };
+                            on_change.call((name2.clone(), v));
+                        },
+                    }
+                } else if control_type == ControlType::Combobox {
+                    select {
+                        disabled: is_loading,
+                        onchange: move |evt| {
+                            if let Ok(idx) = evt.value().parse::<usize>() {
+                                if idx < enum_values.len() {
+                                    on_change.call((name3.clone(), enum_values[idx]));
+                                }
+                            }
+                        },
+                        for (idx, opt_name) in enum_names.iter().enumerate() {
+                            option {
+                                value: "{idx}",
+                                selected: idx < enum_values.len() && enum_values[idx] == current,
+                                {opt_name.clone()}
+                            }
+                        }
+                    }
+                } else {
+                    span { {format!("{}", current)} }
+                }
+            }
+
+            // Status
+            div { class: "feature-status",
+                if is_loading {
+                    span { "Saving..." }
+                }
+            }
+        }
+    }
+}
+
 fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorResponse>) {
-    // Try to open monitor
     let monitor = match Monitor::open(DeviceIndex::new(0)) {
         Ok(monitor) => {
             let info = monitor.info();
@@ -454,7 +372,6 @@ fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorRe
         }
     };
 
-    // Process commands sequentially
     loop {
         match cmd_rx.recv() {
             Ok(MonitorCommand::SetFeature { code, name, value }) => {
@@ -478,7 +395,6 @@ fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorRe
                 let _ = resp_tx.send(MonitorResponse::AllValues { values });
             }
             Err(_) => {
-                // Channel closed, exit thread
                 tracing::info!("I/O thread shutting down");
                 break;
             }
