@@ -88,11 +88,11 @@ fn App() -> Element {
 
     let cmd_tx = channels.read().0.clone();
 
-    // Poll for responses
-    use_effect(move || {
-        let interval = std::time::Duration::from_millis(50);
+    // Poll for responses using a coroutine (runs async, doesn't block UI)
+    let _poller = use_coroutine(move |_rx: UnboundedReceiver<()>| async move {
         loop {
-            std::thread::sleep(interval);
+            // Async sleep - doesn't block the UI thread
+            tokio::time::sleep(Duration::from_millis(50)).await;
 
             let (_, ref resp_rx) = *channels.read();
 
