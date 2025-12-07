@@ -2,11 +2,10 @@
 
 ## Features Not Working
 
-### Pixel Shift (0x96)
-- **Status**: Not working
+### Unknown Feature 0x96
+- **Status**: Broken - causes USB disconnect
 - **Symptom**: Accessing this feature via USB HID causes device disconnect/reconnect
-- **OSD Values**: Off, Slow, Normal, Fast
-- **Notes**: Feature code confirmed as 0x96 (not 0x900). May require different command format or sequence.
+- **Notes**: Previously thought to be Pixel Shift, but actual Pixel Shift is at 0xB0. Purpose unknown.
 
 ## Features Needing Investigation
 
