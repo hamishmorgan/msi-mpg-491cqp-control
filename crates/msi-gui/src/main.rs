@@ -16,7 +16,15 @@ use tokio::sync::mpsc as tokio_mpsc;
 
 fn main() {
     msi_core::logging::init_file_logging();
-    dioxus::launch(App);
+    dioxus::LaunchBuilder::desktop()
+        .with_cfg(
+            dioxus::desktop::Config::new().with_window(
+                dioxus::desktop::WindowBuilder::new()
+                    .with_title("MSI Monitor Control")
+                    .with_inner_size(dioxus::desktop::LogicalSize::new(1024, 768)),
+            ),
+        )
+        .launch(App);
 }
 
 #[component]
