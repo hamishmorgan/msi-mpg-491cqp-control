@@ -311,7 +311,7 @@ fn create_feature_list() -> Vec<Feature> {
             name: "brightness",
             display_name: "Brightness",
             category: Category::Display,
-            description: "Panel backlight brightness level controlling overall screen luminance from minimum to maximum nits output",
+            description: "Panel brightness level (may be locked when Professional Mode is set to sRGB, Adobe RGB, or Display P3)",
             constraint: Constraint::Range { min: 0, max: 100 },
             group: None,
             read_only: false,
@@ -321,7 +321,7 @@ fn create_feature_list() -> Vec<Feature> {
             name: "contrast",
             display_name: "Contrast",
             category: Category::Display,
-            description: "Contrast ratio adjustment controlling the difference between darkest blacks and brightest whites for improved depth perception",
+            description: "Contrast ratio adjustment (locked when Professional Mode is set to sRGB, Adobe RGB, or Display P3 to maintain color accuracy)",
             constraint: Constraint::Range { min: 0, max: 100 },
             group: None,
             read_only: false,
@@ -555,7 +555,7 @@ fn create_feature_list() -> Vec<Feature> {
             name: "professional_mode",
             display_name: "Professional Mode",
             category: Category::Display,
-            description: "Color presets for different use cases",
+            description: "Color space preset (sRGB/Adobe RGB/Display P3 lock brightness, contrast, and color settings for calibrated color accuracy; User mode allows full customization)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6, 7],
                 names: &[

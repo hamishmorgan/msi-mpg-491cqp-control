@@ -1,5 +1,13 @@
 # Known Issues
 
+## Mode-Dependent Feature Locking
+
+### Professional Mode Color Profiles Lock Settings
+- **Affected modes**: sRGB, Adobe RGB, Display P3
+- **Locked features**: Brightness, Contrast, Color Temperature, RGB gains
+- **Behavior**: Commands return success (5600+) but have no visible effect
+- **Solution**: Switch to "User" mode (`msi-monitor set professional_mode 0`) for full control
+
 ## Features Not Working
 
 ### Unknown Feature 0x96
