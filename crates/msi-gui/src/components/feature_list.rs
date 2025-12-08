@@ -1,7 +1,7 @@
 //! Feature list rendering
 
 use crate::components::{CompositeFeatureGroup, FeatureRow};
-use crate::polling::Debouncer;
+use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
 use msi_core::features::{FEATURE_GROUPS, Feature};
@@ -142,11 +142,14 @@ fn render_regular_feature(
             },
             on_refresh: move |name: String| {
                 tracing::debug!("Feature refresh requested: {}", name);
-                state.write().mark_loading(&name);
-                let _ = cmd_tx.read().send(MonitorCommand::RefreshFeature {
-                    code: feature_code,
-                    name,
-                });
+                let mut app_state = state.write();
+                // Queue this feature for refresh
+                app_state.queue_refresh(feature_code, name);
+                // If nothing else is refreshing, start processing
+                if !app_state.is_refreshing {
+                    app_state.is_refreshing = true;
+                    process_refresh_queue(&mut app_state, &cmd_tx.read());
+                }
             },
         }
     }

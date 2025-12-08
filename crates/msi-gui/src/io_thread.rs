@@ -51,9 +51,6 @@ pub fn monitor_io_thread(
             Ok(MonitorCommand::SetFeature { code, name, value }) => {
                 handle_set_feature(&monitor, &resp_tx, code, name, value);
             }
-            Ok(MonitorCommand::RefreshAll) => {
-                handle_refresh_all(&monitor, &resp_tx);
-            }
             Ok(MonitorCommand::RefreshFeature { code, name }) => {
                 handle_refresh_feature(&monitor, &resp_tx, code, name);
             }
@@ -114,41 +111,6 @@ fn handle_refresh_feature(
 ) {
     let value = monitor.get_feature(code).ok();
     let _ = resp_tx.send(MonitorResponse::FeatureValue { name, value });
-}
-
-fn handle_refresh_all(monitor: &Monitor, resp_tx: &UnboundedSender<MonitorResponse>) {
-    let mut values = HashMap::new();
-    let mut processed_groups = std::collections::HashSet::new();
-
-    for feature in FEATURE_REGISTRY.all() {
-        // Check if feature belongs to a composite group
-        if let Some(group_id) = feature.group {
-            if processed_groups.contains(&group_id) {
-                continue; // Already processed this group
-            }
-
-            // Check if this is a composite group with sub-features
-            if let Some(group) = FEATURE_GROUPS.get(&group_id)
-                && !group.sub_features.is_empty()
-            {
-                processed_groups.insert(group_id);
-
-                // Decode sub-features from parent
-                for sub_feature in &group.sub_features {
-                    if let Ok(sub_val) = monitor.get_sub_feature(sub_feature) {
-                        let sub_name = format!("{}_{}", group.name, sub_feature.name);
-                        values.insert(sub_name, Some(sub_val));
-                    }
-                }
-                continue;
-            }
-        }
-
-        // Regular feature
-        let value = monitor.get_feature(feature.code).ok();
-        values.insert(feature.name.to_string(), value);
-    }
-    let _ = resp_tx.send(MonitorResponse::AllValues { values });
 }
 
 fn handle_refresh_group(
