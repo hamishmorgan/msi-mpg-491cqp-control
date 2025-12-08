@@ -10,6 +10,8 @@ pub fn FeatureRow(
     feature_display_name: String,
     feature_desc: String,
     read_only: bool,
+    /// If this feature is currently locked due to another setting, this contains the reason
+    lock_reason: Option<String>,
     control_type: ControlType,
     min_val: u16,
     max_val: u16,
@@ -26,12 +28,27 @@ pub fn FeatureRow(
     let name2 = feature_name.clone();
     let name3 = feature_name.clone();
 
+    // Feature is disabled if read-only, locked, or loading
+    let is_locked = lock_reason.is_some();
+    let is_disabled = is_loading || is_locked;
+
+    // CSS class for locked state
+    let row_class = if is_locked {
+        "feature-row locked"
+    } else {
+        "feature-row"
+    };
+
     rsx! {
-        div { class: "feature-row",
+        div { class: "{row_class}",
             // Name and description
             div { class: "feature-info",
                 span { class: "feature-name", {feature_display_name} }
                 span { class: "feature-desc", {feature_desc} }
+                // Show lock reason if locked
+                if let Some(reason) = &lock_reason {
+                    span { class: "lock-reason", title: "{reason}", "🔒 {reason}" }
+                }
             }
 
             // Control
@@ -44,7 +61,7 @@ pub fn FeatureRow(
                         min: "{min_val}",
                         max: "{max_val}",
                         value: "{current}",
-                        disabled: is_loading,
+                        disabled: is_disabled,
                         oninput: move |evt| {
                             if let Ok(v) = evt.value().parse::<u16>() {
                                 on_change.call((name.clone(), v));
@@ -56,7 +73,7 @@ pub fn FeatureRow(
                     input {
                         r#type: "checkbox",
                         checked: current != 0,
-                        disabled: is_loading,
+                        disabled: is_disabled,
                         onchange: move |evt| {
                             let v = if evt.checked() { 1 } else { 0 };
                             on_change.call((name2.clone(), v));
@@ -64,7 +81,7 @@ pub fn FeatureRow(
                     }
                 } else if control_type == ControlType::Combobox {
                     select {
-                        disabled: is_loading,
+                        disabled: is_disabled,
                         onchange: move |evt| {
                             if let Ok(idx) = evt.value().parse::<usize>()
                                 && idx < enum_values.len()

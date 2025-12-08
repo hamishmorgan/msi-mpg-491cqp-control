@@ -187,8 +187,7 @@ mod tests {
 
         #[test]
         fn always_enabled_returns_false() {
-            let disabled =
-                compute_disabled_state(&EnableCondition::Always, &[], &HashMap::new());
+            let disabled = compute_disabled_state(&EnableCondition::Always, &[], &HashMap::new());
             assert!(!disabled);
         }
 
@@ -291,8 +290,14 @@ mod tests {
         fn boolean_toggle_passes_through() {
             let sf = make_sub_feature("enable", Constraint::Boolean, 0);
 
-            assert_eq!(super::encode_sub_feature_value(&sf, 0, &EnableCondition::Always), 0);
-            assert_eq!(super::encode_sub_feature_value(&sf, 1, &EnableCondition::Always), 1);
+            assert_eq!(
+                super::encode_sub_feature_value(&sf, 0, &EnableCondition::Always),
+                0
+            );
+            assert_eq!(
+                super::encode_sub_feature_value(&sf, 1, &EnableCondition::Always),
+                1
+            );
         }
 
         #[test]

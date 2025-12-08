@@ -45,7 +45,9 @@ pub enum MonitorCommand {
     },
     RefreshAll,
     #[allow(dead_code)]
-    RefreshGroup { group_id: FeatureGroupId },
+    RefreshGroup {
+        group_id: FeatureGroupId,
+    },
 }
 
 /// Responses from the I/O thread

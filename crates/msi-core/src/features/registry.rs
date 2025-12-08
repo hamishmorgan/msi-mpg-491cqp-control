@@ -67,7 +67,7 @@ impl Category {
     }
 }
 
-/// Condition for when a sub-feature should be enabled
+/// Condition for when a sub-feature should be enabled (within a feature group)
 #[derive(Debug, Clone, PartialEq)]
 pub enum EnableCondition {
     /// Always enabled
@@ -79,6 +79,53 @@ pub enum EnableCondition {
         sub_feature_name: &'static str,
         value: u16,
     },
+}
+
+/// Condition for when a feature is locked due to another feature's value
+///
+/// This allows expressing cross-feature dependencies where certain monitor
+/// modes disable control of other features (e.g., Professional Mode color
+/// profiles lock contrast/color temperature settings).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum LockCondition {
+    /// Never locked - always editable
+    #[default]
+    Never,
+    /// Locked when another feature has any of the specified values
+    WhenFeatureIn {
+        /// Name of the feature that controls the lock
+        feature_name: &'static str,
+        /// Values of that feature that cause this feature to be locked
+        values: &'static [u16],
+        /// Human-readable explanation shown in the UI
+        reason: &'static str,
+    },
+}
+
+/// Professional mode values that lock color settings (sRGB=4, Adobe RGB=5, Display P3=6)
+pub const PRO_MODE_LOCKED_VALUES: &[u16] = &[4, 5, 6];
+
+impl LockCondition {
+    /// Check if this condition results in a lock given current feature values
+    ///
+    /// Returns `Some(reason)` if locked, `None` if editable
+    pub fn check(&self, get_value: impl Fn(&str) -> Option<u16>) -> Option<&'static str> {
+        match self {
+            LockCondition::Never => None,
+            LockCondition::WhenFeatureIn {
+                feature_name,
+                values,
+                reason,
+            } => {
+                if let Some(current_value) = get_value(feature_name) {
+                    if values.contains(&current_value) {
+                        return Some(reason);
+                    }
+                }
+                None
+            }
+        }
+    }
 }
 
 /// Virtual sub-feature for composite HID features
@@ -116,6 +163,8 @@ pub struct Feature {
     pub constraint: Constraint,
     pub read_only: bool,
     pub group: Option<FeatureGroupId>,
+    /// Condition under which this feature becomes locked (read-only due to another setting)
+    pub locked_when: LockCondition,
 }
 
 impl Feature {
@@ -137,6 +186,13 @@ impl Feature {
             },
             other => other,
         })
+    }
+
+    /// Check if this feature is currently locked due to another feature's value
+    ///
+    /// Returns `Some(reason)` if locked, `None` if editable
+    pub fn check_locked(&self, get_value: impl Fn(&str) -> Option<u16>) -> Option<&'static str> {
+        self.locked_when.check(get_value)
     }
 }
 
@@ -242,6 +298,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::UART_VERSION,
@@ -252,6 +309,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::FW_VERSION,
@@ -262,6 +320,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::CUR_MODE,
@@ -272,6 +331,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::DISPLAY_CONTROLLER_ID,
@@ -282,6 +342,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::FREESYNC_STATUS,
@@ -292,6 +353,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::HDR_STATUS,
@@ -302,6 +364,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // Display Settings
@@ -315,6 +378,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 100 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::CONTRAST,
@@ -325,6 +389,11 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 100 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::WhenFeatureIn {
+                feature_name: "professional_mode",
+                values: PRO_MODE_LOCKED_VALUES,
+                reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
+            },
         },
         Feature {
             code: FeatureCode::SHARPNESS,
@@ -335,6 +404,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 5 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::COLOR_TEMPERATURE,
@@ -348,6 +418,11 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
+            locked_when: LockCondition::WhenFeatureIn {
+                feature_name: "professional_mode",
+                values: PRO_MODE_LOCKED_VALUES,
+                reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
+            },
         },
         Feature {
             code: FeatureCode::COLOR_R,
@@ -358,6 +433,11 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 100 },
             group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
+            locked_when: LockCondition::WhenFeatureIn {
+                feature_name: "professional_mode",
+                values: PRO_MODE_LOCKED_VALUES,
+                reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
+            },
         },
         Feature {
             code: FeatureCode::COLOR_G,
@@ -368,6 +448,11 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 100 },
             group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
+            locked_when: LockCondition::WhenFeatureIn {
+                feature_name: "professional_mode",
+                values: PRO_MODE_LOCKED_VALUES,
+                reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
+            },
         },
         Feature {
             code: FeatureCode::COLOR_B,
@@ -378,6 +463,11 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 100 },
             group: Some(FeatureGroupId::ColorCalibration),
             read_only: false,
+            locked_when: LockCondition::WhenFeatureIn {
+                feature_name: "professional_mode",
+                values: PRO_MODE_LOCKED_VALUES,
+                reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
+            },
         },
         // ====================================================================
         // Gaming Features
@@ -394,6 +484,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::BLACK_EQUALIZER,
@@ -404,6 +495,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 20 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::RESPONSE_TIME,
@@ -417,6 +509,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::MOTION_BLUR_FREE,
@@ -427,6 +520,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::HDCR,
@@ -437,6 +531,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::FPS_COUNTER,
@@ -447,6 +542,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::FPS_COUNTER_POSITION,
@@ -460,6 +556,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::GAME_TIMER,
@@ -480,6 +577,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::GameTimer),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::CROSSHAIR,
@@ -495,6 +593,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::Crosshair),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::CROSSHAIR_COLOR,
@@ -508,6 +607,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::Crosshair),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::ADAPTIVE_SYNC,
@@ -518,6 +618,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::OPTIX_SCOPE,
@@ -533,6 +634,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::OptixScope),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::AI_VISION,
@@ -546,6 +648,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // Professional Color & Display
@@ -571,6 +674,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::EYE_CARE,
@@ -581,6 +685,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::CONTRAST_ENHANCE,
@@ -591,6 +696,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 4 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::DISPLAY_HDR,
@@ -601,6 +707,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // Video Input Features
@@ -617,6 +724,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::InputSource),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::AUTO_SCAN,
@@ -627,6 +735,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: Some(FeatureGroupId::InputSource),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::PIP_PBP_MODE,
@@ -640,6 +749,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::PIP_SOURCE,
@@ -653,6 +763,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::PIP_SIZE,
@@ -666,6 +777,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::PIP_LOCATION,
@@ -679,6 +791,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
@@ -692,6 +805,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::PBP_SPLIT,
@@ -705,6 +819,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::ASPECT_RATIO,
@@ -719,6 +834,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // Power & Connectivity
@@ -732,6 +848,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::DEEP_SLEEP,
@@ -742,6 +859,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::HDMI_CEC,
@@ -752,6 +870,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::HDMI_21_FEATURES,
@@ -762,6 +881,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // OSD Settings
@@ -775,6 +895,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 5 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::OSD_TIMEOUT,
@@ -788,6 +909,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // KVM Features
@@ -804,6 +926,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::HDMI1_KVM,
@@ -817,6 +940,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::HDMI2_KVM,
@@ -830,6 +954,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::DP_KVM,
@@ -843,6 +968,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // Audio Features
@@ -859,6 +985,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::AUDIO_VOLUME,
@@ -869,6 +996,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 100 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // RGB/LED Features
@@ -882,6 +1010,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::MYSTIC_LIGHT_MODE,
@@ -892,6 +1021,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 11 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::RGB_BRIGHTNESS,
@@ -902,6 +1032,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Range { min: 0, max: 11 },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::LOCAL_DIMMING,
@@ -915,6 +1046,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // ====================================================================
         // OLED Protection Features
@@ -928,6 +1060,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Any,
             group: None,
             read_only: true, // Mark read-only to prevent accidental access
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::PIXEL_SHIFT,
@@ -941,6 +1074,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::MULTI_LOGO_DETECTION,
@@ -951,6 +1085,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: Some(FeatureGroupId::MultiLogoDetection),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
@@ -964,6 +1099,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::MultiLogoDetection),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::LOGO_DETECTION,
@@ -977,6 +1113,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::LogoProtection),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::BOUNDARY_DETECTION,
@@ -990,6 +1127,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: Some(FeatureGroupId::BoundaryProtection),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::TASKBAR_DETECTION,
@@ -1000,6 +1138,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: Some(FeatureGroupId::TaskbarProtection),
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // Additional validated features from Windows capture
         Feature {
@@ -1014,6 +1153,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::ALARM_CLOCK,
@@ -1032,6 +1172,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::UNKNOWN_66,
@@ -1045,6 +1186,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::UNKNOWN_6E,
@@ -1058,6 +1200,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::TYPEC_PD_CHARGE,
@@ -1068,6 +1211,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::Boolean,
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         Feature {
             code: FeatureCode::UNKNOWN_93,
@@ -1081,6 +1225,7 @@ fn create_feature_list() -> Vec<Feature> {
             },
             group: None,
             read_only: false,
+            locked_when: LockCondition::Never,
         },
         // More features can be added here...
     ]
@@ -1883,5 +2028,152 @@ mod tests {
                 value: 1
             }
         ));
+    }
+
+    #[test]
+    fn test_lock_condition_never() {
+        let lock = LockCondition::Never;
+        // Should never be locked regardless of feature values
+        assert_eq!(lock.check(|_| Some(42)), None);
+        assert_eq!(lock.check(|_| None), None);
+    }
+
+    #[test]
+    fn test_lock_condition_when_feature_in() {
+        let lock = LockCondition::WhenFeatureIn {
+            feature_name: "professional_mode",
+            values: &[4, 5, 6], // sRGB, Adobe RGB, Display P3
+            reason: "Locked by Professional Mode",
+        };
+
+        // Should be locked when professional_mode is 4 (sRGB)
+        assert_eq!(
+            lock.check(|name| {
+                if name == "professional_mode" {
+                    Some(4)
+                } else {
+                    None
+                }
+            }),
+            Some("Locked by Professional Mode")
+        );
+
+        // Should be locked when professional_mode is 5 (Adobe RGB)
+        assert_eq!(
+            lock.check(|name| {
+                if name == "professional_mode" {
+                    Some(5)
+                } else {
+                    None
+                }
+            }),
+            Some("Locked by Professional Mode")
+        );
+
+        // Should NOT be locked when professional_mode is 0 (User)
+        assert_eq!(
+            lock.check(|name| {
+                if name == "professional_mode" {
+                    Some(0)
+                } else {
+                    None
+                }
+            }),
+            None
+        );
+
+        // Should NOT be locked when professional_mode is unknown
+        assert_eq!(lock.check(|_| None), None);
+    }
+
+    #[test]
+    fn test_contrast_locked_by_professional_mode() {
+        let contrast = FEATURE_REGISTRY.get_by_name("contrast").unwrap();
+
+        // Verify contrast has the professional mode lock
+        assert!(matches!(
+            &contrast.locked_when,
+            LockCondition::WhenFeatureIn {
+                feature_name: "professional_mode",
+                ..
+            }
+        ));
+
+        // Test actual lock checking with sRGB (value 4)
+        let lock_reason = contrast.check_locked(|name| {
+            if name == "professional_mode" {
+                Some(4) // sRGB
+            } else {
+                None
+            }
+        });
+        assert!(lock_reason.is_some());
+
+        // Test not locked with User mode (value 0)
+        let lock_reason = contrast.check_locked(|name| {
+            if name == "professional_mode" {
+                Some(0) // User
+            } else {
+                None
+            }
+        });
+        assert!(lock_reason.is_none());
+    }
+
+    #[test]
+    fn test_brightness_not_locked() {
+        let brightness = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+
+        // Brightness should never be locked
+        assert_eq!(brightness.locked_when, LockCondition::Never);
+
+        // Even with professional mode set to sRGB
+        let lock_reason = brightness.check_locked(|name| {
+            if name == "professional_mode" {
+                Some(4) // sRGB
+            } else {
+                None
+            }
+        });
+        assert!(lock_reason.is_none());
+    }
+
+    #[test]
+    fn test_color_temperature_locked_by_professional_mode() {
+        let color_temp = FEATURE_REGISTRY.get_by_name("color_temperature").unwrap();
+
+        // Color temperature should be locked by professional mode
+        assert!(matches!(
+            &color_temp.locked_when,
+            LockCondition::WhenFeatureIn {
+                feature_name: "professional_mode",
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn test_rgb_gains_locked_by_professional_mode() {
+        // All RGB gain features should be locked by professional mode
+        for name in &["color_red", "color_green", "color_blue"] {
+            let feature = FEATURE_REGISTRY.get_by_name(name).unwrap();
+            assert!(
+                matches!(
+                    &feature.locked_when,
+                    LockCondition::WhenFeatureIn {
+                        feature_name: "professional_mode",
+                        ..
+                    }
+                ),
+                "{} should be locked by professional mode",
+                name
+            );
+        }
+    }
+
+    #[test]
+    fn test_pro_mode_locked_values_constant() {
+        // Verify the constant contains the expected values
+        assert_eq!(PRO_MODE_LOCKED_VALUES, &[4, 5, 6]);
     }
 }

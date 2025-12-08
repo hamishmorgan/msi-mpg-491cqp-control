@@ -21,7 +21,7 @@
 
 use crate::state::{AppState, MonitorCommand, MonitorResponse};
 use dioxus::prelude::*;
-use msi_core::features::{FeatureCode, FEATURE_GROUPS, FEATURE_REGISTRY};
+use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode};
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -116,7 +116,10 @@ fn send_feature_command(
                         name,
                         sub_feature.parent_code
                     );
-                    state.write().loading_features.insert(name.to_string(), true);
+                    state
+                        .write()
+                        .loading_features
+                        .insert(name.to_string(), true);
                     let _ = cmd_tx.send(MonitorCommand::SetFeature {
                         code: sub_feature.parent_code,
                         name: name.to_string(),
@@ -131,7 +134,10 @@ fn send_feature_command(
     // Not a sub-feature, try regular feature
     if let Some(feature) = FEATURE_REGISTRY.get_by_name(name) {
         tracing::debug!("Regular feature {} maps to code {:?}", name, feature.code);
-        state.write().loading_features.insert(name.to_string(), true);
+        state
+            .write()
+            .loading_features
+            .insert(name.to_string(), true);
         let _ = cmd_tx.send(MonitorCommand::SetFeature {
             code: feature.code,
             name: name.to_string(),
@@ -304,7 +310,9 @@ mod tests {
         #[test]
         fn feature_set_updates_value_and_clears_loading() {
             let mut state = AppState::default();
-            state.loading_features.insert("brightness".to_string(), true);
+            state
+                .loading_features
+                .insert("brightness".to_string(), true);
             state
                 .feature_errors
                 .insert("brightness".to_string(), "old error".to_string());
@@ -325,7 +333,9 @@ mod tests {
         #[test]
         fn feature_error_sets_error_and_clears_loading() {
             let mut state = AppState::default();
-            state.loading_features.insert("brightness".to_string(), true);
+            state
+                .loading_features
+                .insert("brightness".to_string(), true);
 
             apply_response(
                 &mut state,
@@ -340,11 +350,7 @@ mod tests {
                 state.feature_errors.get("brightness"),
                 Some(&"Invalid value".to_string())
             );
-            assert!(state
-                .error_message
-                .as_ref()
-                .unwrap()
-                .contains("brightness"));
+            assert!(state.error_message.as_ref().unwrap().contains("brightness"));
             assert!(state.error_timestamp.is_some());
         }
 

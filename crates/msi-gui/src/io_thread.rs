@@ -21,7 +21,10 @@ use tokio::sync::mpsc::UnboundedSender;
 /// # Arguments
 /// - `cmd_rx`: Sync receiver for commands (blocking recv)
 /// - `resp_tx`: Async sender for responses (tokio unbounded channel)
-pub fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: UnboundedSender<MonitorResponse>) {
+pub fn monitor_io_thread(
+    cmd_rx: Receiver<MonitorCommand>,
+    resp_tx: UnboundedSender<MonitorResponse>,
+) {
     let monitor = match Monitor::open(DeviceIndex::new(0)) {
         Ok(monitor) => {
             let info = monitor.info();

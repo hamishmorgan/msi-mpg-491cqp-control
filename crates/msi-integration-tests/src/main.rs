@@ -606,10 +606,7 @@ fn list_tests(tests: &[TestCase]) {
 
     let mut by_category: HashMap<Category, Vec<&TestCase>> = HashMap::new();
     for test in tests {
-        by_category
-            .entry(test.category)
-            .or_default()
-            .push(test);
+        by_category.entry(test.category).or_default().push(test);
     }
 
     for (category, mut category_tests) in by_category {

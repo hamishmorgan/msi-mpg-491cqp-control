@@ -124,7 +124,10 @@ impl MonitorError {
             | Self::UnsupportedFeature(_) => false,
             // Protocol and parse errors might be transient
             Self::ProtocolError(_) | Self::CommandRejected { .. } => true,
-            Self::ConfigError(_) | Self::ParseError(_) | Self::Utf8Error(_) | Self::IntParseError(_) => false,
+            Self::ConfigError(_)
+            | Self::ParseError(_)
+            | Self::Utf8Error(_)
+            | Self::IntParseError(_) => false,
         }
     }
 }
