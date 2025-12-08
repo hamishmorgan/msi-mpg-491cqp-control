@@ -3,24 +3,24 @@
 
 :root {
     /* ===== PRIMARY PALETTE - Change these to theme the app ===== */
-    
+
     /* Hues (0-360 degrees on color wheel) */
     --hue-primary: 250;      /* Blue - main interactive color */
-    --hue-neutral: 250;      /* Slight blue tint for grays (use 0 for pure gray) */
+    --hue-neutral: var(--hue-primary);  /* Tint grays to match primary (use 0 for pure gray) */
     --hue-red: 28;           /* Red accent */
     --hue-green: 145;        /* Green accent */
     --hue-orange: 50;        /* Orange/warning */
     --hue-yellow: 95;        /* Yellow/caution */
-    
+
     /* Chroma (saturation intensity) */
     --chroma-muted: 0.015;   /* Very subtle tint */
     --chroma-subtle: 0.04;   /* Noticeable but soft */
     --chroma-medium: 0.12;   /* Standard UI elements */
     --chroma-vivid: 0.16;    /* Prominent accents */
     --chroma-bold: 0.20;     /* Strong emphasis */
-    
+
     /* ===== DERIVED COLORS - Generated from palette ===== */
-    
+
     /* Pure neutrals (no hue) */
     --gray-50:  oklch(98.5% 0 0);
     --gray-100: oklch(96.8% 0 0);
@@ -65,9 +65,9 @@
     /* Yellow/warning scale */
     --yellow-50:  oklch(96.5% var(--chroma-subtle) var(--hue-yellow));
     --yellow-500: oklch(85.0% var(--chroma-vivid) var(--hue-yellow));
-    
+
     /* ===== SEMANTIC ALIASES - Use these in components ===== */
-    
+
     /* Backwards compatibility with old blue-* names */
     --blue-50: var(--primary-50);
     --blue-100: var(--primary-100);
