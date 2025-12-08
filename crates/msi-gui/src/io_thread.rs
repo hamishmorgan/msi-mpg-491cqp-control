@@ -45,21 +45,31 @@ pub fn monitor_io_thread(
         }
     };
 
+    tracing::info!("I/O thread entering command loop");
     loop {
         // Block waiting for the next command
+        tracing::trace!("I/O thread waiting for command...");
         match cmd_rx.recv() {
             Ok(MonitorCommand::SetFeature { code, name, value }) => {
+                tracing::debug!(
+                    "I/O received SetFeature: {} = {} (code={:?})",
+                    name,
+                    value,
+                    code
+                );
                 handle_set_feature(&monitor, &resp_tx, code, name, value);
             }
             Ok(MonitorCommand::RefreshFeature { code, name }) => {
+                tracing::debug!("I/O received RefreshFeature: {} (code={:?})", name, code);
                 handle_refresh_feature(&monitor, &resp_tx, code, name);
             }
             Ok(MonitorCommand::RefreshGroup { group_id }) => {
+                tracing::debug!("I/O received RefreshGroup: {:?}", group_id);
                 handle_refresh_group(&monitor, &resp_tx, group_id);
             }
-            Err(_) => {
+            Err(e) => {
                 // Channel closed - GUI shutdown
-                tracing::info!("I/O thread shutting down");
+                tracing::info!("I/O thread shutting down: {:?}", e);
                 break;
             }
         }
@@ -109,8 +119,17 @@ fn handle_refresh_feature(
     code: msi_core::features::FeatureCode,
     name: String,
 ) {
+    tracing::debug!("handle_refresh_feature: reading {} (code={:?})", name, code);
     let value = monitor.get_feature(code).ok();
-    let _ = resp_tx.send(MonitorResponse::FeatureValue { name, value });
+    tracing::debug!("handle_refresh_feature: {} = {:?}", name, value);
+    if let Err(e) = resp_tx.send(MonitorResponse::FeatureValue {
+        name: name.clone(),
+        value,
+    }) {
+        tracing::error!("Failed to send FeatureValue response for {}: {}", name, e);
+    } else {
+        tracing::debug!("Sent FeatureValue response for {}", name);
+    }
 }
 
 fn handle_refresh_group(
@@ -118,8 +137,22 @@ fn handle_refresh_group(
     resp_tx: &UnboundedSender<MonitorResponse>,
     group_id: msi_core::features::FeatureGroupId,
 ) {
+    tracing::debug!("handle_refresh_group: {:?}", group_id);
     let values = refresh_group_values(monitor, group_id);
-    let _ = resp_tx.send(MonitorResponse::AllValues { values });
+    tracing::debug!(
+        "handle_refresh_group: got {} values: {:?}",
+        values.len(),
+        values.keys().collect::<Vec<_>>()
+    );
+    if let Err(e) = resp_tx.send(MonitorResponse::AllValues { values }) {
+        tracing::error!(
+            "Failed to send AllValues response for {:?}: {}",
+            group_id,
+            e
+        );
+    } else {
+        tracing::debug!("Sent AllValues response for {:?}", group_id);
+    }
 }
 
 /// Refresh all values for a specific group

@@ -119,14 +119,32 @@ pub fn CompositeFeatureGroup(
                                     let mut state = state;
                                     let cmd_tx = cmd_tx;
                                     move |_name: String| {
-                                        tracing::debug!("Sub-feature refresh requested: refreshing group {:?}", group_id_for_refresh);
+                                        tracing::debug!(
+                                            "Sub-feature refresh button clicked: group {:?}, sub_features={:?}",
+                                            group_id_for_refresh,
+                                            all_sub_names
+                                        );
                                         let mut app_state = state.write();
+                                        let queue_len_before = app_state.refresh_queue.len();
                                         // Queue the group refresh (marks all sub-features as loading)
                                         app_state.queue_group(group_id_for_refresh, all_sub_names.clone());
+                                        let queue_len_after = app_state.refresh_queue.len();
+                                        tracing::debug!(
+                                            "After queue_group: queue_len {} -> {}, is_refreshing={}",
+                                            queue_len_before,
+                                            queue_len_after,
+                                            app_state.is_refreshing
+                                        );
                                         // If this is the only item in queue, we need to start processing
-                                        if app_state.refresh_queue.len() == 1 {
+                                        if queue_len_after == 1 {
+                                            tracing::debug!("Starting queue processing for group {:?}", group_id_for_refresh);
                                             app_state.is_refreshing = true;
                                             process_refresh_queue(&mut app_state, &cmd_tx.read());
+                                        } else {
+                                            tracing::debug!(
+                                                "Queue has {} items, response handler will process",
+                                                queue_len_after
+                                            );
                                         }
                                     }
                                 },
