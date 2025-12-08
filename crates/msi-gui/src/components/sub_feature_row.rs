@@ -48,8 +48,20 @@ pub fn SubFeatureRow(
     // Check if this should render as crosshair style icons
     let use_crosshair_icons = is_crosshair_style(&sub_feature_name);
 
+    // Color accent class for RGB gain sub-features
+    let accent_class = if sub_feature_name.ends_with("_red") {
+        " accent-red"
+    } else if sub_feature_name.ends_with("_green") {
+        " accent-green"
+    } else if sub_feature_name.ends_with("_blue") {
+        " accent-blue"
+    } else {
+        ""
+    };
+    let row_class = format!("sub-feature-row{}", accent_class);
+
     rsx! {
-        div { class: "sub-feature-row",
+        div { class: "{row_class}",
             // Name and description
             div { class: "sub-feature-info",
                 span {
