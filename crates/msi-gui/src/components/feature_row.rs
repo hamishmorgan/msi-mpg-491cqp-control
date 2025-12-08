@@ -1,0 +1,98 @@
+//! Feature row component for displaying and editing a single feature
+
+use dioxus::prelude::*;
+use msi_core::features::ControlType;
+
+/// A row displaying a single feature with its control
+#[component]
+pub fn FeatureRow(
+    feature_name: String,
+    feature_display_name: String,
+    feature_desc: String,
+    read_only: bool,
+    control_type: ControlType,
+    min_val: u16,
+    max_val: u16,
+    enum_values: Vec<u16>,
+    enum_names: Vec<String>,
+    value: Option<u16>,
+    is_loading: bool,
+    error_message: Option<String>,
+    formatted_value: String,
+    on_change: EventHandler<(String, u16)>,
+) -> Element {
+    let current = value.unwrap_or(0);
+    let name = feature_name.clone();
+    let name2 = feature_name.clone();
+    let name3 = feature_name.clone();
+
+    rsx! {
+        div { class: "feature-row",
+            // Name and description
+            div { class: "feature-info",
+                span { class: "feature-name", {feature_display_name} }
+                span { class: "feature-desc", {feature_desc} }
+            }
+
+            // Control
+            div { class: "feature-control",
+                if read_only {
+                    span { class: "readonly-value", {formatted_value.clone()} }
+                } else if control_type == ControlType::Slider {
+                    input {
+                        r#type: "range",
+                        min: "{min_val}",
+                        max: "{max_val}",
+                        value: "{current}",
+                        disabled: is_loading,
+                        oninput: move |evt| {
+                            if let Ok(v) = evt.value().parse::<u16>() {
+                                on_change.call((name.clone(), v));
+                            }
+                        },
+                    }
+                    span { class: "slider-value", {format!("{}", current)} }
+                } else if control_type == ControlType::Checkbox {
+                    input {
+                        r#type: "checkbox",
+                        checked: current != 0,
+                        disabled: is_loading,
+                        onchange: move |evt| {
+                            let v = if evt.checked() { 1 } else { 0 };
+                            on_change.call((name2.clone(), v));
+                        },
+                    }
+                } else if control_type == ControlType::Combobox {
+                    select {
+                        disabled: is_loading,
+                        onchange: move |evt| {
+                            if let Ok(idx) = evt.value().parse::<usize>()
+                                && idx < enum_values.len()
+                            {
+                                on_change.call((name3.clone(), enum_values[idx]));
+                            }
+                        },
+                        for (idx, opt_name) in enum_names.iter().enumerate() {
+                            option {
+                                value: "{idx}",
+                                selected: idx < enum_values.len() && enum_values[idx] == current,
+                                {opt_name.clone()}
+                            }
+                        }
+                    }
+                } else {
+                    span { {format!("{}", current)} }
+                }
+            }
+
+            // Status
+            div { class: "feature-status",
+                if is_loading {
+                    span { class: "status-saving", "Saving..." }
+                } else if let Some(err) = error_message {
+                    span { class: "status-error", title: "{err}", "Error" }
+                }
+            }
+        }
+    }
+}

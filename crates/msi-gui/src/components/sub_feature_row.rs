@@ -1,0 +1,97 @@
+//! Sub-feature row component for composite feature groups
+
+use dioxus::prelude::*;
+use msi_core::features::ControlType;
+
+/// A row displaying a sub-feature within a composite group
+#[component]
+pub fn SubFeatureRow(
+    sub_feature_name: String,
+    sub_feature_display_name: String,
+    sub_feature_desc: String,
+    is_disabled: bool,
+    control_type: ControlType,
+    min_val: u16,
+    max_val: u16,
+    enum_values: Vec<u16>,
+    enum_names: Vec<String>,
+    value: Option<u16>,
+    is_loading: bool,
+    error_message: Option<String>,
+    formatted_value: String,
+    on_change: EventHandler<(String, u16)>,
+) -> Element {
+    let current = value.unwrap_or(0);
+    let name = sub_feature_name.clone();
+    let name2 = sub_feature_name.clone();
+    let name3 = sub_feature_name.clone();
+
+    rsx! {
+        div { class: "sub-feature-row",
+            // Name and description
+            div { class: "sub-feature-info",
+                span {
+                    class: if is_disabled { "sub-feature-name dependent" } else { "sub-feature-name" },
+                    "{sub_feature_display_name}"
+                }
+                span { class: "sub-feature-desc", "{sub_feature_desc}" }
+            }
+
+            // Control
+            div { class: "sub-feature-control",
+                if control_type == ControlType::Slider {
+                    input {
+                        r#type: "range",
+                        min: "{min_val}",
+                        max: "{max_val}",
+                        value: "{current}",
+                        disabled: is_disabled,
+                        oninput: move |evt| {
+                            if let Ok(val) = evt.value().parse::<u16>() {
+                                on_change.call((name.clone(), val));
+                            }
+                        }
+                    }
+                    span { class: "range-value", "{formatted_value}" }
+                } else if control_type == ControlType::Combobox {
+                    select {
+                        disabled: is_disabled,
+                        onchange: move |evt| {
+                            if let Ok(val) = evt.value().parse::<u16>() {
+                                on_change.call((name2.clone(), val));
+                            }
+                        },
+                        for (idx, opt_name) in enum_names.iter().enumerate() {
+                            option {
+                                value: "{enum_values[idx]}",
+                                selected: idx < enum_values.len() && enum_values[idx] == current,
+                                {opt_name.clone()}
+                            }
+                        }
+                    }
+                } else if control_type == ControlType::Checkbox {
+                    input {
+                        r#type: "checkbox",
+                        checked: current != 0,
+                        disabled: is_disabled,
+                        onchange: move |evt| {
+                            let val = if evt.checked() { 1 } else { 0 };
+                            on_change.call((name3.clone(), val));
+                        }
+                    }
+                } else {
+                    span { {format!("{}", current)} }
+                }
+            }
+
+            // Status
+            div { class: "sub-feature-status",
+                if is_loading {
+                    span { class: "status-saving", "Saving..." }
+                } else if let Some(err) = error_message {
+                    span { class: "status-error", title: "{err}", "Error" }
+                }
+            }
+        }
+    }
+}

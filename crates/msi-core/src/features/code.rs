@@ -35,10 +35,10 @@ impl FeatureCode {
         }
 
         let mut bytes = [0u8; 5];
-        for i in 0..5 {
+        for (i, byte) in bytes.iter_mut().enumerate() {
             let shift = (4 - i) * 4;
             let digit = ((hex >> shift) & 0xF) as u8;
-            bytes[i] = encode_hex_digit(digit);
+            *byte = encode_hex_digit(digit);
         }
 
         Ok(Self(bytes))
@@ -374,7 +374,7 @@ const fn encode_hex_digit(digit: u8) -> u8 {
 
 /// Decode MSI ASCII to hex digit
 fn decode_hex_digit(ascii: u8) -> Result<u8> {
-    if ascii >= 0x30 && ascii <= 0x3F {
+    if (0x30..=0x3F).contains(&ascii) {
         Ok(ascii - 0x30)
     } else {
         Err(MonitorError::ProtocolError(format!(
