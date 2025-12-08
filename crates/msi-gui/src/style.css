@@ -6,10 +6,15 @@
 
     /* Hues (0-360 degrees on color wheel) */
     --hue-primary: 0;        /* Primary surfaces - 0 with no chroma = pure gray/white */
-    --hue-accent: 250;       /* Blue - interactive, selected, focus, blue gain */
-    --hue-error: 28;         /* Red - errors, destructive, red gain */
-    --hue-success: 145;      /* Green - success, confirmation, green gain */
+    --hue-accent: 250;       /* Blue - interactive, selected, focus */
+    --hue-error: 28;         /* Red - errors, destructive actions */
+    --hue-success: 145;      /* Green - success, confirmation */
     --hue-warning: 50;       /* Orange - warnings, cautions, lock indicators */
+
+    /* RGB channel hues (for color gain controls) */
+    --hue-red: 25;           /* True red for red gain */
+    --hue-green: 145;        /* True green for green gain */
+    --hue-blue: 250;         /* True blue for blue gain */
 
     /* Chroma (saturation intensity) */
     --chroma-none: 0;        /* No color - pure gray */
@@ -61,8 +66,13 @@
     /* Warning (orange) */
     --warning-500: oklch(61.0% var(--chroma-vivid) var(--hue-warning));
 
+    /* RGB gain colors (color channel controls) */
+    --gain-red: oklch(58.0% var(--chroma-bold) var(--hue-red));
+    --gain-green: oklch(60.0% var(--chroma-vivid) var(--hue-green));
+    --gain-blue: oklch(58.0% var(--chroma-vivid) var(--hue-blue));
+
     /* Absolute colors */
-    --white: var(--white);
+    --white: oklch(100% 0 0);
 }
 
 * {
@@ -492,52 +502,52 @@ body {
 
 /* RGB Gain feature color accents */
 .feature-row.accent-red .feature-name svg {
-    stroke: var(--error-500);
+    stroke: var(--gain-red);
 }
 
 .feature-row.accent-red input[type="range"] {
-    accent-color: var(--error-500);
+    accent-color: var(--gain-red);
 }
 
 .feature-row.accent-green .feature-name svg {
-    stroke: var(--success-500);
+    stroke: var(--gain-green);
 }
 
 .feature-row.accent-green input[type="range"] {
-    accent-color: var(--success-500);
+    accent-color: var(--gain-green);
 }
 
 .feature-row.accent-blue .feature-name svg {
-    stroke: var(--accent-700);
+    stroke: var(--gain-blue);
 }
 
 .feature-row.accent-blue input[type="range"] {
-    accent-color: var(--accent-700);
+    accent-color: var(--gain-blue);
 }
 
 /* Sub-feature RGB color accents */
 .sub-feature-row.accent-red .sub-feature-name svg {
-    stroke: var(--error-500);
+    stroke: var(--gain-red);
 }
 
 .sub-feature-row.accent-red input[type="range"] {
-    accent-color: var(--error-500);
+    accent-color: var(--gain-red);
 }
 
 .sub-feature-row.accent-green .sub-feature-name svg {
-    stroke: var(--success-500);
+    stroke: var(--gain-green);
 }
 
 .sub-feature-row.accent-green input[type="range"] {
-    accent-color: var(--success-500);
+    accent-color: var(--gain-green);
 }
 
 .sub-feature-row.accent-blue .sub-feature-name svg {
-    stroke: var(--accent-700);
+    stroke: var(--gain-blue);
 }
 
 .sub-feature-row.accent-blue input[type="range"] {
-    accent-color: var(--accent-700);
+    accent-color: var(--gain-blue);
 }
 
 .feature-desc {
