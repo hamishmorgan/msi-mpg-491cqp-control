@@ -311,7 +311,7 @@ fn create_feature_list() -> Vec<Feature> {
             name: "brightness",
             display_name: "Brightness",
             category: Category::Display,
-            description: "Panel brightness level (may be locked when Professional Mode is set to sRGB, Adobe RGB, or Display P3)",
+            description: "Panel brightness level controlling overall screen luminance",
             constraint: Constraint::Range { min: 0, max: 100 },
             group: None,
             read_only: false,
@@ -341,7 +341,7 @@ fn create_feature_list() -> Vec<Feature> {
             name: "color_temperature",
             display_name: "Color Temperature",
             category: Category::Display,
-            description: "White point color temperature preset",
+            description: "White point color temperature preset (locked when Professional Mode is set to sRGB, Adobe RGB, or Display P3)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["Cool", "Normal", "Warm", "Customization"],
@@ -555,7 +555,7 @@ fn create_feature_list() -> Vec<Feature> {
             name: "professional_mode",
             display_name: "Professional Mode",
             category: Category::Display,
-            description: "Color space preset (sRGB/Adobe RGB/Display P3 lock brightness, contrast, and color settings for calibrated color accuracy; User mode allows full customization)",
+            description: "Color space preset (sRGB/Adobe RGB/Display P3 lock contrast and color temperature for calibrated accuracy; User mode allows full customization)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6, 7],
                 names: &[
