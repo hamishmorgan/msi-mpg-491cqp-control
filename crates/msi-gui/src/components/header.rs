@@ -1,6 +1,7 @@
 //! Header component
 
 use dioxus::prelude::*;
+use lucide_dioxus::RefreshCw;
 
 /// Application header with title, monitor info, and refresh button
 #[component]
@@ -9,6 +10,12 @@ pub fn Header(
     is_refreshing: bool,
     on_refresh: EventHandler<()>,
 ) -> Element {
+    let reload_class = if is_refreshing {
+        "reload-btn header-reload loading"
+    } else {
+        "reload-btn header-reload"
+    };
+
     rsx! {
         header { class: "header",
             div { class: "header-left",
@@ -18,15 +25,16 @@ pub fn Header(
                 }
             }
             div { class: "header-right",
-                if is_refreshing {
-                    span { "Refreshing..." }
-                } else {
-                    button {
-                        onclick: move |_| {
+                button {
+                    class: "{reload_class}",
+                    disabled: is_refreshing,
+                    title: if is_refreshing { "Refreshing all features..." } else { "Refresh all features" },
+                    onclick: move |_| {
+                        if !is_refreshing {
                             on_refresh.call(());
-                        },
-                        "Refresh All"
-                    }
+                        }
+                    },
+                    RefreshCw { size: 20, stroke_width: 2 }
                 }
             }
         }

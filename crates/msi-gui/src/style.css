@@ -40,18 +40,22 @@ body {
     color: #666;
 }
 
-.header-right button {
-    padding: 8px 16px;
-    background: #4a90d9;
-    color: white;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 14px;
+/* Header reload button - larger version */
+.header-right .reload-btn.header-reload {
+    padding: 8px;
+    border-radius: 6px;
 }
 
-.header-right button:hover {
-    background: #3a7bc8;
+.header-right .reload-btn.header-reload svg {
+    stroke: #4a90d9;
+}
+
+.header-right .reload-btn.header-reload:hover:not(:disabled) {
+    background: #e8f4fd;
+}
+
+.header-right .reload-btn.header-reload:hover:not(:disabled) svg {
+    stroke: #3a7bc8;
 }
 
 /* Error */
