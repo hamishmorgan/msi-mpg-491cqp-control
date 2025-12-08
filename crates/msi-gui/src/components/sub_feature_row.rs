@@ -50,15 +50,11 @@ pub fn SubFeatureRow(
 
     rsx! {
         div { class: "sub-feature-row",
-            // Icon
-            div { class: "sub-feature-icon",
-                {feature_icon(&sub_feature_name)}
-            }
-
             // Name and description
             div { class: "sub-feature-info",
                 span {
                     class: if is_disabled { "sub-feature-name dependent" } else { "sub-feature-name" },
+                    {feature_icon(&sub_feature_name)}
                     "{sub_feature_display_name}"
                 }
                 span { class: "sub-feature-desc", "{sub_feature_desc}" }

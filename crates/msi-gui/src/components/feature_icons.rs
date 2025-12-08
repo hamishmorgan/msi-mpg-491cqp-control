@@ -10,8 +10,8 @@ use lucide_dioxus::{
     ZoomIn,
 };
 
-/// Icon size for feature icons
-const ICON_SIZE: usize = 16;
+/// Icon size for feature icons (matches text size via CSS, but base size for SVG)
+const ICON_SIZE: usize = 14;
 const STROKE_WIDTH: usize = 2;
 
 /// Render an icon for a feature by name

@@ -54,14 +54,12 @@ pub fn FeatureRow(
 
     rsx! {
         div { class: "{row_class}",
-            // Icon
-            div { class: "feature-icon",
-                {feature_icon(&feature_name)}
-            }
-
             // Name and description
             div { class: "feature-info",
-                span { class: "feature-name", {feature_display_name} }
+                span { class: "feature-name",
+                    {feature_icon(&feature_name)}
+                    {feature_display_name}
+                }
                 span { class: "feature-desc", {feature_desc} }
                 // Show lock reason if locked
                 if let Some(reason) = &lock_reason {
