@@ -187,3 +187,62 @@ fn decode_ui_value(name: &str, value: u16) -> u16 {
     }
     value
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod decode_ui_value {
+        use super::*;
+
+        #[test]
+        fn regular_feature_returns_value_unchanged() {
+            // No underscores - definitely not a sub-feature
+            assert_eq!(decode_ui_value("brightness", 50), 50);
+            assert_eq!(decode_ui_value("contrast", 100), 100);
+        }
+
+        #[test]
+        fn single_underscore_returns_value_unchanged() {
+            // Only 2 parts - not enough to be a sub-feature
+            assert_eq!(decode_ui_value("some_feature", 42), 42);
+        }
+
+        #[test]
+        fn unknown_sub_feature_returns_value_unchanged() {
+            // Has enough underscores but doesn't match any registered group
+            assert_eq!(decode_ui_value("unknown_group_name_feature", 99), 99);
+        }
+
+        #[test]
+        fn sub_feature_with_zero_offset_returns_value_unchanged() {
+            // fps_counter_group has sub-feature "enabled" with offset 0
+            assert_eq!(decode_ui_value("fps_counter_group_enabled", 1), 1);
+            assert_eq!(decode_ui_value("fps_counter_group_enabled", 0), 0);
+        }
+
+        #[test]
+        fn sub_feature_with_offset_subtracts_offset() {
+            // optix_scope has sub-feature "size" with offset 1000
+            // HID value 1001 should decode to UI value 1
+            assert_eq!(decode_ui_value("optix_scope_size", 1000), 0);
+            assert_eq!(decode_ui_value("optix_scope_size", 1001), 1);
+            assert_eq!(decode_ui_value("optix_scope_size", 1002), 2);
+        }
+
+        #[test]
+        fn sub_feature_value_below_offset_returns_zero() {
+            // optix_scope "size" has offset 1000
+            // If HID value is somehow below offset, return 0 (underflow protection)
+            assert_eq!(decode_ui_value("optix_scope_size", 500), 0);
+            assert_eq!(decode_ui_value("optix_scope_size", 0), 0);
+        }
+
+        #[test]
+        fn sub_feature_with_large_offset() {
+            // game_timer has sub-feature "position" with offset 3000
+            assert_eq!(decode_ui_value("game_timer_position", 3000), 0);
+            assert_eq!(decode_ui_value("game_timer_position", 3002), 2);
+        }
+    }
+}
