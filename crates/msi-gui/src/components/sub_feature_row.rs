@@ -97,19 +97,37 @@ pub fn SubFeatureRow(
                         }
                     }
                 } else if control_type == ControlType::Slider {
-                    input {
-                        r#type: "range",
-                        min: "{min_val}",
-                        max: "{max_val}",
-                        value: "{current}",
-                        disabled: is_disabled,
-                        oninput: move |evt| {
-                            if let Ok(val) = evt.value().parse::<u16>() {
-                                on_change.call((name.clone(), val));
+                    // For discrete integer ranges (≤20 steps), show tick marks
+                    {
+                        let is_discrete = max_val <= 20;
+                        let datalist_id = format!("ticks-{}", sub_feature_name);
+                        rsx! {
+                            input {
+                                r#type: "range",
+                                min: "{min_val}",
+                                max: "{max_val}",
+                                step: "1",
+                                value: "{current}",
+                                disabled: is_disabled,
+                                list: if is_discrete { datalist_id.clone() } else { String::new() },
+                                class: if is_discrete { "discrete" } else { "" },
+                                oninput: move |evt| {
+                                    if let Ok(val) = evt.value().parse::<u16>() {
+                                        on_change.call((name.clone(), val));
+                                    }
+                                }
                             }
+                            // Tick marks for discrete values
+                            if is_discrete {
+                                datalist { id: "{datalist_id}",
+                                    for tick in min_val..=max_val {
+                                        option { value: "{tick}" }
+                                    }
+                                }
+                            }
+                            span { class: "range-value", "{formatted_value}" }
                         }
                     }
-                    span { class: "range-value", "{formatted_value}" }
                 } else if control_type == ControlType::Combobox && enum_values.len() <= 5 {
                     // Short enum list - use button group
                     div { class: "btn-group",
