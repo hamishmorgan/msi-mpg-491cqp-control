@@ -391,6 +391,31 @@ body {
     stroke: #4a90d9;
 }
 
+/* RGB Gain feature color accents */
+.feature-row.accent-red .feature-name svg {
+    stroke: #e53935;
+}
+
+.feature-row.accent-red input[type="range"] {
+    accent-color: #e53935;
+}
+
+.feature-row.accent-green .feature-name svg {
+    stroke: #43a047;
+}
+
+.feature-row.accent-green input[type="range"] {
+    accent-color: #43a047;
+}
+
+.feature-row.accent-blue .feature-name svg {
+    stroke: #1e88e5;
+}
+
+.feature-row.accent-blue input[type="range"] {
+    accent-color: #1e88e5;
+}
+
 .feature-desc {
     font-size: 11px;
     color: #888;

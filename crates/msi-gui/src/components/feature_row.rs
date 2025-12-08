@@ -43,6 +43,13 @@ pub fn FeatureRow(
     if is_locked {
         row_classes.push("locked");
     }
+    // Add color accent class for RGB gain features
+    match feature_name.as_str() {
+        "color_red" => row_classes.push("accent-red"),
+        "color_green" => row_classes.push("accent-green"),
+        "color_blue" => row_classes.push("accent-blue"),
+        _ => {}
+    }
     let row_class = row_classes.join(" ");
 
     // Reload button class - spinning when loading
