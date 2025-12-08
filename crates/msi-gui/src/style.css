@@ -378,6 +378,34 @@ body {
     max-width: 200px;
 }
 
+/* Discrete sub-feature slider tick marks */
+.sub-feature-control input[type="range"].discrete {
+    margin-bottom: 8px;
+}
+
+.sub-feature-control datalist {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -6px;
+    padding: 0 7px;
+}
+
+.sub-feature-control datalist option {
+    display: flex;
+    justify-content: center;
+    width: 2px;
+    font-size: 0;
+    padding: 0;
+}
+
+.sub-feature-control datalist option::before {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 4px;
+    background: var(--gray-400);
+}
+
 .sub-feature-control select {
     padding: 6px 10px;
     border: 1px solid var(--cool-300);
@@ -522,6 +550,37 @@ body {
     background: var(--accent-500);
     border-radius: 50%;
     cursor: pointer;
+}
+
+/* Discrete slider tick marks (via datalist) */
+.feature-control input[type="range"].discrete {
+    /* Make room for tick marks below */
+    margin-bottom: 8px;
+}
+
+/* Datalist tick styling - browser support varies */
+.feature-control datalist {
+    display: flex;
+    justify-content: space-between;
+    margin-top: -6px;
+    padding: 0 7px; /* Align with slider thumb center */
+}
+
+.feature-control datalist option {
+    display: flex;
+    justify-content: center;
+    width: 2px;
+    font-size: 0;
+    padding: 0;
+}
+
+/* Add tick marks via pseudo-element since datalist rendering is inconsistent */
+.feature-control datalist option::before {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 4px;
+    background: var(--gray-400);
 }
 
 .feature-control .slider-value {

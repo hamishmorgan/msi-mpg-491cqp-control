@@ -80,19 +80,37 @@ pub fn FeatureRow(
                 if read_only {
                     span { class: "readonly-value", {formatted_value.clone()} }
                 } else if control_type == ControlType::Slider {
-                    input {
-                        r#type: "range",
-                        min: "{min_val}",
-                        max: "{max_val}",
-                        value: "{current}",
-                        disabled: is_disabled,
-                        oninput: move |evt| {
-                            if let Ok(v) = evt.value().parse::<u16>() {
-                                on_change.call((name.clone(), v));
+                    // For discrete integer ranges (≤20 steps), show tick marks
+                    {
+                        let is_discrete = max_val <= 20;
+                        let datalist_id = format!("ticks-{}", feature_name);
+                        rsx! {
+                            input {
+                                r#type: "range",
+                                min: "{min_val}",
+                                max: "{max_val}",
+                                step: "1",
+                                value: "{current}",
+                                disabled: is_disabled,
+                                list: if is_discrete { datalist_id.clone() } else { String::new() },
+                                class: if is_discrete { "discrete" } else { "" },
+                                oninput: move |evt| {
+                                    if let Ok(v) = evt.value().parse::<u16>() {
+                                        on_change.call((name.clone(), v));
+                                    }
+                                },
                             }
-                        },
+                            // Tick marks for discrete values
+                            if is_discrete {
+                                datalist { id: "{datalist_id}",
+                                    for tick in min_val..=max_val {
+                                        option { value: "{tick}" }
+                                    }
+                                }
+                            }
+                            span { class: "slider-value", {format!("{}", current)} }
+                        }
                     }
-                    span { class: "slider-value", {format!("{}", current)} }
                 } else if control_type == ControlType::Checkbox {
                     input {
                         r#type: "checkbox",
