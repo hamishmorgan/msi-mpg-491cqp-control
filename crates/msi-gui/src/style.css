@@ -2,8 +2,27 @@
 /* Color system using OKLCH for perceptual uniformity */
 
 :root {
-    /* Neutrals (gray scale) */
-    --gray-50: oklch(98.5% 0 0);
+    /* ===== PRIMARY PALETTE - Change these to theme the app ===== */
+    
+    /* Hues (0-360 degrees on color wheel) */
+    --hue-primary: 250;      /* Blue - main interactive color */
+    --hue-neutral: 250;      /* Slight blue tint for grays (use 0 for pure gray) */
+    --hue-red: 28;           /* Red accent */
+    --hue-green: 145;        /* Green accent */
+    --hue-orange: 50;        /* Orange/warning */
+    --hue-yellow: 95;        /* Yellow/caution */
+    
+    /* Chroma (saturation intensity) */
+    --chroma-muted: 0.015;   /* Very subtle tint */
+    --chroma-subtle: 0.04;   /* Noticeable but soft */
+    --chroma-medium: 0.12;   /* Standard UI elements */
+    --chroma-vivid: 0.16;    /* Prominent accents */
+    --chroma-bold: 0.20;     /* Strong emphasis */
+    
+    /* ===== DERIVED COLORS - Generated from palette ===== */
+    
+    /* Pure neutrals (no hue) */
+    --gray-50:  oklch(98.5% 0 0);
     --gray-100: oklch(96.8% 0 0);
     --gray-150: oklch(95.1% 0 0);
     --gray-200: oklch(92.5% 0 0);
@@ -15,38 +34,46 @@
     --gray-800: oklch(39.0% 0 0);
     --gray-900: oklch(30.4% 0 0);
 
-    /* Cool neutrals (slight blue tint) */
-    --cool-100: oklch(97.6% 0.006 250);
-    --cool-200: oklch(90.4% 0.008 250);
-    --cool-300: oklch(85.9% 0.01 250);
-    --cool-400: oklch(75.5% 0.012 250);
-    --cool-500: oklch(61.0% 0.014 250);
-    --cool-600: oklch(53.2% 0.014 250);
-    --cool-700: oklch(39.1% 0.014 250);
+    /* Tinted neutrals (using neutral hue) */
+    --cool-100: oklch(97.6% var(--chroma-muted) var(--hue-neutral));
+    --cool-200: oklch(90.4% var(--chroma-muted) var(--hue-neutral));
+    --cool-300: oklch(85.9% var(--chroma-muted) var(--hue-neutral));
+    --cool-400: oklch(75.5% var(--chroma-muted) var(--hue-neutral));
+    --cool-500: oklch(61.0% var(--chroma-muted) var(--hue-neutral));
+    --cool-600: oklch(53.2% var(--chroma-muted) var(--hue-neutral));
+    --cool-700: oklch(39.1% var(--chroma-muted) var(--hue-neutral));
 
-    /* Primary blue */
-    --blue-50: oklch(96.4% 0.02 245);
-    --blue-100: oklch(90.0% 0.04 245);
-    --blue-500: oklch(64.5% 0.12 250);
-    --blue-600: oklch(57.0% 0.13 252);
-    --blue-700: oklch(61.0% 0.16 255);
+    /* Primary color scale */
+    --primary-50:  oklch(96.4% var(--chroma-subtle) var(--hue-primary));
+    --primary-100: oklch(90.0% var(--chroma-subtle) var(--hue-primary));
+    --primary-500: oklch(64.5% var(--chroma-medium) var(--hue-primary));
+    --primary-600: oklch(57.0% var(--chroma-medium) var(--hue-primary));
+    --primary-700: oklch(50.0% var(--chroma-vivid) var(--hue-primary));
 
-    /* Accent red */
-    --red-50: oklch(97.0% 0.015 20);
-    --red-100: oklch(91.0% 0.05 20);
-    --red-500: oklch(58.0% 0.20 28);
-    --red-600: oklch(50.0% 0.22 28);
-    --red-700: oklch(57.5% 0.19 25);
+    /* Red accent scale */
+    --red-50:  oklch(97.0% var(--chroma-muted) var(--hue-red));
+    --red-100: oklch(91.0% var(--chroma-subtle) var(--hue-red));
+    --red-500: oklch(58.0% var(--chroma-bold) var(--hue-red));
+    --red-600: oklch(50.0% var(--chroma-bold) var(--hue-red));
 
-    /* Accent green */
-    --green-500: oklch(60.0% 0.16 145);
+    /* Green accent */
+    --green-500: oklch(60.0% var(--chroma-vivid) var(--hue-green));
 
-    /* Accent orange */
-    --orange-500: oklch(61.0% 0.16 50);
+    /* Orange accent */
+    --orange-500: oklch(61.0% var(--chroma-vivid) var(--hue-orange));
 
-    /* Warning yellow */
-    --yellow-50: oklch(96.5% 0.04 95);
-    --yellow-500: oklch(85.0% 0.16 92);
+    /* Yellow/warning scale */
+    --yellow-50:  oklch(96.5% var(--chroma-subtle) var(--hue-yellow));
+    --yellow-500: oklch(85.0% var(--chroma-vivid) var(--hue-yellow));
+    
+    /* ===== SEMANTIC ALIASES - Use these in components ===== */
+    
+    /* Backwards compatibility with old blue-* names */
+    --blue-50: var(--primary-50);
+    --blue-100: var(--primary-100);
+    --blue-500: var(--primary-500);
+    --blue-600: var(--primary-600);
+    --blue-700: var(--primary-700);
 }
 
 * {
