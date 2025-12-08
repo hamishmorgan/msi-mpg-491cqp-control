@@ -2,15 +2,18 @@
 /* Color system using OKLCH for perceptual uniformity */
 
 :root {
-    /* ===== PRIMARY PALETTE - Change these to theme the app ===== */
+    /* ===== COLOR PALETTE - Change these to theme the app ===== */
+    
+    /* Primary color: white (surfaces, backgrounds)
+       Accent color: blue (interactive elements, selection, focus) */
 
     /* Hues (0-360 degrees on color wheel) */
-    --hue-primary: 250;      /* Blue - main interactive color */
-    --hue-neutral: var(--hue-primary);  /* Tint grays to match primary (use 0 for pure gray) */
-    --hue-red: 28;           /* Red accent */
-    --hue-green: 145;        /* Green accent */
-    --hue-orange: 50;        /* Orange/warning */
-    --hue-yellow: 95;        /* Yellow/caution */
+    --hue-accent: 250;       /* Blue - interactive/selected elements */
+    --hue-neutral: var(--hue-accent);  /* Tint for disabled/locked states (use 0 for pure gray) */
+    --hue-red: 28;           /* Red - errors, destructive, red gain */
+    --hue-green: 145;        /* Green - success, green gain */
+    --hue-orange: 50;        /* Orange - warnings, lock indicators */
+    --hue-yellow: 95;        /* Yellow - caution, notes */
 
     /* Chroma (saturation intensity) */
     --chroma-muted: 0.015;   /* Very subtle tint */
@@ -21,7 +24,7 @@
 
     /* ===== DERIVED COLORS - Generated from palette ===== */
 
-    /* Pure neutrals (no hue) */
+    /* Pure neutrals (no hue) - structural elements */
     --gray-50:  oklch(98.5% 0 0);
     --gray-100: oklch(96.8% 0 0);
     --gray-150: oklch(95.1% 0 0);
@@ -34,7 +37,7 @@
     --gray-800: oklch(39.0% 0 0);
     --gray-900: oklch(30.4% 0 0);
 
-    /* Tinted neutrals (using neutral hue) */
+    /* Tinted neutrals - disabled/locked states */
     --cool-100: oklch(97.6% var(--chroma-muted) var(--hue-neutral));
     --cool-200: oklch(90.4% var(--chroma-muted) var(--hue-neutral));
     --cool-300: oklch(85.9% var(--chroma-muted) var(--hue-neutral));
@@ -43,37 +46,41 @@
     --cool-600: oklch(53.2% var(--chroma-muted) var(--hue-neutral));
     --cool-700: oklch(39.1% var(--chroma-muted) var(--hue-neutral));
 
-    /* Primary color scale */
-    --primary-50:  oklch(96.4% var(--chroma-subtle) var(--hue-primary));
-    --primary-100: oklch(90.0% var(--chroma-subtle) var(--hue-primary));
-    --primary-500: oklch(64.5% var(--chroma-medium) var(--hue-primary));
-    --primary-600: oklch(57.0% var(--chroma-medium) var(--hue-primary));
-    --primary-700: oklch(50.0% var(--chroma-vivid) var(--hue-primary));
+    /* Accent color scale - interactive elements */
+    --accent-50:  oklch(96.4% var(--chroma-subtle) var(--hue-accent));
+    --accent-100: oklch(90.0% var(--chroma-subtle) var(--hue-accent));
+    --accent-500: oklch(64.5% var(--chroma-medium) var(--hue-accent));
+    --accent-600: oklch(57.0% var(--chroma-medium) var(--hue-accent));
+    --accent-700: oklch(50.0% var(--chroma-vivid) var(--hue-accent));
 
-    /* Red accent scale */
+    /* Red scale */
     --red-50:  oklch(97.0% var(--chroma-muted) var(--hue-red));
     --red-100: oklch(91.0% var(--chroma-subtle) var(--hue-red));
     --red-500: oklch(58.0% var(--chroma-bold) var(--hue-red));
     --red-600: oklch(50.0% var(--chroma-bold) var(--hue-red));
 
-    /* Green accent */
+    /* Green */
     --green-500: oklch(60.0% var(--chroma-vivid) var(--hue-green));
 
-    /* Orange accent */
+    /* Orange */
     --orange-500: oklch(61.0% var(--chroma-vivid) var(--hue-orange));
 
-    /* Yellow/warning scale */
+    /* Yellow scale */
     --yellow-50:  oklch(96.5% var(--chroma-subtle) var(--hue-yellow));
     --yellow-500: oklch(85.0% var(--chroma-vivid) var(--hue-yellow));
 
-    /* ===== SEMANTIC ALIASES - Use these in components ===== */
-
-    /* Backwards compatibility with old blue-* names */
-    --blue-50: var(--primary-50);
-    --blue-100: var(--primary-100);
-    --blue-500: var(--primary-500);
-    --blue-600: var(--primary-600);
-    --blue-700: var(--primary-700);
+    /* ===== SEMANTIC ALIASES ===== */
+    
+    /* Backwards compatibility - map old names to new */
+    --blue-50: var(--accent-50);
+    --blue-100: var(--accent-100);
+    --blue-500: var(--accent-500);
+    --blue-600: var(--accent-600);
+    --blue-700: var(--accent-700);
+    --primary-50: var(--accent-50);
+    --primary-500: var(--accent-500);
+    --primary-600: var(--accent-600);
+    --primary-700: var(--accent-700);
 }
 
 * {
