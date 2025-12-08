@@ -38,7 +38,6 @@
     --cool-100: oklch(97.6% var(--chroma-muted) var(--hue-accent));
     --cool-200: oklch(90.4% var(--chroma-muted) var(--hue-accent));
     --cool-300: oklch(85.9% var(--chroma-muted) var(--hue-accent));
-    --cool-400: oklch(75.5% var(--chroma-muted) var(--hue-accent));
     --cool-500: oklch(61.0% var(--chroma-muted) var(--hue-accent));
     --cool-600: oklch(53.2% var(--chroma-muted) var(--hue-accent));
     --cool-700: oklch(39.1% var(--chroma-muted) var(--hue-accent));
@@ -62,6 +61,8 @@
     /* Warning (orange) */
     --warning-500: oklch(61.0% var(--chroma-vivid) var(--hue-warning));
 
+    /* Absolute colors */
+    --white: var(--white);
 }
 
 * {
@@ -88,7 +89,7 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 16px 24px;
-    background: oklch(100% 0 0);
+    background: var(--white);
     border-bottom: 1px solid var(--gray-200);
 }
 
@@ -215,7 +216,7 @@ body {
     align-items: center;
     gap: 8px;
     padding: 12px 16px;
-    background: oklch(100% 0 0);
+    background: var(--white);
     border-bottom: 1px solid var(--gray-200);
 }
 
@@ -318,7 +319,7 @@ body {
     align-items: center;
     gap: 16px;
     padding: 10px 12px;
-    background: oklch(100% 0 0);
+    background: var(--white);
     border-radius: 4px;
     border: 1px solid var(--gray-200);
     margin-left: 12px;
@@ -411,7 +412,7 @@ body {
     border: 1px solid var(--cool-300);
     border-radius: 4px;
     font-size: 13px;
-    background: oklch(100% 0 0);
+    background: var(--white);
     cursor: pointer;
 }
 
@@ -437,7 +438,7 @@ body {
     align-items: center;
     gap: 20px;
     padding: 12px 16px;
-    background: oklch(100% 0 0);
+    background: var(--white);
     border-radius: 6px;
     border: 1px solid var(--gray-200);
 }
@@ -747,14 +748,14 @@ body {
 .btn-group-item:active:not(:disabled) {
     background: var(--accent-600);
     border-color: var(--accent-600);
-    color: oklch(100% 0 0);
+    color: var(--white);
     z-index: 2;
 }
 
 .btn-group-item.selected {
     background: var(--accent-500);
     border-color: var(--accent-500);
-    color: oklch(100% 0 0);
+    color: var(--white);
     z-index: 2;
 }
 
@@ -829,7 +830,7 @@ body {
 }
 
 .crosshair-style-btn:active:not(:disabled) svg {
-    stroke: oklch(100% 0 0);
+    stroke: var(--white);
 }
 
 .crosshair-style-btn.selected {
@@ -844,7 +845,7 @@ body {
 }
 
 .crosshair-style-btn.selected svg {
-    stroke: oklch(100% 0 0);
+    stroke: var(--white);
 }
 
 /* Fix border overlap for selected state */
