@@ -38,30 +38,24 @@ impl FeatureValue {
     /// Parse from string (for CLI input)
     pub fn parse(s: &str, hint: ValueHint) -> Result<Self> {
         match hint {
-            ValueHint::Boolean => {
-                match s.to_lowercase().as_str() {
-                    "true" | "on" | "yes" | "1" => Ok(Self::Boolean(true)),
-                    "false" | "off" | "no" | "0" => Ok(Self::Boolean(false)),
-                    _ => Err(MonitorError::ParseError(format!(
-                        "Invalid boolean: {}",
-                        s
-                    ))),
-                }
-            }
+            ValueHint::Boolean => match s.to_lowercase().as_str() {
+                "true" | "on" | "yes" | "1" => Ok(Self::Boolean(true)),
+                "false" | "off" | "no" | "0" => Ok(Self::Boolean(false)),
+                _ => Err(MonitorError::ParseError(format!("Invalid boolean: {}", s))),
+            },
             ValueHint::Integer => {
-                let v = s.parse::<u16>().map_err(|e| {
-                    MonitorError::ParseError(format!("Invalid integer: {}", e))
-                })?;
+                let v = s
+                    .parse::<u16>()
+                    .map_err(|e| MonitorError::ParseError(format!("Invalid integer: {}", e)))?;
                 Ok(Self::Integer(v))
             }
             ValueHint::Percentage => {
-                let v = s.trim_end_matches('%').parse::<u16>().map_err(|e| {
-                    MonitorError::ParseError(format!("Invalid percentage: {}", e))
-                })?;
+                let v = s
+                    .trim_end_matches('%')
+                    .parse::<u16>()
+                    .map_err(|e| MonitorError::ParseError(format!("Invalid percentage: {}", e)))?;
                 if v > 100 {
-                    return Err(MonitorError::ParseError(
-                        "Percentage must be 0-100".into(),
-                    ));
+                    return Err(MonitorError::ParseError("Percentage must be 0-100".into()));
                 }
                 Ok(Self::Integer(v))
             }
@@ -140,7 +134,11 @@ impl Constraint {
                     })
                 }
             }
-            Self::EnumWithDisabled { values, disabled_indices, .. } => {
+            Self::EnumWithDisabled {
+                values,
+                disabled_indices,
+                ..
+            } => {
                 if let Some(idx) = values.iter().position(|&v| v == value) {
                     if disabled_indices.contains(&idx) {
                         Err(MonitorError::InvalidValue {
@@ -186,9 +184,10 @@ impl Constraint {
     /// Get enum name for a value
     pub fn enum_name(&self, value: u16) -> Option<&'static str> {
         match self {
-            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => {
-                values.iter().position(|&v| v == value).and_then(|i| names.get(i).copied())
-            }
+            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => values
+                .iter()
+                .position(|&v| v == value)
+                .and_then(|i| names.get(i).copied()),
             _ => None,
         }
     }
@@ -197,7 +196,11 @@ impl Constraint {
     pub fn format_value(&self, value: u16) -> String {
         match self {
             Self::Boolean => {
-                if value != 0 { "On".to_string() } else { "Off".to_string() }
+                if value != 0 {
+                    "On".to_string()
+                } else {
+                    "Off".to_string()
+                }
             }
             Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => {
                 if let Some(idx) = values.iter().position(|&v| v == value) {
@@ -241,7 +244,11 @@ impl Constraint {
                 enum_names: names,
                 disabled_indices: &[],
             },
-            Self::EnumWithDisabled { values, names, disabled_indices } => ControlMetadata {
+            Self::EnumWithDisabled {
+                values,
+                names,
+                disabled_indices,
+            } => ControlMetadata {
                 control_type: ControlType::Combobox,
                 min: 0,
                 max: values.len() as u16,
@@ -284,7 +291,9 @@ impl Constraint {
     /// Check if a specific index is disabled
     pub fn is_index_disabled(&self, index: usize) -> bool {
         match self {
-            Self::EnumWithDisabled { disabled_indices, .. } => disabled_indices.contains(&index),
+            Self::EnumWithDisabled {
+                disabled_indices, ..
+            } => disabled_indices.contains(&index),
             _ => false,
         }
     }
@@ -458,7 +467,10 @@ mod tests {
 
         // Disabled value should fail validation
         let err = constraint.validate(3).unwrap_err();
-        assert!(matches!(err, crate::error::MonitorError::InvalidValue { .. }));
+        assert!(matches!(
+            err,
+            crate::error::MonitorError::InvalidValue { .. }
+        ));
 
         // Invalid value not in list
         assert!(constraint.validate(4).is_err());
@@ -484,18 +496,22 @@ mod tests {
         assert!(!Constraint::Range { min: 0, max: 100 }.is_enum());
         assert!(!Constraint::Any.is_enum());
 
-        assert!(Constraint::Enum {
-            values: &[0, 1],
-            names: &["A", "B"],
-        }
-        .is_enum());
+        assert!(
+            Constraint::Enum {
+                values: &[0, 1],
+                names: &["A", "B"],
+            }
+            .is_enum()
+        );
 
-        assert!(Constraint::EnumWithDisabled {
-            values: &[0, 1],
-            names: &["A", "B"],
-            disabled_indices: &[],
-        }
-        .is_enum());
+        assert!(
+            Constraint::EnumWithDisabled {
+                values: &[0, 1],
+                names: &["A", "B"],
+                disabled_indices: &[],
+            }
+            .is_enum()
+        );
     }
 
     #[test]
@@ -537,11 +553,13 @@ mod tests {
 
         // Non-EnumWithDisabled constraints always return false
         assert!(!Constraint::Boolean.is_index_disabled(0));
-        assert!(!Constraint::Enum {
-            values: &[0],
-            names: &["A"],
-        }
-        .is_index_disabled(0));
+        assert!(
+            !Constraint::Enum {
+                values: &[0],
+                names: &["A"],
+            }
+            .is_index_disabled(0)
+        );
     }
 
     #[test]
@@ -672,10 +690,7 @@ mod tests {
         assert_eq!(format!("{}", FeatureValue::Integer(42)), "42");
         assert_eq!(format!("{}", FeatureValue::Boolean(true)), "on");
         assert_eq!(format!("{}", FeatureValue::Boolean(false)), "off");
-        assert_eq!(
-            format!("{}", FeatureValue::String("test".into())),
-            "test"
-        );
+        assert_eq!(format!("{}", FeatureValue::String("test".into())), "test");
     }
 
     #[test]
@@ -752,7 +767,7 @@ mod tests {
 
         // Values in list should return name (even disabled ones)
         assert_eq!(constraint.enum_name(0), Some("A"));
-        assert_eq!(constraint.enum_name(1), Some("B"));  // Even disabled has a name
+        assert_eq!(constraint.enum_name(1), Some("B")); // Even disabled has a name
     }
 
     #[test]

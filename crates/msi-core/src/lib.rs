@@ -41,4 +41,4 @@ pub use error::{MonitorError, Result};
 pub use features::FeatureCode;
 pub use logging::init_logging;
 pub use monitor::{DeviceInfo, Monitor, MonitorConfig};
-pub use protocol::{build_get_command, build_set_command, Response};
+pub use protocol::{Response, build_get_command, build_set_command};

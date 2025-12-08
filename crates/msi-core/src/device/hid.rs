@@ -2,7 +2,7 @@
 
 use crate::error::{MonitorError, Result};
 use crate::features::FeatureCode;
-use crate::protocol::{build_get_command, build_set_command, HID_REPORT_SIZE};
+use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
 use crate::types::{ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
 use std::time::Duration;
 
@@ -68,22 +68,16 @@ impl HidDevice {
     pub fn device_info(&self) -> Result<DeviceInfo> {
         let info = self.device.get_device_info()?;
 
-        let manufacturer = ManufacturerName::try_new(
-            info.manufacturer_string()
-                .unwrap_or("Unknown")
-                .to_string(),
-        )
-        .unwrap_or_else(|_| ManufacturerName::try_new("Unknown".to_string()).unwrap());
+        let manufacturer =
+            ManufacturerName::try_new(info.manufacturer_string().unwrap_or("Unknown").to_string())
+                .unwrap_or_else(|_| ManufacturerName::try_new("Unknown".to_string()).unwrap());
 
-        let product = ProductName::try_new(
-            info.product_string().unwrap_or("Unknown").to_string(),
-        )
-        .unwrap_or_else(|_| ProductName::try_new("Unknown".to_string()).unwrap());
+        let product = ProductName::try_new(info.product_string().unwrap_or("Unknown").to_string())
+            .unwrap_or_else(|_| ProductName::try_new("Unknown".to_string()).unwrap());
 
-        let serial_number = SerialNumber::try_new(
-            info.serial_number().unwrap_or("N/A").to_string(),
-        )
-        .unwrap_or_else(|_| SerialNumber::try_new("N/A".to_string()).unwrap());
+        let serial_number =
+            SerialNumber::try_new(info.serial_number().unwrap_or("N/A").to_string())
+                .unwrap_or_else(|_| SerialNumber::try_new("N/A".to_string()).unwrap());
 
         Ok(DeviceInfo {
             vendor_id: VendorId::new(info.vendor_id()),
@@ -113,9 +107,7 @@ impl HidDevice {
 
         // Read response
         let mut response = [0u8; HID_REPORT_SIZE];
-        let bytes_read = self
-            .device
-            .read_timeout(&mut response, READ_TIMEOUT_MS)?;
+        let bytes_read = self.device.read_timeout(&mut response, READ_TIMEOUT_MS)?;
 
         if bytes_read == 0 {
             return Err(MonitorError::DeviceDisconnected);
@@ -139,11 +131,7 @@ impl HidDevice {
     /// # let mut device = HidDevice::open(0x1462, 0x3FA4).unwrap();
     /// device.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
     /// ```
-    pub fn set_feature(
-        &self,
-        feature: FeatureCode,
-        value: u16,
-    ) -> Result<[u8; HID_REPORT_SIZE]> {
+    pub fn set_feature(&self, feature: FeatureCode, value: u16) -> Result<[u8; HID_REPORT_SIZE]> {
         let command = build_set_command(feature, value);
 
         tracing::debug!("Sending SET command for feature: {}={}", feature, value);
@@ -153,9 +141,7 @@ impl HidDevice {
 
         // Read response (acknowledgment or error)
         let mut response = [0u8; HID_REPORT_SIZE];
-        let bytes_read = self
-            .device
-            .read_timeout(&mut response, READ_TIMEOUT_MS)?;
+        let bytes_read = self.device.read_timeout(&mut response, READ_TIMEOUT_MS)?;
 
         if bytes_read == 0 {
             return Err(MonitorError::DeviceDisconnected);
@@ -193,11 +179,7 @@ impl std::fmt::Display for DeviceInfo {
         write!(
             f,
             "{} {} (VID:{} PID:{}, S/N:{})",
-            self.manufacturer,
-            self.product,
-            self.vendor_id,
-            self.product_id,
-            self.serial_number
+            self.manufacturer, self.product, self.vendor_id, self.product_id, self.serial_number
         )
     }
 }

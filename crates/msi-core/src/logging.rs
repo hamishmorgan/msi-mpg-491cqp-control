@@ -20,8 +20,8 @@
 //! - `RUST_LOG=warn` - Warnings and errors only
 
 use std::sync::Once;
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, Layer, EnvFilter};
 use tracing_appender::rolling;
+use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
 static INIT: Once = Once::new();
 
@@ -50,8 +50,8 @@ pub fn init_logging() {
 /// ```
 pub fn init_logging_with_default(default_level: &str) {
     INIT.call_once(|| {
-        let filter = EnvFilter::try_from_default_env()
-            .unwrap_or_else(|_| EnvFilter::new(default_level));
+        let filter =
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(default_level));
 
         tracing_subscriber::fmt()
             .with_env_filter(filter)
@@ -77,15 +77,14 @@ pub fn init_file_logging() {
         let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
 
         // Console filter (respects RUST_LOG env var, defaults to info)
-        let console_filter = EnvFilter::try_from_default_env()
-            .unwrap_or_else(|_| EnvFilter::new("info"));
+        let console_filter =
+            EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
 
         // File always logs at debug level
         let file_filter = EnvFilter::new("debug");
 
         // Console layer
-        let console_layer = tracing_subscriber::fmt::layer()
-            .with_target(false);
+        let console_layer = tracing_subscriber::fmt::layer().with_target(false);
 
         // File layer
         let file_layer = tracing_subscriber::fmt::layer()

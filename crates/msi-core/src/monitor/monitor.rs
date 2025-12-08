@@ -2,7 +2,7 @@
 
 use crate::device::HidDevice;
 use crate::error::{MonitorError, Result};
-use crate::features::{FeatureCode, FeatureValue, SubFeature, FEATURE_GROUPS, FEATURE_REGISTRY};
+use crate::features::{FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, FeatureValue, SubFeature};
 use crate::monitor::{DeviceInfo, MonitorConfig};
 use crate::protocol::Response;
 use crate::types::DeviceIndex;
@@ -34,12 +34,10 @@ impl Monitor {
 
         let devices = HidDevice::enumerate()?;
 
-        let device_info = devices
-            .get(*index)
-            .ok_or(MonitorError::DeviceNotFound {
-                vid: crate::types::VendorId::new(0x1462),
-                pid: crate::types::ProductId::new(0x3FA4),
-            })?;
+        let device_info = devices.get(*index).ok_or(MonitorError::DeviceNotFound {
+            vid: crate::types::VendorId::new(0x1462),
+            pid: crate::types::ProductId::new(0x3FA4),
+        })?;
 
         // Open the device
         let device = HidDevice::open(device_info.vendor_id(), device_info.product_id())?;
@@ -80,9 +78,12 @@ impl Monitor {
 
         // Get model ID
         let model_response = dev.get_feature(FeatureCode::MODEL_ID)?;
-        let model_id = Response::parse(&model_response)?
-            .value()
-            .ok_or(MonitorError::ProtocolError("Expected value response".into()))?;
+        let model_id =
+            Response::parse(&model_response)?
+                .value()
+                .ok_or(MonitorError::ProtocolError(
+                    "Expected value response".into(),
+                ))?;
 
         // Get UART version (string response)
         let uart_response = dev.get_feature(FeatureCode::UART_VERSION)?;
@@ -90,9 +91,12 @@ impl Monitor {
 
         // Get firmware version
         let fw_response = dev.get_feature(FeatureCode::FW_VERSION)?;
-        let fw_version = Response::parse(&fw_response)?
-            .value()
-            .ok_or(MonitorError::ProtocolError("Expected value response".into()))?;
+        let fw_version =
+            Response::parse(&fw_response)?
+                .value()
+                .ok_or(MonitorError::ProtocolError(
+                    "Expected value response".into(),
+                ))?;
 
         tracing::debug!(
             "Device info: model=0x{:04X}, uart={}, fw={}",
@@ -166,9 +170,10 @@ impl Monitor {
                         }
                         Err(_) => {
                             tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric string identifier");
-                            Err(MonitorError::ProtocolError(
-                                format!("Feature {} returned non-numeric string: {}", code, value)
-                            ))
+                            Err(MonitorError::ProtocolError(format!(
+                                "Feature {} returned non-numeric string: {}",
+                                code, value
+                            )))
                         }
                     }
                 } else {
@@ -181,9 +186,10 @@ impl Monitor {
                         }
                         Err(_) => {
                             tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
-                            Err(MonitorError::ProtocolError(
-                                format!("Feature {} returned non-numeric value: {}", code, value)
-                            ))
+                            Err(MonitorError::ProtocolError(format!(
+                                "Feature {} returned non-numeric value: {}",
+                                code, value
+                            )))
                         }
                     }
                 }
@@ -348,9 +354,9 @@ impl Monitor {
             if matches!(sub_feature.constraint, crate::features::Constraint::Boolean) {
                 // Boolean toggle: 0 or 1
                 if parent_value == 0 {
-                    Ok(0)  // Off
+                    Ok(0) // Off
                 } else {
-                    Ok(1)  // On (any non-zero value)
+                    Ok(1) // On (any non-zero value)
                 }
             } else {
                 // Direct value with no offset (e.g., RGB gains, separate feature codes)
@@ -358,8 +364,9 @@ impl Monitor {
             }
         } else if sub_feature.value_offset >= 1000 {
             // Large offsets (1000+): true offset encoding, subtract to decode
-            if parent_value >= sub_feature.value_offset &&
-               parent_value < sub_feature.value_offset + 1000 {
+            if parent_value >= sub_feature.value_offset
+                && parent_value < sub_feature.value_offset + 1000
+            {
                 Ok(parent_value - sub_feature.value_offset)
             } else if parent_value == 0 {
                 // Feature is off, return default
@@ -391,8 +398,13 @@ impl Monitor {
 
         let encoded_value = if sub_feature.value_offset == 0 {
             // Boolean toggle
-            value  // 0 or 1
-        } else if value == 0 && matches!(sub_feature.enabled_when, crate::features::EnableCondition::WhenGroupEnabled) {
+            value // 0 or 1
+        } else if value == 0
+            && matches!(
+                sub_feature.enabled_when,
+                crate::features::EnableCondition::WhenGroupEnabled
+            )
+        {
             // Setting to 0 might mean "keep current value" or disable
             // For WhenGroupEnabled features, we should disable the parent
             return self.set_feature(sub_feature.parent_code, 0);
@@ -411,7 +423,10 @@ impl Monitor {
     /// Get all sub-feature values for a feature group
     ///
     /// Returns a vector of (sub_feature_name, value) pairs
-    pub fn get_group_values(&self, group_id: crate::features::FeatureGroupId) -> Result<Vec<(String, u16)>> {
+    pub fn get_group_values(
+        &self,
+        group_id: crate::features::FeatureGroupId,
+    ) -> Result<Vec<(String, u16)>> {
         let group = FEATURE_GROUPS
             .get(&group_id)
             .ok_or_else(|| MonitorError::UnsupportedFeature(format!("{:?}", group_id)))?;
@@ -420,7 +435,7 @@ impl Monitor {
         for sub_feature in &group.sub_features {
             match self.get_sub_feature(sub_feature) {
                 Ok(value) => values.push((sub_feature.name.to_string(), value)),
-                Err(_) => continue,  // Skip unavailable sub-features
+                Err(_) => continue, // Skip unavailable sub-features
             }
         }
 
@@ -433,9 +448,7 @@ fn parse_string_response(data: &[u8]) -> Result<String> {
     let response = Response::parse(data)?;
 
     match response {
-        Response::StringValue { value, .. } => {
-            Ok(value)
-        }
+        Response::StringValue { value, .. } => Ok(value),
         Response::Value { value, .. } => {
             // Fallback: convert integer to hex string
             Ok(format!("{:04X}", value))

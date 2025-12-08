@@ -39,7 +39,9 @@
 
 use clap::{Parser, ValueEnum};
 use colored::*;
-use msi_core::features::{Category, Constraint, FeatureCode, SubFeature, FEATURE_GROUPS, FEATURE_REGISTRY};
+use msi_core::features::{
+    Category, Constraint, FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, SubFeature,
+};
 use msi_core::logging::init_logging_with_default;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
@@ -141,7 +143,7 @@ struct TestResult {
     duration_ms: u64,
     error: Option<String>,
     actual_value: Option<u16>,
-    user_verified: Option<bool>,  // None = not asked, Some(true) = user confirmed, Some(false) = user rejected
+    user_verified: Option<bool>, // None = not asked, Some(true) = user confirmed, Some(false) = user rejected
 }
 
 fn main() {
@@ -185,9 +187,17 @@ fn main() {
     // Run tests
     println!("Running {} test(s)...\n", filtered_tests.len());
     if args.interactive {
-        println!("{}", "Interactive mode enabled - you will be prompted to verify each test\n".bright_yellow());
+        println!(
+            "{}",
+            "Interactive mode enabled - you will be prompted to verify each test\n".bright_yellow()
+        );
     }
-    let results = run_tests(&mut monitor, &filtered_tests, args.fail_fast, args.interactive);
+    let results = run_tests(
+        &mut monitor,
+        &filtered_tests,
+        args.fail_fast,
+        args.interactive,
+    );
 
     // Print results
     print_results(&results);
@@ -198,9 +208,9 @@ fn generate_test_cases() -> Vec<TestCase> {
 
     // For each feature in the registry
     for feature in FEATURE_REGISTRY.all() {
-        let group_name = feature.group.and_then(|group_id| {
-            FEATURE_GROUPS.get(&group_id).map(|g| g.name.to_string())
-        });
+        let group_name = feature
+            .group
+            .and_then(|group_id| FEATURE_GROUPS.get(&group_id).map(|g| g.name.to_string()));
 
         // Check if this feature is the parent of sub-features
         // A feature is composite if:
@@ -209,8 +219,10 @@ fn generate_test_cases() -> Vec<TestCase> {
         // 3. This feature's code matches the parent_code of those sub-features
         let is_composite = feature.group.map_or(false, |group_id| {
             FEATURE_GROUPS.get(&group_id).map_or(false, |g| {
-                !g.sub_features.is_empty() &&
-                g.sub_features.iter().any(|sf| sf.parent_code == feature.code)
+                !g.sub_features.is_empty()
+                    && g.sub_features
+                        .iter()
+                        .any(|sf| sf.parent_code == feature.code)
             })
         });
 
@@ -339,7 +351,11 @@ fn generate_feature_tests(
             for (i, &value) in values.iter().enumerate() {
                 let enum_name = names.get(i).unwrap_or(&"Unknown");
                 tests.push(TestCase {
-                    name: format!("write_{}_{}", name, enum_name.to_lowercase().replace(" ", "_").replace("/", "_")),
+                    name: format!(
+                        "write_{}_{}",
+                        name,
+                        enum_name.to_lowercase().replace(" ", "_").replace("/", "_")
+                    ),
                     feature_code: code,
                     feature_name: name.to_string(),
                     category,
@@ -350,7 +366,11 @@ fn generate_feature_tests(
                 });
             }
         }
-        Constraint::EnumWithDisabled { values, names, disabled_indices } => {
+        Constraint::EnumWithDisabled {
+            values,
+            names,
+            disabled_indices,
+        } => {
             // Test only non-disabled enum values
             for (i, &value) in values.iter().enumerate() {
                 if disabled_indices.contains(&i) {
@@ -358,7 +378,11 @@ fn generate_feature_tests(
                 }
                 let enum_name = names.get(i).unwrap_or(&"Unknown");
                 tests.push(TestCase {
-                    name: format!("write_{}_{}", name, enum_name.to_lowercase().replace(" ", "_").replace("/", "_")),
+                    name: format!(
+                        "write_{}_{}",
+                        name,
+                        enum_name.to_lowercase().replace(" ", "_").replace("/", "_")
+                    ),
                     feature_code: code,
                     feature_name: name.to_string(),
                     category,
@@ -414,7 +438,10 @@ fn generate_sub_feature_tests(
         group: Some(group_name.to_string()),
         operation: TestOperation::Read,
         value: 0,
-        description: format!("Read {} (sub-feature of {})", sub_feature.display_name, parent_name),
+        description: format!(
+            "Read {} (sub-feature of {})",
+            sub_feature.display_name, parent_name
+        ),
     });
 
     // Write tests based on constraint
@@ -467,7 +494,11 @@ fn generate_sub_feature_tests(
             for (i, &enum_value) in values.iter().enumerate() {
                 let enum_name = names.get(i).unwrap_or(&"Unknown");
                 tests.push(TestCase {
-                    name: format!("write_{}_{}", full_name, enum_name.to_lowercase().replace(" ", "_").replace("/", "_")),
+                    name: format!(
+                        "write_{}_{}",
+                        full_name,
+                        enum_name.to_lowercase().replace(" ", "_").replace("/", "_")
+                    ),
                     feature_code: parent_code,
                     feature_name: full_name.clone(),
                     category,
@@ -478,14 +509,22 @@ fn generate_sub_feature_tests(
                 });
             }
         }
-        Constraint::EnumWithDisabled { values, names, disabled_indices } => {
+        Constraint::EnumWithDisabled {
+            values,
+            names,
+            disabled_indices,
+        } => {
             for (i, &enum_value) in values.iter().enumerate() {
                 if disabled_indices.contains(&i) {
                     continue; // Skip disabled values
                 }
                 let enum_name = names.get(i).unwrap_or(&"Unknown");
                 tests.push(TestCase {
-                    name: format!("write_{}_{}", full_name, enum_name.to_lowercase().replace(" ", "_").replace("/", "_")),
+                    name: format!(
+                        "write_{}_{}",
+                        full_name,
+                        enum_name.to_lowercase().replace(" ", "_").replace("/", "_")
+                    ),
                     feature_code: parent_code,
                     feature_name: full_name.clone(),
                     category,
@@ -546,7 +585,9 @@ fn filter_tests(tests: &[TestCase], args: &Args) -> Vec<TestCase> {
             // Filter by group
             if !args.group.is_empty() {
                 let matches = test.group.as_ref().map_or(false, |g| {
-                    args.group.iter().any(|filter_group| g.contains(filter_group))
+                    args.group
+                        .iter()
+                        .any(|filter_group| g.contains(filter_group))
                 });
                 if !matches {
                     return false;
@@ -564,11 +605,19 @@ fn list_tests(tests: &[TestCase]) {
 
     let mut by_category: HashMap<Category, Vec<&TestCase>> = HashMap::new();
     for test in tests {
-        by_category.entry(test.category).or_insert_with(Vec::new).push(test);
+        by_category
+            .entry(test.category)
+            .or_insert_with(Vec::new)
+            .push(test);
     }
 
     for (category, mut category_tests) in by_category {
-        println!("{} {} ({} tests)", "●".bright_blue(), format!("{:?}", category).bold(), category_tests.len());
+        println!(
+            "{} {} ({} tests)",
+            "●".bright_blue(),
+            format!("{:?}", category).bold(),
+            category_tests.len()
+        );
         category_tests.sort_by(|a, b| a.name.cmp(&b.name));
 
         for test in category_tests {
@@ -576,13 +625,23 @@ fn list_tests(tests: &[TestCase]) {
                 TestOperation::Read => "READ".green(),
                 TestOperation::Write => "WRITE".yellow(),
             };
-            println!("  {} {} - {}", op_str, test.name.bright_white(), test.description.bright_black());
+            println!(
+                "  {} {} - {}",
+                op_str,
+                test.name.bright_white(),
+                test.description.bright_black()
+            );
         }
         println!();
     }
 }
 
-fn run_tests(monitor: &mut Monitor, tests: &[TestCase], fail_fast: bool, interactive: bool) -> Vec<TestResult> {
+fn run_tests(
+    monitor: &mut Monitor,
+    tests: &[TestCase],
+    fail_fast: bool,
+    interactive: bool,
+) -> Vec<TestResult> {
     let mut results = Vec::new();
     let total = tests.len();
 
@@ -617,10 +676,15 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
     let result = match test.operation {
         TestOperation::Read => {
             // Determine if this is a sub-feature by checking if this feature is the parent
-            let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
+            let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY
+                .get(&test.feature_code)
+                .and_then(|f| f.group)
+            {
                 FEATURE_GROUPS.get(&group_id).map_or(false, |g| {
-                    !g.sub_features.is_empty() &&
-                    g.sub_features.iter().any(|sf| sf.parent_code == test.feature_code)
+                    !g.sub_features.is_empty()
+                        && g.sub_features
+                            .iter()
+                            .any(|sf| sf.parent_code == test.feature_code)
                 })
             } else {
                 false
@@ -628,7 +692,10 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
 
             if is_sub_feature {
                 // Read sub-feature
-                if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
+                if let Some(group_id) = FEATURE_REGISTRY
+                    .get(&test.feature_code)
+                    .and_then(|f| f.group)
+                {
                     if let Some(group) = FEATURE_GROUPS.get(&group_id) {
                         // Find the sub-feature
                         for sub_feature in &group.sub_features {
@@ -688,10 +755,15 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
         }
         TestOperation::Write => {
             // Determine if this is a sub-feature by checking if this feature is the parent
-            let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
+            let is_sub_feature = if let Some(group_id) = FEATURE_REGISTRY
+                .get(&test.feature_code)
+                .and_then(|f| f.group)
+            {
                 FEATURE_GROUPS.get(&group_id).map_or(false, |g| {
-                    !g.sub_features.is_empty() &&
-                    g.sub_features.iter().any(|sf| sf.parent_code == test.feature_code)
+                    !g.sub_features.is_empty()
+                        && g.sub_features
+                            .iter()
+                            .any(|sf| sf.parent_code == test.feature_code)
                 })
             } else {
                 false
@@ -699,7 +771,10 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
 
             if is_sub_feature {
                 // Write sub-feature
-                if let Some(group_id) = FEATURE_REGISTRY.get(&test.feature_code).and_then(|f| f.group) {
+                if let Some(group_id) = FEATURE_REGISTRY
+                    .get(&test.feature_code)
+                    .and_then(|f| f.group)
+                {
                     if let Some(group) = FEATURE_GROUPS.get(&group_id) {
                         // Find the sub-feature
                         for sub_feature in &group.sub_features {
@@ -730,7 +805,10 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                                 test: test.clone(),
                                                 success: false,
                                                 duration_ms: 0,
-                                                error: Some(format!("Expected {}, got {}", test.value, actual)),
+                                                error: Some(format!(
+                                                    "Expected {}, got {}",
+                                                    test.value, actual
+                                                )),
                                                 actual_value: Some(actual),
                                                 user_verified: None,
                                             },
@@ -814,7 +892,7 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
 }
 
 fn prompt_user_verification(test: &TestCase, result: &TestResult) -> bool {
-    use std::io::{stdin, stdout, Write};
+    use std::io::{Write, stdin, stdout};
 
     println!("  {} {}", "Description:".bright_cyan(), test.description);
     if let Some(value) = result.actual_value {
@@ -822,7 +900,10 @@ fn prompt_user_verification(test: &TestCase, result: &TestResult) -> bool {
     }
 
     loop {
-        print!("  {} ", "Did this test work correctly? (y/n/s=skip):".bright_yellow());
+        print!(
+            "  {} ",
+            "Did this test work correctly? (y/n/s=skip):".bright_yellow()
+        );
         stdout().flush().unwrap();
 
         let mut input = String::new();
@@ -836,7 +917,10 @@ fn prompt_user_verification(test: &TestCase, result: &TestResult) -> bool {
                 return result.success;
             }
             _ => {
-                println!("  {} Please enter 'y' (yes), 'n' (no), or 's' (skip)", "Invalid input.".red());
+                println!(
+                    "  {} Please enter 'y' (yes), 'n' (no), or 's' (skip)",
+                    "Invalid input.".red()
+                );
             }
         }
     }
@@ -868,8 +952,14 @@ fn print_results(results: &[TestResult]) {
 
     // User verification stats
     let user_verified_count = results.iter().filter(|r| r.user_verified.is_some()).count();
-    let user_confirmed = results.iter().filter(|r| r.user_verified == Some(true)).count();
-    let user_rejected = results.iter().filter(|r| r.user_verified == Some(false)).count();
+    let user_confirmed = results
+        .iter()
+        .filter(|r| r.user_verified == Some(true))
+        .count();
+    let user_rejected = results
+        .iter()
+        .filter(|r| r.user_verified == Some(false))
+        .count();
 
     println!("{}", "Test Summary".bright_cyan().bold());
     println!("  Total:  {}", total);
@@ -902,16 +992,27 @@ fn print_results(results: &[TestResult]) {
     }
 
     // Show tests where automated result differs from user verification
-    let mismatches: Vec<_> = results.iter()
+    let mismatches: Vec<_> = results
+        .iter()
         .filter(|r| r.user_verified.is_some() && r.user_verified != Some(r.success))
         .collect();
 
     if !mismatches.is_empty() {
-        println!("\n{}", "Automated vs User Verification Mismatches:".bright_magenta().bold());
+        println!(
+            "\n{}",
+            "Automated vs User Verification Mismatches:"
+                .bright_magenta()
+                .bold()
+        );
         for result in mismatches {
             let auto_status = if result.success { "PASS" } else { "FAIL" };
-            let user_status = if result.user_verified == Some(true) { "PASS" } else { "FAIL" };
-            println!("  {} {} - Automated: {}, User: {}",
+            let user_status = if result.user_verified == Some(true) {
+                "PASS"
+            } else {
+                "FAIL"
+            };
+            println!(
+                "  {} {} - Automated: {}, User: {}",
                 "⚠".yellow(),
                 result.test.name,
                 auto_status.bright_black(),

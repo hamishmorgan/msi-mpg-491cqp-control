@@ -1,10 +1,10 @@
 //! MSI Monitor Control CLI
 
 use clap::{Parser, Subcommand};
+use msi_core::Result;
 use msi_core::features::{Category, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 
 #[derive(Parser)]
 #[command(name = "msi-monitor")]
@@ -159,8 +159,11 @@ fn main() -> Result<()> {
         Command::Info => cmd_info(device_index, json),
         Command::Get { feature } => cmd_get(device_index, &feature, json),
         Command::Set { feature, value } => cmd_set(device_index, &feature, &value),
-        Command::Features { category, writable, readable } =>
-            cmd_features(category, writable, readable, no_color, json),
+        Command::Features {
+            category,
+            writable,
+            readable,
+        } => cmd_features(category, writable, readable, no_color, json),
     }
 }
 
@@ -171,24 +174,28 @@ fn cmd_list(json: bool) -> Result<()> {
 
     if json {
         use serde_json::json;
-        let devices_json: Vec<_> = devices.iter().enumerate().map(|(i, device_info)| {
-            let mut dev_json = json!({
-                "index": i,
-                "manufacturer": device_info.manufacturer_string().unwrap_or("Unknown"),
-                "product": device_info.product_string().unwrap_or("Unknown"),
-                "vendor_id": format!("{:04x}", device_info.vendor_id()),
-                "product_id": format!("{:04x}", device_info.product_id()),
-                "serial": device_info.serial_number().unwrap_or(""),
-            });
+        let devices_json: Vec<_> = devices
+            .iter()
+            .enumerate()
+            .map(|(i, device_info)| {
+                let mut dev_json = json!({
+                    "index": i,
+                    "manufacturer": device_info.manufacturer_string().unwrap_or("Unknown"),
+                    "product": device_info.product_string().unwrap_or("Unknown"),
+                    "vendor_id": format!("{:04x}", device_info.vendor_id()),
+                    "product_id": format!("{:04x}", device_info.product_id()),
+                    "serial": device_info.serial_number().unwrap_or(""),
+                });
 
-            // Try to get model name
-            if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
-                if let Some(obj) = dev_json.as_object_mut() {
-                    obj.insert("model".to_string(), json!(monitor.config().name));
+                // Try to get model name
+                if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
+                    if let Some(obj) = dev_json.as_object_mut() {
+                        obj.insert("model".to_string(), json!(monitor.config().name));
+                    }
                 }
-            }
-            dev_json
-        }).collect();
+                dev_json
+            })
+            .collect();
 
         let json_str = serde_json::to_string_pretty(&devices_json)
             .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
@@ -203,7 +210,11 @@ fn cmd_list(json: bool) -> Result<()> {
 
             print!(
                 "  [{}] {} {} (VID:{:04x} PID:{:04x})",
-                i, manufacturer, product, device_info.vendor_id(), device_info.product_id()
+                i,
+                manufacturer,
+                product,
+                device_info.vendor_id(),
+                device_info.product_id()
             );
 
             // Try to get model name by querying the device
@@ -251,11 +262,9 @@ fn cmd_get(device_index: DeviceIndex, feature_name: &str, json: bool) -> Result<
     let monitor = Monitor::open(device_index)?;
 
     // Get feature info from registry
-    let feature = FEATURE_REGISTRY
-        .get_by_name(feature_name)
-        .ok_or_else(|| {
-            msi_core::MonitorError::ParseError(format!("Unknown feature: {}", feature_name))
-        })?;
+    let feature = FEATURE_REGISTRY.get_by_name(feature_name).ok_or_else(|| {
+        msi_core::MonitorError::ParseError(format!("Unknown feature: {}", feature_name))
+    })?;
 
     // Try to get as integer first
     match monitor.get_feature(feature.code) {
@@ -279,7 +288,9 @@ fn cmd_get(device_index: DeviceIndex, feature_name: &str, json: bool) -> Result<
                 }
             }
         }
-        Err(msi_core::MonitorError::ProtocolError(ref msg)) if msg.contains("non-numeric value") => {
+        Err(msi_core::MonitorError::ProtocolError(ref msg))
+            if msg.contains("non-numeric value") =>
+        {
             // Extract string value from error message
             if let Some(start) = msg.find(": ") {
                 let string_value = &msg[start + 2..];
@@ -316,7 +327,13 @@ fn cmd_set(device_index: DeviceIndex, feature_name: &str, value_str: &str) -> Re
     Ok(())
 }
 
-fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_only: bool, no_color: bool, json_output: bool) -> Result<()> {
+fn cmd_features(
+    category_filter: Option<String>,
+    writable_only: bool,
+    readable_only: bool,
+    no_color: bool,
+    json_output: bool,
+) -> Result<()> {
     let mut features = if let Some(cat_str) = category_filter {
         let category = match cat_str.to_lowercase().as_str() {
             "display" => Category::Display,
@@ -332,7 +349,7 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
                 return Err(msi_core::MonitorError::ParseError(format!(
                     "Unknown category: {}",
                     cat_str
-                )))
+                )));
             }
         };
         FEATURE_REGISTRY.by_category(category)
@@ -343,7 +360,7 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
     // Filter by read/write status
     if writable_only && readable_only {
         return Err(msi_core::MonitorError::ParseError(
-            "Cannot specify both --writable and --readable".to_string()
+            "Cannot specify both --writable and --readable".to_string(),
         ));
     }
     if writable_only {
@@ -363,7 +380,7 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
         return output_features_json(&features);
     }
 
-    use comfy_table::{Table, Cell, Attribute, ContentArrangement, TableComponent, Color};
+    use comfy_table::{Attribute, Cell, Color, ContentArrangement, Table, TableComponent};
 
     // Try to open monitor to get current values
     let monitor = Monitor::open(DeviceIndex::new(0)).ok();
@@ -431,14 +448,16 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
                     // Show specific reason for N/A with yellow/dim colors
                     use msi_core::MonitorError;
                     match e {
-                        MonitorError::UnsupportedFeature(_) =>
-                            ("N/A (not supported)".to_string(), Some(Color::DarkYellow)),
-                        MonitorError::DeviceDisconnected =>
-                            ("N/A (disconnected)".to_string(), Some(Color::Yellow)),
-                        MonitorError::CommandRejected { .. } =>
-                            ("N/A (rejected)".to_string(), Some(Color::Yellow)),
-                        _ =>
-                            ("N/A (error)".to_string(), Some(Color::Red)),
+                        MonitorError::UnsupportedFeature(_) => {
+                            ("N/A (not supported)".to_string(), Some(Color::DarkYellow))
+                        }
+                        MonitorError::DeviceDisconnected => {
+                            ("N/A (disconnected)".to_string(), Some(Color::Yellow))
+                        }
+                        MonitorError::CommandRejected { .. } => {
+                            ("N/A (rejected)".to_string(), Some(Color::Yellow))
+                        }
+                        _ => ("N/A (error)".to_string(), Some(Color::Red)),
                     }
                 }
             }
@@ -453,7 +472,9 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
             }
             msi_core::features::Constraint::Enum { values, names }
             | msi_core::features::Constraint::EnumWithDisabled { values, names, .. } => {
-                let pairs: Vec<String> = values.iter().zip(names.iter())
+                let pairs: Vec<String> = values
+                    .iter()
+                    .zip(names.iter())
                     .map(|(v, n)| format!("{}={}", v, n))
                     .collect();
                 // Truncate if too long
@@ -464,11 +485,13 @@ fn cmd_features(category_filter: Option<String>, writable_only: bool, readable_o
                     joined
                 }
             }
-            msi_core::features::Constraint::Boolean => {
-                "0=off, 1=on".to_string()
-            }
+            msi_core::features::Constraint::Boolean => "0=off, 1=on".to_string(),
             msi_core::features::Constraint::Any => {
-                if feature.read_only { "(read-only)".to_string() } else { "any".to_string() }
+                if feature.read_only {
+                    "(read-only)".to_string()
+                } else {
+                    "any".to_string()
+                }
             }
         };
 
@@ -513,8 +536,7 @@ fn display_composite_group(
     let group_header = if no_color {
         Cell::new(format!("┌─ {} ─┐", group.display_name))
     } else {
-        Cell::new(format!("┌─ {} ─┐", group.display_name))
-            .fg(Color::Cyan)
+        Cell::new(format!("┌─ {} ─┐", group.display_name)).fg(Color::Cyan)
     };
     table.add_row(vec![
         group_header,
@@ -549,7 +571,9 @@ fn display_composite_group(
             }
             msi_core::features::Constraint::Enum { values, names }
             | msi_core::features::Constraint::EnumWithDisabled { values, names, .. } => {
-                let pairs: Vec<String> = values.iter().zip(names.iter())
+                let pairs: Vec<String> = values
+                    .iter()
+                    .zip(names.iter())
                     .map(|(v, n)| format!("{}={}", v, n))
                     .collect();
                 let joined = pairs.join(", ");
@@ -565,13 +589,23 @@ fn display_composite_group(
 
         // Create cells with indentation
         // If enabled_when is not Always, it's a dependent sub-feature
-        let is_dependent = !matches!(sub_feature.enabled_when, msi_core::features::EnableCondition::Always);
-        let name_prefix = if is_dependent { "  ├─ " } else { "  ┌─ " };
+        let is_dependent = !matches!(
+            sub_feature.enabled_when,
+            msi_core::features::EnableCondition::Always
+        );
+        let name_prefix = if is_dependent {
+            "  ├─ "
+        } else {
+            "  ┌─ "
+        };
         let name_cell = if no_color {
             Cell::new(format!("{}{}", name_prefix, sub_feature.display_name))
         } else {
-            Cell::new(format!("{}{}", name_prefix, sub_feature.display_name))
-                .fg(if is_dependent { Color::DarkCyan } else { Color::White })
+            Cell::new(format!("{}{}", name_prefix, sub_feature.display_name)).fg(if is_dependent {
+                Color::DarkCyan
+            } else {
+                Color::White
+            })
         };
 
         let mut value_cell = Cell::new(current_val);
