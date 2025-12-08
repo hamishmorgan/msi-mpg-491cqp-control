@@ -167,11 +167,12 @@ fn refresh_group_values(
         && !group.sub_features.is_empty()
     {
         // Composite group - decode sub-features from parent
+        // IMPORTANT: Always add ALL sub-features to the response, even if read fails.
+        // This ensures the loading state is cleared for all sub-features.
         for sub_feature in &group.sub_features {
-            if let Ok(sub_val) = monitor.get_sub_feature(sub_feature) {
-                let sub_name = format!("{}_{}", group.name, sub_feature.name);
-                values.insert(sub_name, Some(sub_val));
-            }
+            let sub_name = format!("{}_{}", group.name, sub_feature.name);
+            let value = monitor.get_sub_feature(sub_feature).ok();
+            values.insert(sub_name, value);
         }
     } else if let Some(_group) = FEATURE_GROUPS.get(&group_id) {
         // Simple group - refresh all features with this group_id
