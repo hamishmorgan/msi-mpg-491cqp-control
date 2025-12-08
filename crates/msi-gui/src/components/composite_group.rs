@@ -150,3 +150,169 @@ fn encode_sub_feature_value(sf: &SubFeature, value: u16, enabled_when: &EnableCo
         value
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use msi_core::features::FeatureCode;
+
+    fn make_sub_feature(name: &'static str, constraint: Constraint, offset: u16) -> SubFeature {
+        SubFeature {
+            name,
+            display_name: name,
+            description: "",
+            parent_code: FeatureCode::from_bytes([0x10, 0x00, 0x00, 0x00, 0x00]),
+            value_offset: offset,
+            constraint,
+            enabled_when: EnableCondition::Always,
+        }
+    }
+
+    mod compute_disabled_state {
+        use super::*;
+
+        #[test]
+        fn always_enabled_returns_false() {
+            let disabled =
+                compute_disabled_state(&EnableCondition::Always, &[], &HashMap::new());
+            assert!(!disabled);
+        }
+
+        #[test]
+        fn when_group_enabled_with_toggle_on() {
+            let sub_features = vec![
+                make_sub_feature("enable", Constraint::Boolean, 0),
+                make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 1),
+            ];
+            let mut values = HashMap::new();
+            values.insert("enable".to_string(), 1);
+
+            let disabled = super::compute_disabled_state(
+                &EnableCondition::WhenGroupEnabled,
+                &sub_features,
+                &values,
+            );
+            assert!(!disabled);
+        }
+
+        #[test]
+        fn when_group_enabled_with_toggle_off() {
+            let sub_features = vec![
+                make_sub_feature("enable", Constraint::Boolean, 0),
+                make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 1),
+            ];
+            let mut values = HashMap::new();
+            values.insert("enable".to_string(), 0);
+
+            let disabled = super::compute_disabled_state(
+                &EnableCondition::WhenGroupEnabled,
+                &sub_features,
+                &values,
+            );
+            assert!(disabled);
+        }
+
+        #[test]
+        fn when_group_enabled_with_toggle_missing() {
+            let sub_features = vec![make_sub_feature("enable", Constraint::Boolean, 0)];
+
+            let disabled = super::compute_disabled_state(
+                &EnableCondition::WhenGroupEnabled,
+                &sub_features,
+                &HashMap::new(),
+            );
+            assert!(disabled);
+        }
+
+        #[test]
+        fn when_value_equals_condition_met() {
+            let mut values = HashMap::new();
+            values.insert("mode".to_string(), 2);
+
+            let disabled = super::compute_disabled_state(
+                &EnableCondition::WhenValueEquals {
+                    sub_feature_name: "mode",
+                    value: 2,
+                },
+                &[],
+                &values,
+            );
+            assert!(!disabled);
+        }
+
+        #[test]
+        fn when_value_equals_condition_not_met() {
+            let mut values = HashMap::new();
+            values.insert("mode".to_string(), 1);
+
+            let disabled = super::compute_disabled_state(
+                &EnableCondition::WhenValueEquals {
+                    sub_feature_name: "mode",
+                    value: 2,
+                },
+                &[],
+                &values,
+            );
+            assert!(disabled);
+        }
+
+        #[test]
+        fn when_value_equals_value_missing() {
+            let disabled = super::compute_disabled_state(
+                &EnableCondition::WhenValueEquals {
+                    sub_feature_name: "mode",
+                    value: 2,
+                },
+                &[],
+                &HashMap::new(),
+            );
+            assert!(disabled);
+        }
+    }
+
+    mod encode_sub_feature_value {
+        use super::*;
+
+        #[test]
+        fn boolean_toggle_passes_through() {
+            let sf = make_sub_feature("enable", Constraint::Boolean, 0);
+
+            assert_eq!(super::encode_sub_feature_value(&sf, 0, &EnableCondition::Always), 0);
+            assert_eq!(super::encode_sub_feature_value(&sf, 1, &EnableCondition::Always), 1);
+        }
+
+        #[test]
+        fn when_group_enabled_zero_disables_parent() {
+            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 100);
+
+            let encoded =
+                super::encode_sub_feature_value(&sf, 0, &EnableCondition::WhenGroupEnabled);
+            assert_eq!(encoded, 0);
+        }
+
+        #[test]
+        fn large_offset_adds_to_value() {
+            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 1000);
+
+            let encoded = super::encode_sub_feature_value(&sf, 50, &EnableCondition::Always);
+            assert_eq!(encoded, 1050);
+        }
+
+        #[test]
+        fn small_offset_returns_value_directly() {
+            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 100);
+
+            let encoded = super::encode_sub_feature_value(&sf, 50, &EnableCondition::Always);
+            assert_eq!(encoded, 50);
+        }
+
+        #[test]
+        fn small_offset_nonzero_when_group_enabled() {
+            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 100);
+
+            let encoded =
+                super::encode_sub_feature_value(&sf, 50, &EnableCondition::WhenGroupEnabled);
+            assert_eq!(encoded, 50);
+        }
+    }
+}
