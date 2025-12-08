@@ -195,6 +195,31 @@ body {
     gap: 8px;
 }
 
+/* Category subheadings in All Features view */
+.category-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 4px 6px 4px;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #495057;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.category-heading:first-child {
+    margin-top: 0;
+}
+
+.category-heading svg {
+    stroke: #4a90d9;
+    width: 16px;
+    height: 16px;
+}
+
 /* Feature group container */
 .feature-group {
     background: #f8f9fa;

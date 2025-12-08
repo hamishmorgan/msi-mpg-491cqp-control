@@ -4,12 +4,79 @@ use crate::components::{CompositeFeatureGroup, FeatureRow};
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
-use msi_core::features::{FEATURE_GROUPS, Feature};
+use msi_core::features::{Category, FEATURE_GROUPS, Feature};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
+use super::sidebar::category_icon;
+
 /// Render the feature list, grouping composite features
+/// When no category is selected (All Features), displays category subheadings
 pub fn render_feature_list(
+    features: &[&Feature],
+    current_state: &AppState,
+    state: Signal<AppState>,
+    debouncer: Signal<Debouncer>,
+    cmd_tx: Signal<Sender<MonitorCommand>>,
+) -> Element {
+    // If a specific category is selected, render flat list
+    if current_state.selected_category.is_some() {
+        return render_flat_list(features, current_state, state, debouncer, cmd_tx);
+    }
+
+    // All Features mode - group by category with subheadings
+    let mut rows = vec![];
+    let mut processed_groups = HashSet::new();
+
+    for category in Category::all() {
+        let category_features: Vec<_> = features
+            .iter()
+            .filter(|f| f.category == *category)
+            .collect();
+
+        if category_features.is_empty() {
+            continue;
+        }
+
+        // Add category subheading
+        rows.push(render_category_heading(*category));
+
+        // Render features in this category
+        for feature in category_features {
+            // Check if feature belongs to a composite group
+            if let Some(group_id) = feature.group {
+                if processed_groups.contains(&group_id) {
+                    continue;
+                }
+
+                // Check if this group has sub-features
+                if let Some(group) = FEATURE_GROUPS.get(&group_id)
+                    && !group.sub_features.is_empty()
+                {
+                    processed_groups.insert(group_id);
+                    rows.push(render_composite_group(
+                        group, group_id, state, debouncer, cmd_tx,
+                    ));
+                    continue;
+                }
+            }
+
+            // Regular feature rendering
+            rows.push(render_regular_feature(
+                feature,
+                current_state,
+                state,
+                debouncer,
+                cmd_tx,
+            ));
+        }
+    }
+
+    rsx! { {rows.into_iter()} }
+}
+
+/// Render a flat list without category subheadings (when a specific category is selected)
+fn render_flat_list(
     features: &[&Feature],
     current_state: &AppState,
     state: Signal<AppState>,
@@ -49,6 +116,16 @@ pub fn render_feature_list(
     }
 
     rsx! { {rows.into_iter()} }
+}
+
+/// Render a category subheading
+fn render_category_heading(category: Category) -> Element {
+    rsx! {
+        div { class: "category-heading",
+            {category_icon(category)}
+            span { {category.as_str()} }
+        }
+    }
 }
 
 fn render_composite_group(
