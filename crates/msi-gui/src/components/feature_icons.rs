@@ -5,9 +5,9 @@
 use dioxus::prelude::*;
 use lucide_dioxus::{
     AlarmClock, Battery, CircleDot, Clock, Contrast, Cpu, Crosshair, Droplet, Eye, FileText, Focus,
-    Gauge, Image, Info, Layers, Lightbulb, Maximize, Moon, PanelBottom, Power, Ratio, Scan, Search,
-    Shield, SlidersHorizontal, Sparkles, Speaker, Split, Sun, Thermometer, Timer, Volume2, Wind,
-    ZoomIn,
+    Gauge, Image, Info, Layers, Lightbulb, Maximize, Menu, Moon, PanelBottom, Power, Ratio, Scan,
+    Search, Shield, SlidersHorizontal, Sparkles, Speaker, Split, Sun, Thermometer, Timer, Volume2,
+    Wind, ZoomIn,
 };
 
 /// Icon size for feature icons (matches text size via CSS, but base size for SVG)
@@ -34,7 +34,8 @@ pub fn feature_icon(name: &str) -> Element {
         "display_controller" => rsx! { Cpu { size, stroke_width } },
         "freesync_status" => rsx! { Gauge { size, stroke_width } },
         "hdr_status" => rsx! { Sun { size, stroke_width } },
-        "display_info" => rsx! { Info { size, stroke_width } },
+        // === OSD Features ===
+        "display_info" => rsx! { Menu { size, stroke_width } },
         "osd_transparency" => rsx! { Layers { size, stroke_width } },
         "osd_timeout" => rsx! { Clock { size, stroke_width } },
 
