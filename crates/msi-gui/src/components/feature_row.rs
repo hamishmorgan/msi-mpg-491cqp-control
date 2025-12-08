@@ -44,11 +44,12 @@ pub fn FeatureRow(
         row_classes.push("locked");
     }
     // Add color accent class for RGB gain features
-    match feature_name.as_str() {
-        "color_red" => row_classes.push("accent-red"),
-        "color_green" => row_classes.push("accent-green"),
-        "color_blue" => row_classes.push("accent-blue"),
-        _ => {}
+    if feature_name == "color_red" || feature_name.ends_with("_red") {
+        row_classes.push("accent-red");
+    } else if feature_name == "color_green" || feature_name.ends_with("_green") {
+        row_classes.push("accent-green");
+    } else if feature_name == "color_blue" || feature_name.ends_with("_blue") {
+        row_classes.push("accent-blue");
     }
     let row_class = row_classes.join(" ");
 
