@@ -607,6 +607,13 @@ body {
     z-index: 1;
 }
 
+.btn-group-item:active:not(:disabled) {
+    background: #3a7bc8;
+    border-color: #3a7bc8;
+    color: white;
+    z-index: 2;
+}
+
 .btn-group-item.selected {
     background: #4a90d9;
     border-color: #4a90d9;
@@ -671,6 +678,16 @@ body {
 
 .crosshair-style-btn:hover:not(:disabled) svg {
     stroke: #4a90d9;
+}
+
+.crosshair-style-btn:active:not(:disabled) {
+    background: #3a7bc8;
+    border-color: #3a7bc8;
+    z-index: 2;
+}
+
+.crosshair-style-btn:active:not(:disabled) svg {
+    stroke: white;
 }
 
 .crosshair-style-btn.selected {
