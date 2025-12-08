@@ -141,15 +141,33 @@ fn render_regular_feature(
                 state.write().feature_values.insert(name, Some(value));
             },
             on_refresh: move |name: String| {
-                tracing::debug!("Feature refresh requested: {}", name);
+                tracing::debug!(
+                    "Feature refresh button clicked: {} (code={:?})",
+                    name,
+                    feature_code
+                );
                 let mut app_state = state.write();
+                let queue_len_before = app_state.refresh_queue.len();
                 // Queue this feature for refresh
-                app_state.queue_feature(feature_code, name);
+                app_state.queue_feature(feature_code, name.clone());
+                let queue_len_after = app_state.refresh_queue.len();
+                tracing::debug!(
+                    "After queue_feature: queue_len {} -> {}, is_refreshing={}",
+                    queue_len_before,
+                    queue_len_after,
+                    app_state.is_refreshing
+                );
                 // If this is the only item in queue, we need to start processing
                 // (otherwise response handler will process it when current item completes)
-                if app_state.refresh_queue.len() == 1 {
+                if queue_len_after == 1 {
+                    tracing::debug!("Starting queue processing for {}", name);
                     app_state.is_refreshing = true;
                     process_refresh_queue(&mut app_state, &cmd_tx.read());
+                } else {
+                    tracing::debug!(
+                        "Queue has {} items, response handler will process",
+                        queue_len_after
+                    );
                 }
             },
         }

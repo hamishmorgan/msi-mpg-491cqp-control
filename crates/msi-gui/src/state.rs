@@ -63,9 +63,17 @@ impl AppState {
             _ => false,
         });
         if !already_queued {
+            tracing::debug!(
+                "queue_feature({}) - adding to queue (queue_len={}, loading_count={})",
+                name,
+                self.refresh_queue.len(),
+                self.loading_features.len()
+            );
             self.loading_features.insert(name.clone(), true);
             self.refresh_queue
                 .push_back(RefreshRequest::Feature { code, name });
+        } else {
+            tracing::debug!("queue_feature({}) - already queued, skipping", name);
         }
     }
 
@@ -101,9 +109,17 @@ impl AppState {
 
     /// Mark a feature refresh as complete
     pub fn complete_refresh(&mut self, name: &str) {
-        self.loading_features.remove(name);
+        let was_loading = self.loading_features.remove(name).is_some();
+        tracing::debug!(
+            "complete_refresh({}) - was_loading={}, queue_len={}, loading_count={}",
+            name,
+            was_loading,
+            self.refresh_queue.len(),
+            self.loading_features.len()
+        );
         // If queue is empty, clear refreshing flag
         if self.refresh_queue.is_empty() && self.loading_features.is_empty() {
+            tracing::debug!("Refresh complete - clearing is_refreshing");
             self.is_refreshing = false;
         }
     }

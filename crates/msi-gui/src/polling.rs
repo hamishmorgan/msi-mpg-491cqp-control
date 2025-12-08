@@ -199,6 +199,13 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
             true
         }
         MonitorResponse::FeatureValue { name, value } => {
+            tracing::debug!(
+                "Received FeatureValue: {} = {:?} (queue_len={}, loading_count={})",
+                name,
+                value,
+                state.refresh_queue.len(),
+                state.loading_features.len()
+            );
             state.feature_values.insert(name.clone(), value);
             state.complete_refresh(&name);
             // Signal that we should process the next item in queue
@@ -241,16 +248,37 @@ pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<MonitorComman
     if let Some(request) = state.next_refresh() {
         match request {
             RefreshRequest::Feature { code, name } => {
-                tracing::debug!("Processing refresh queue: feature {}", name);
-                let _ = cmd_tx.send(MonitorCommand::RefreshFeature { code, name });
+                tracing::debug!(
+                    "Processing refresh queue: feature {} (queue_len={}, loading_count={})",
+                    name,
+                    state.refresh_queue.len(),
+                    state.loading_features.len()
+                );
+                if let Err(e) = cmd_tx.send(MonitorCommand::RefreshFeature { code, name }) {
+                    tracing::error!("Failed to send RefreshFeature command: {}", e);
+                    return false;
+                }
             }
             RefreshRequest::Group { group_id, .. } => {
-                tracing::debug!("Processing refresh queue: group {:?}", group_id);
-                let _ = cmd_tx.send(MonitorCommand::RefreshGroup { group_id });
+                tracing::debug!(
+                    "Processing refresh queue: group {:?} (queue_len={}, loading_count={})",
+                    group_id,
+                    state.refresh_queue.len(),
+                    state.loading_features.len()
+                );
+                if let Err(e) = cmd_tx.send(MonitorCommand::RefreshGroup { group_id }) {
+                    tracing::error!("Failed to send RefreshGroup command: {}", e);
+                    return false;
+                }
             }
         }
         true
     } else {
+        tracing::trace!(
+            "Refresh queue empty (loading_count={}, is_refreshing={})",
+            state.loading_features.len(),
+            state.is_refreshing
+        );
         false
     }
 }

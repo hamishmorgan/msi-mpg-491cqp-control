@@ -157,11 +157,13 @@ fn spawn_response_handler(
                 response = resp_rx.recv() => {
                     match response {
                         Some(resp) => {
-                            let should_process_queue = apply_response(&mut state.write(), resp);
+                            // Hold the write guard for both operations to prevent race conditions
+                            let mut app_state = state.write();
+                            let should_process_queue = apply_response(&mut app_state, resp);
 
                             // If a refresh completed, process the next item in queue
                             if should_process_queue {
-                                process_refresh_queue(&mut state.write(), &cmd_tx);
+                                process_refresh_queue(&mut app_state, &cmd_tx);
                             }
                         }
                         None => {
