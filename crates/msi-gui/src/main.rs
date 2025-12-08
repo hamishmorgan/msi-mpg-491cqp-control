@@ -7,10 +7,10 @@ mod state;
 
 use components::{Header, SearchBar, Sidebar, render_feature_list};
 use dioxus::prelude::*;
-use msi_core::features::FEATURE_REGISTRY;
-use polling::{Debouncer, apply_response, try_dismiss_errors};
+use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
+use polling::{Debouncer, apply_response, process_refresh_queue, try_dismiss_errors};
 use state::{AppState, MonitorCommand, MonitorResponse};
-use std::sync::mpsc;
+use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
 
@@ -35,12 +35,11 @@ fn App() -> Element {
             io_thread::monitor_io_thread(cmd_rx, resp_tx);
         });
 
-        // Store resp_rx in a separate signal for the coroutine
-        // Note: We need to use spawn_local to move resp_rx into the async task
-        spawn_response_handler(resp_rx, state, debouncer);
+        // Spawn the response handler coroutine with access to cmd_tx for queue processing
+        spawn_response_handler(resp_rx, state, debouncer, cmd_tx.clone());
 
-        // Request initial data load
-        let _ = cmd_tx.send(MonitorCommand::RefreshAll);
+        // Queue initial refresh of all features
+        queue_all_features(&mut state.write(), &cmd_tx);
 
         cmd_tx
     });
@@ -59,8 +58,7 @@ fn App() -> Element {
                 on_refresh: {
                     let cmd_tx = cmd_tx.read().clone();
                     move |_| {
-                        state.write().mark_all_loading();
-                        let _ = cmd_tx.send(MonitorCommand::RefreshAll);
+                        queue_all_features(&mut state.write(), &cmd_tx);
                     }
                 },
             }
@@ -97,15 +95,57 @@ fn App() -> Element {
     }
 }
 
+/// Queue all features for refresh and start processing
+///
+/// This populates the refresh queue with all registered features (including sub-features)
+/// and kicks off the first refresh command.
+fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
+    // Collect all features to refresh
+    let mut features_to_queue = Vec::new();
+    let mut processed_groups = std::collections::HashSet::new();
+
+    for feature in FEATURE_REGISTRY.all() {
+        // Check if feature belongs to a composite group with sub-features
+        if let Some(group_id) = feature.group {
+            if processed_groups.contains(&group_id) {
+                continue;
+            }
+
+            if let Some(group) = FEATURE_GROUPS.get(&group_id)
+                && !group.sub_features.is_empty()
+            {
+                processed_groups.insert(group_id);
+                // Add sub-features instead of the parent
+                for sub_feature in &group.sub_features {
+                    let sub_name = format!("{}_{}", group.name, sub_feature.name);
+                    features_to_queue.push((sub_feature.parent_code, sub_name));
+                }
+                continue;
+            }
+        }
+
+        // Regular feature
+        features_to_queue.push((feature.code, feature.name.to_string()));
+    }
+
+    // Queue all features
+    state.queue_all_refresh(features_to_queue.into_iter());
+
+    // Start processing the queue
+    process_refresh_queue(state, cmd_tx);
+}
+
 /// Spawn the async response handler
 ///
 /// This runs as a coroutine that:
 /// 1. Awaits responses from the I/O thread (no busy polling)
-/// 2. Periodically checks for error dismissal and debounce flushing
+/// 2. Processes the refresh queue when items complete
+/// 3. Periodically checks for error dismissal and debounce flushing
 fn spawn_response_handler(
     mut resp_rx: tokio_mpsc::UnboundedReceiver<MonitorResponse>,
     mut state: Signal<AppState>,
     mut debouncer: Signal<Debouncer>,
+    cmd_tx: Sender<MonitorCommand>,
 ) {
     spawn(async move {
         // Timer for periodic housekeeping (error dismissal, debounce flush)
@@ -117,7 +157,12 @@ fn spawn_response_handler(
                 response = resp_rx.recv() => {
                     match response {
                         Some(resp) => {
-                            apply_response(&mut state.write(), resp);
+                            let should_process_queue = apply_response(&mut state.write(), resp);
+
+                            // If a refresh completed, process the next item in queue
+                            if should_process_queue {
+                                process_refresh_queue(&mut state.write(), &cmd_tx);
+                            }
                         }
                         None => {
                             // Channel closed, I/O thread exited

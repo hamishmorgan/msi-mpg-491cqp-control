@@ -170,45 +170,81 @@ pub fn resolve_feature_code(name: &str) -> Option<FeatureCode> {
 }
 
 /// Apply a response to the app state (pure logic, no Dioxus types)
-pub fn apply_response(state: &mut AppState, response: MonitorResponse) {
+///
+/// Returns true if a refresh completed and the queue should be processed.
+pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
     match response {
         MonitorResponse::Connected { info } => {
             state.monitor_info = Some(info);
             state.error_message = None;
+            false
         }
         MonitorResponse::Disconnected { error } => {
             state.error_message = Some(error);
             state.error_timestamp = Some(Instant::now());
+            // Clear refresh state on disconnect
+            state.refresh_queue.clear();
+            state.loading_features.clear();
+            state.is_refreshing = false;
+            false
         }
         MonitorResponse::AllValues { values } => {
+            // Legacy bulk response - clear all loading states
             for (name, value) in values {
                 state.feature_values.insert(name.clone(), value);
                 state.loading_features.remove(&name);
             }
+            state.refresh_queue.clear();
             state.is_refreshing = false;
+            false
         }
         MonitorResponse::FeatureValue { name, value } => {
             state.feature_values.insert(name.clone(), value);
-            state.loading_features.remove(&name);
+            state.complete_refresh(&name);
+            // Signal that we should process the next item in queue
+            true
         }
         MonitorResponse::FeatureSet { name, value } => {
             state.feature_values.insert(name.clone(), Some(value));
             state.loading_features.remove(&name);
             state.feature_errors.remove(&name);
+            false
         }
         MonitorResponse::FeatureError { name, message } => {
             tracing::warn!("Feature error for {}: {}", name, message);
-            state.loading_features.remove(&name);
+            state.complete_refresh(&name);
             state.feature_errors.insert(name.clone(), message.clone());
             state.error_message = Some(format!("Failed to set {}: {}", name, message));
             state.error_timestamp = Some(Instant::now());
+            // Continue processing queue even on error
+            true
         }
         MonitorResponse::Error { message } => {
             tracing::warn!("I/O error: {}", message);
             state.error_message = Some(message);
             state.error_timestamp = Some(Instant::now());
+            // Clear refresh state on general error
+            state.refresh_queue.clear();
+            state.loading_features.clear();
             state.is_refreshing = false;
+            false
         }
+    }
+}
+
+/// Process the refresh queue, sending the next RefreshFeature command if available
+///
+/// Returns true if a command was sent.
+pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) -> bool {
+    if let Some(request) = state.next_refresh() {
+        tracing::debug!("Processing refresh queue: {}", request.name);
+        let _ = cmd_tx.send(MonitorCommand::RefreshFeature {
+            code: request.code,
+            name: request.name,
+        });
+        true
+    } else {
+        false
     }
 }
 
