@@ -6,8 +6,7 @@
 
     /* Hues (0-360 degrees on color wheel) */
     --hue-primary: 0;        /* Primary surfaces - 0 with no chroma = pure gray/white */
-    --hue-accent: 250;       /* Blue - interactive/selected elements */
-    --hue-neutral: var(--hue-accent);  /* Tint for disabled/locked states */
+    --hue-accent: 250;       /* Blue - interactive, selected, disabled/locked tints */
     --hue-red: 28;           /* Red - errors, destructive, red gain */
     --hue-green: 145;        /* Green - success, green gain */
     --hue-orange: 50;        /* Orange - warnings, lock indicators */
@@ -35,14 +34,14 @@
     --gray-800: oklch(39.0% var(--chroma-none) var(--hue-primary));
     --gray-900: oklch(30.4% var(--chroma-none) var(--hue-primary));
 
-    /* Tinted neutrals - disabled/locked states */
-    --cool-100: oklch(97.6% var(--chroma-muted) var(--hue-neutral));
-    --cool-200: oklch(90.4% var(--chroma-muted) var(--hue-neutral));
-    --cool-300: oklch(85.9% var(--chroma-muted) var(--hue-neutral));
-    --cool-400: oklch(75.5% var(--chroma-muted) var(--hue-neutral));
-    --cool-500: oklch(61.0% var(--chroma-muted) var(--hue-neutral));
-    --cool-600: oklch(53.2% var(--chroma-muted) var(--hue-neutral));
-    --cool-700: oklch(39.1% var(--chroma-muted) var(--hue-neutral));
+    /* Tinted neutrals - disabled/locked states (accent-tinted grays) */
+    --cool-100: oklch(97.6% var(--chroma-muted) var(--hue-accent));
+    --cool-200: oklch(90.4% var(--chroma-muted) var(--hue-accent));
+    --cool-300: oklch(85.9% var(--chroma-muted) var(--hue-accent));
+    --cool-400: oklch(75.5% var(--chroma-muted) var(--hue-accent));
+    --cool-500: oklch(61.0% var(--chroma-muted) var(--hue-accent));
+    --cool-600: oklch(53.2% var(--chroma-muted) var(--hue-accent));
+    --cool-700: oklch(39.1% var(--chroma-muted) var(--hue-accent));
 
     /* Accent scale - interactive elements */
     --accent-50:  oklch(96.4% var(--chroma-subtle) var(--hue-accent));
