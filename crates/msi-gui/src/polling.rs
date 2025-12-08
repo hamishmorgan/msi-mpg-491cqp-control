@@ -182,9 +182,14 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) {
         }
         MonitorResponse::AllValues { values } => {
             for (name, value) in values {
-                state.feature_values.insert(name, value);
+                state.feature_values.insert(name.clone(), value);
+                state.loading_features.remove(&name);
             }
             state.is_refreshing = false;
+        }
+        MonitorResponse::FeatureValue { name, value } => {
+            state.feature_values.insert(name.clone(), value);
+            state.loading_features.remove(&name);
         }
         MonitorResponse::FeatureSet { name, value } => {
             state.feature_values.insert(name.clone(), Some(value));

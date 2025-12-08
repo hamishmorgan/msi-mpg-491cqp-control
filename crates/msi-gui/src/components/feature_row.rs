@@ -22,21 +22,31 @@ pub fn FeatureRow(
     error_message: Option<String>,
     formatted_value: String,
     on_change: EventHandler<(String, u16)>,
+    /// Called when the user clicks the reload button
+    on_refresh: EventHandler<String>,
 ) -> Element {
     let current = value.unwrap_or(0);
     let name = feature_name.clone();
     let name2 = feature_name.clone();
     let name3 = feature_name.clone();
+    let name_for_refresh = feature_name.clone();
 
     // Feature is disabled if read-only, locked, or loading
     let is_locked = lock_reason.is_some();
     let is_disabled = is_loading || is_locked;
 
-    // CSS class for locked state
-    let row_class = if is_locked {
-        "feature-row locked"
+    // CSS classes for row state
+    let mut row_classes = vec!["feature-row"];
+    if is_locked {
+        row_classes.push("locked");
+    }
+    let row_class = row_classes.join(" ");
+
+    // Reload button class - spinning when loading
+    let reload_class = if is_loading {
+        "reload-btn loading"
     } else {
-        "feature-row"
+        "reload-btn"
     };
 
     rsx! {
@@ -102,12 +112,23 @@ pub fn FeatureRow(
                 }
             }
 
-            // Status
+            // Status and reload button
             div { class: "feature-status",
-                if is_loading {
-                    span { class: "status-saving", "Saving..." }
-                } else if let Some(err) = error_message {
+                if let Some(err) = error_message {
                     span { class: "status-error", title: "{err}", "Error" }
+                }
+
+                // Reload button - always visible, disabled and spinning when loading
+                button {
+                    class: "{reload_class}",
+                    disabled: is_loading,
+                    title: if is_loading { "Loading..." } else { "Refresh value" },
+                    onclick: move |_| {
+                        if !is_loading {
+                            on_refresh.call(name_for_refresh.clone());
+                        }
+                    },
+                    "↻"
                 }
             }
         }

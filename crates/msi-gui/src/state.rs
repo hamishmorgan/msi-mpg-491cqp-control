@@ -35,6 +35,23 @@ impl Default for AppState {
     }
 }
 
+impl AppState {
+    /// Mark all known features as loading
+    ///
+    /// Called when RefreshAll is sent to show loading indicators on all features
+    pub fn mark_all_loading(&mut self) {
+        for name in self.feature_values.keys() {
+            self.loading_features.insert(name.clone(), true);
+        }
+        self.is_refreshing = true;
+    }
+
+    /// Mark a single feature as loading
+    pub fn mark_loading(&mut self, name: &str) {
+        self.loading_features.insert(name.to_string(), true);
+    }
+}
+
 /// Commands sent to the I/O thread
 #[derive(Debug, Clone)]
 pub enum MonitorCommand {
@@ -44,6 +61,11 @@ pub enum MonitorCommand {
         value: u16,
     },
     RefreshAll,
+    /// Refresh a single feature's value
+    RefreshFeature {
+        code: FeatureCode,
+        name: String,
+    },
     #[allow(dead_code)]
     RefreshGroup {
         group_id: FeatureGroupId,
@@ -61,6 +83,11 @@ pub enum MonitorResponse {
     },
     AllValues {
         values: HashMap<String, Option<u16>>,
+    },
+    /// Response to RefreshFeature - single feature value
+    FeatureValue {
+        name: String,
+        value: Option<u16>,
     },
     FeatureSet {
         name: String,

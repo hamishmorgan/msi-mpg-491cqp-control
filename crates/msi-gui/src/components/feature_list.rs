@@ -31,7 +31,9 @@ pub fn render_feature_list(
                 && !group.sub_features.is_empty()
             {
                 processed_groups.insert(group_id);
-                rows.push(render_composite_group(group, state, debouncer, cmd_tx));
+                rows.push(render_composite_group(
+                    group, group_id, state, debouncer, cmd_tx,
+                ));
                 continue;
             }
         }
@@ -51,6 +53,7 @@ pub fn render_feature_list(
 
 fn render_composite_group(
     group: &msi_core::features::FeatureGroup,
+    group_id: msi_core::features::FeatureGroupId,
     state: Signal<AppState>,
     debouncer: Signal<Debouncer>,
     cmd_tx: Signal<Sender<MonitorCommand>>,
@@ -65,6 +68,7 @@ fn render_composite_group(
             group_name: group_name,
             group_display_name: group_display,
             group_description: group_desc,
+            group_id: group_id,
             sub_features: sub_features,
             state: state,
             debouncer: debouncer,
@@ -99,13 +103,11 @@ fn render_regular_feature(
 
     // Check if this feature is locked due to another feature's value
     let lock_reason = feature
-        .check_locked(|name| {
-            current_state
-                .feature_values
-                .get(name)
-                .and_then(|v| *v)
-        })
+        .check_locked(|name| current_state.feature_values.get(name).and_then(|v| *v))
         .map(|s| s.to_string());
+
+    // Capture feature code for refresh handler
+    let feature_code = feature.code;
 
     rsx! {
         FeatureRow {
@@ -137,6 +139,14 @@ fn render_regular_feature(
 
                 // Update local state immediately for responsive UI
                 state.write().feature_values.insert(name, Some(value));
+            },
+            on_refresh: move |name: String| {
+                tracing::debug!("Feature refresh requested: {}", name);
+                state.write().mark_loading(&name);
+                let _ = cmd_tx.read().send(MonitorCommand::RefreshFeature {
+                    code: feature_code,
+                    name,
+                });
             },
         }
     }

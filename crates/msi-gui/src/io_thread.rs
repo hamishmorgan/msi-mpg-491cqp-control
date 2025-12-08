@@ -54,6 +54,9 @@ pub fn monitor_io_thread(
             Ok(MonitorCommand::RefreshAll) => {
                 handle_refresh_all(&monitor, &resp_tx);
             }
+            Ok(MonitorCommand::RefreshFeature { code, name }) => {
+                handle_refresh_feature(&monitor, &resp_tx, code, name);
+            }
             Ok(MonitorCommand::RefreshGroup { group_id }) => {
                 handle_refresh_group(&monitor, &resp_tx, group_id);
             }
@@ -101,6 +104,16 @@ fn handle_set_feature(
             });
         }
     }
+}
+
+fn handle_refresh_feature(
+    monitor: &Monitor,
+    resp_tx: &UnboundedSender<MonitorResponse>,
+    code: msi_core::features::FeatureCode,
+    name: String,
+) {
+    let value = monitor.get_feature(code).ok();
+    let _ = resp_tx.send(MonitorResponse::FeatureValue { name, value });
 }
 
 fn handle_refresh_all(monitor: &Monitor, resp_tx: &UnboundedSender<MonitorResponse>) {

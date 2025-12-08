@@ -4,7 +4,7 @@ use crate::components::sub_feature_row::SubFeatureRow;
 use crate::polling::Debouncer;
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
-use msi_core::features::{Constraint, EnableCondition, SubFeature};
+use msi_core::features::{Constraint, EnableCondition, FeatureGroupId, SubFeature};
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
@@ -14,6 +14,7 @@ pub fn CompositeFeatureGroup(
     group_name: String,
     group_display_name: String,
     group_description: String,
+    group_id: FeatureGroupId,
     sub_features: Vec<SubFeature>,
     state: Signal<AppState>,
     debouncer: Signal<Debouncer>,
@@ -68,6 +69,7 @@ pub fn CompositeFeatureGroup(
 
                         let sf = sub_feature.clone();
                         let enabled_when_clone = enabled_when.clone();
+                        let group_id_for_refresh = group_id;
                         rsx! {
                             SubFeatureRow {
                                 sub_feature_name: full_name.clone(),
@@ -106,6 +108,19 @@ pub fn CompositeFeatureGroup(
 
                                         // Store the UI value in feature_values (for display)
                                         state.write().feature_values.insert(name, Some(value));
+                                    }
+                                },
+                                on_refresh: {
+                                    let mut state = state;
+                                    let cmd_tx = cmd_tx;
+                                    move |name: String| {
+                                        tracing::debug!("Sub-feature refresh requested: {} (refreshing group)", name);
+                                        // Mark this sub-feature as loading
+                                        state.write().mark_loading(&name);
+                                        // Refresh the whole group since sub-features share a parent
+                                        let _ = cmd_tx.read().send(MonitorCommand::RefreshGroup {
+                                            group_id: group_id_for_refresh,
+                                        });
                                     }
                                 },
                             }
