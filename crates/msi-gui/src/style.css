@@ -3,7 +3,7 @@
 
 :root {
     /* ===== COLOR PALETTE - Change these to theme the app ===== */
-    
+
     /* Primary color: white (surfaces, backgrounds)
        Accent color: blue (interactive elements, selection, focus) */
 
@@ -13,7 +13,6 @@
     --hue-red: 28;           /* Red - errors, destructive, red gain */
     --hue-green: 145;        /* Green - success, green gain */
     --hue-orange: 50;        /* Orange - warnings, lock indicators */
-    --hue-yellow: 95;        /* Yellow - caution, notes */
 
     /* Chroma (saturation intensity) */
     --chroma-muted: 0.015;   /* Very subtle tint */
@@ -65,12 +64,8 @@
     /* Orange */
     --orange-500: oklch(61.0% var(--chroma-vivid) var(--hue-orange));
 
-    /* Yellow scale */
-    --yellow-50:  oklch(96.5% var(--chroma-subtle) var(--hue-yellow));
-    --yellow-500: oklch(85.0% var(--chroma-vivid) var(--hue-yellow));
-
     /* ===== SEMANTIC ALIASES ===== */
-    
+
     /* Backwards compatibility - map old names to new */
     --blue-50: var(--accent-50);
     --blue-100: var(--accent-100);
@@ -322,16 +317,6 @@ body {
     font-size: 13px;
     color: var(--gray-600);
     margin-bottom: 8px;
-}
-
-.group-note {
-    font-size: 12px;
-    color: var(--gray-600);
-    font-style: italic;
-    padding: 8px;
-    background: var(--yellow-50);
-    border-radius: 4px;
-    border-left: 3px solid var(--yellow-500);
 }
 
 .sub-features {
