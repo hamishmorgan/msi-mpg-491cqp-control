@@ -1,8 +1,9 @@
 //! Composite feature group component
 
 use crate::components::sub_feature_row::SubFeatureRow;
-use crate::polling::Debouncer;
-use crate::state::{AppState, MonitorCommand};
+use crate::polling::{Debouncer, process_refresh_queue};
+use crate::state::AppState;
+use crate::state::MonitorCommand;
 use dioxus::prelude::*;
 use msi_core::features::{Constraint, EnableCondition, FeatureGroupId, SubFeature};
 use std::collections::HashMap;
@@ -70,6 +71,10 @@ pub fn CompositeFeatureGroup(
                         let sf = sub_feature.clone();
                         let enabled_when_clone = enabled_when.clone();
                         let group_id_for_refresh = group_id;
+                        // Collect all sub-feature names for group refresh
+                        let all_sub_names: Vec<String> = sub_features.iter()
+                            .map(|sf| format!("{}_{}", group_name, sf.name))
+                            .collect();
                         rsx! {
                             SubFeatureRow {
                                 sub_feature_name: full_name.clone(),
@@ -113,14 +118,17 @@ pub fn CompositeFeatureGroup(
                                 on_refresh: {
                                     let mut state = state;
                                     let cmd_tx = cmd_tx;
-                                    move |name: String| {
-                                        tracing::debug!("Sub-feature refresh requested: {} (refreshing group)", name);
-                                        // Mark this sub-feature as loading
-                                        state.write().mark_loading(&name);
-                                        // Refresh the whole group since sub-features share a parent
-                                        let _ = cmd_tx.read().send(MonitorCommand::RefreshGroup {
-                                            group_id: group_id_for_refresh,
-                                        });
+                                    move |_name: String| {
+                                        tracing::debug!("Sub-feature refresh requested: refreshing group {:?}", group_id_for_refresh);
+                                        let mut app_state = state.write();
+                                        let was_refreshing = app_state.is_refreshing;
+                                        // Queue the group refresh (marks all sub-features as loading)
+                                        app_state.queue_group(group_id_for_refresh, all_sub_names.clone());
+                                        app_state.is_refreshing = true;
+                                        // If nothing else was refreshing, start processing
+                                        if !was_refreshing {
+                                            process_refresh_queue(&mut app_state, &cmd_tx.read());
+                                        }
                                     }
                                 },
                             }

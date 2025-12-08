@@ -143,11 +143,12 @@ fn render_regular_feature(
             on_refresh: move |name: String| {
                 tracing::debug!("Feature refresh requested: {}", name);
                 let mut app_state = state.write();
+                let was_refreshing = app_state.is_refreshing;
                 // Queue this feature for refresh
-                app_state.queue_refresh(feature_code, name);
-                // If nothing else is refreshing, start processing
-                if !app_state.is_refreshing {
-                    app_state.is_refreshing = true;
+                app_state.queue_feature(feature_code, name);
+                app_state.is_refreshing = true;
+                // If nothing else was refreshing, start processing
+                if !was_refreshing {
                     process_refresh_queue(&mut app_state, &cmd_tx.read());
                 }
             },
