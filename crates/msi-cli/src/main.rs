@@ -188,10 +188,10 @@ fn cmd_list(json: bool) -> Result<()> {
                 });
 
                 // Try to get model name
-                if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
-                    if let Some(obj) = dev_json.as_object_mut() {
-                        obj.insert("model".to_string(), json!(monitor.config().name));
-                    }
+                if let Ok(monitor) = Monitor::open(DeviceIndex::new(i))
+                    && let Some(obj) = dev_json.as_object_mut()
+                {
+                    obj.insert("model".to_string(), json!(monitor.config().name));
                 }
                 dev_json
             })
@@ -420,14 +420,12 @@ fn cmd_features(
             processed_groups.insert(group_id);
 
             // Get the group from registry
-            if let Some(group) = msi_core::features::FEATURE_GROUPS.get(&group_id) {
-                if !group.sub_features.is_empty() {
-                    // This is a composite feature group - show sub-features instead
-                    display_composite_group(&mut table, group, monitor.as_ref(), no_color);
-                    continue;
-                }
-                // Simple group - show group header then features
-                // (we'll fall through to show the feature normally)
+            if let Some(group) = msi_core::features::FEATURE_GROUPS.get(&group_id)
+                && !group.sub_features.is_empty()
+            {
+                // This is a composite feature group - show sub-features instead
+                display_composite_group(&mut table, group, monitor.as_ref(), no_color);
+                continue;
             }
         }
 
@@ -497,10 +495,8 @@ fn cmd_features(
 
         // Create cells with color coding (if not disabled)
         let mut value_cell = Cell::new(current_val);
-        if !no_color {
-            if let Some(color) = value_color {
-                value_cell = value_cell.fg(color);
-            }
+        if !no_color && let Some(color) = value_color {
+            value_cell = value_cell.fg(color);
         }
 
         // Dim read-only features (if color enabled)
@@ -609,10 +605,8 @@ fn display_composite_group(
         };
 
         let mut value_cell = Cell::new(current_val);
-        if !no_color {
-            if let Some(color) = value_color {
-                value_cell = value_cell.fg(color);
-            }
+        if !no_color && let Some(color) = value_color {
+            value_cell = value_cell.fg(color);
         }
 
         table.add_row(vec![

@@ -203,10 +203,10 @@ impl Constraint {
                 }
             }
             Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => {
-                if let Some(idx) = values.iter().position(|&v| v == value) {
-                    if let Some(name) = names.get(idx) {
-                        return format!("{} ({})", name, value);
-                    }
+                if let Some(idx) = values.iter().position(|&v| v == value)
+                    && let Some(name) = names.get(idx)
+                {
+                    return format!("{} ({})", name, value);
                 }
                 value.to_string()
             }

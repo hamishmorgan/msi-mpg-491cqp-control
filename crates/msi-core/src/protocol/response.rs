@@ -59,7 +59,7 @@ impl Response {
         let s = s.trim_matches('\0').trim();
 
         // Skip report ID if present
-        let s = if s.starts_with('\x01') { &s[1..] } else { s };
+        let s = s.strip_prefix('\x01').unwrap_or(s);
 
         tracing::debug!("Parsing response: {:?}", s);
 
@@ -93,8 +93,7 @@ impl Response {
         }
 
         // Extract feature code (bytes 2-6, after "5b" prefix)
-        let feature_bytes: [u8; 5] = s[2..7]
-            .as_bytes()
+        let feature_bytes: [u8; 5] = s.as_bytes()[2..7]
             .try_into()
             .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
         let feature = FeatureCode::from_bytes(feature_bytes);

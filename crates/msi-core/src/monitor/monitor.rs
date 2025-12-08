@@ -227,11 +227,11 @@ impl Monitor {
         let start = std::time::Instant::now();
 
         // Validate if feature is registered
-        if let Some(feature) = FEATURE_REGISTRY.get(&code) {
-            if let Err(e) = feature.validate(value) {
-                tracing::warn!(feature = %code, name = feature_name, value = value, error = %e, "Validation failed");
-                return Err(e);
-            }
+        if let Some(feature) = FEATURE_REGISTRY.get(&code)
+            && let Err(e) = feature.validate(value)
+        {
+            tracing::warn!(feature = %code, name = feature_name, value = value, error = %e, "Validation failed");
+            return Err(e);
         }
 
         let dev = self.device.lock();
@@ -380,9 +380,8 @@ impl Monitor {
             if parent_value >= sub_feature.value_offset && parent_value < 100 {
                 // Value is in this sub-feature's range (assuming enum values < 100)
                 Ok(parent_value)
-            } else if parent_value == 0 {
-                Ok(0)
             } else {
+                // Value is 0 or outside expected range
                 Ok(0)
             }
         }
