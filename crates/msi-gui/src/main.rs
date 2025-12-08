@@ -5,10 +5,10 @@ mod io_thread;
 mod polling;
 mod state;
 
-use components::{render_feature_list, Header, SearchBar, Sidebar};
+use components::{Header, SearchBar, Sidebar, render_feature_list};
 use dioxus::prelude::*;
 use msi_core::features::FEATURE_REGISTRY;
-use polling::{apply_response, try_dismiss_errors, Debouncer};
+use polling::{Debouncer, apply_response, try_dismiss_errors};
 use state::{AppState, MonitorCommand, MonitorResponse};
 use std::sync::mpsc;
 use std::time::{Duration, Instant};

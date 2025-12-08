@@ -4,7 +4,7 @@ use crate::components::{CompositeFeatureGroup, FeatureRow};
 use crate::polling::Debouncer;
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
-use msi_core::features::{Feature, FEATURE_GROUPS};
+use msi_core::features::{FEATURE_GROUPS, Feature};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
@@ -97,12 +97,23 @@ fn render_regular_feature(
         .unwrap_or(false);
     let formatted = feature.constraint.format_value(fvalue.unwrap_or(0));
 
+    // Check if this feature is locked due to another feature's value
+    let lock_reason = feature
+        .check_locked(|name| {
+            current_state
+                .feature_values
+                .get(name)
+                .and_then(|v| *v)
+        })
+        .map(|s| s.to_string());
+
     rsx! {
         FeatureRow {
             feature_name: fname,
             feature_display_name: fdisplay,
             feature_desc: fdesc,
             read_only: freadonly,
+            lock_reason: lock_reason,
             control_type: meta.control_type,
             min_val: meta.min,
             max_val: meta.max,

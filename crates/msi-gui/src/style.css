@@ -383,3 +383,29 @@ body {
 .status-error:hover {
     text-decoration: underline;
 }
+
+/* Locked feature state */
+.feature-row.locked {
+    background: #f8f9fa;
+    border-color: #dee2e6;
+}
+
+.feature-row.locked .feature-name {
+    color: #6c757d;
+}
+
+.feature-row.locked .feature-control {
+    opacity: 0.6;
+}
+
+.lock-reason {
+    font-size: 10px;
+    color: #dc6b35;
+    font-style: italic;
+    margin-top: 2px;
+}
+
+.lock-reason::before {
+    content: "";
+    margin-right: 4px;
+}
