@@ -413,7 +413,18 @@ body {
     border-radius: 4px;
     font-size: 13px;
     background: var(--white);
+    color: var(--gray-900);
     cursor: pointer;
+}
+
+.sub-feature-control select:focus {
+    outline: none;
+    border-color: var(--accent-500);
+}
+
+.sub-feature-control select:active {
+    background: var(--accent-500);
+    color: var(--white);
 }
 
 .sub-feature-control input[type="checkbox"] {
@@ -609,6 +620,18 @@ body {
     border-radius: 4px;
     font-size: 14px;
     min-width: 150px;
+    background: var(--white);
+    color: var(--gray-900);
+}
+
+.feature-control select:focus {
+    outline: none;
+    border-color: var(--accent-500);
+}
+
+.feature-control select:active {
+    background: var(--accent-500);
+    color: var(--white);
 }
 
 .feature-control .readonly-value {
