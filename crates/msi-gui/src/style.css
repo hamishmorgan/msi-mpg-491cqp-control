@@ -421,17 +421,26 @@ body {
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 16px;
-    color: #6c757d;
-    padding: 4px 8px;
+    padding: 4px;
     border-radius: 4px;
-    transition: color 0.15s, background 0.15s;
-    line-height: 1;
+    transition: background 0.15s;
+    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.reload-btn svg {
+    stroke: #6c757d;
+    transition: stroke 0.15s;
 }
 
 .reload-btn:hover:not(:disabled) {
-    color: #4a90d9;
     background: #e8f4fd;
+}
+
+.reload-btn:hover:not(:disabled) svg {
+    stroke: #4a90d9;
 }
 
 .reload-btn:disabled {
@@ -440,9 +449,9 @@ body {
 }
 
 /* Spinning animation for loading state */
-.reload-btn.loading {
+.reload-btn.loading svg {
+    stroke: #4a90d9;
     animation: spin 1s linear infinite;
-    color: #4a90d9;
 }
 
 @keyframes spin {
