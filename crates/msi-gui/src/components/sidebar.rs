@@ -2,7 +2,7 @@
 
 use dioxus::prelude::*;
 use lucide_dioxus::{
-    Cable, Gamepad2, Keyboard, LayoutGrid, Monitor, Palette, Settings, Sun, Volume2, Zap,
+    Cable, Gamepad2, Keyboard, LayoutGrid, Menu, Monitor, Palette, Settings, Sun, Volume2, Zap,
 };
 use msi_core::features::Category;
 
@@ -53,6 +53,7 @@ pub fn category_icon(category: Category) -> Element {
         Category::OLED => rsx! { Sun { size, stroke_width } },
         Category::Audio => rsx! { Volume2 { size, stroke_width } },
         Category::Power => rsx! { Zap { size, stroke_width } },
+        Category::OSD => rsx! { Menu { size, stroke_width } },
         Category::System => rsx! { Settings { size, stroke_width } },
     }
 }

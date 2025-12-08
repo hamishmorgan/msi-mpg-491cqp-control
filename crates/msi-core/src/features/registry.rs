@@ -16,6 +16,7 @@ pub enum Category {
     OLED,
     Audio,
     Power,
+    OSD,
     System,
 }
 
@@ -48,6 +49,7 @@ impl Category {
             Self::RGB,
             Self::OLED,
             Self::Power,
+            Self::OSD,
             Self::System,
         ]
     }
@@ -62,6 +64,7 @@ impl Category {
             Self::OLED => "OLED",
             Self::Audio => "Audio",
             Self::Power => "Power",
+            Self::OSD => "OSD",
             Self::System => "System",
         }
     }
@@ -843,7 +846,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::DISPLAY_INFO,
             name: "display_info",
             display_name: "Display Info Overlay",
-            category: Category::System,
+            category: Category::OSD,
             description: "Toggle on-screen info panel showing: input source, native/physical resolution, refresh rate, picture mode (e.g. Premium Color), HDR/SDR content type, and bit depth (e.g. 8-bit)",
             constraint: Constraint::Boolean,
             group: None,
@@ -890,7 +893,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::OSD_TRANSPARENCY,
             name: "osd_transparency",
             display_name: "OSD Transparency",
-            category: Category::System,
+            category: Category::OSD,
             description: "On-screen display menu transparency level with 6 levels from opaque to semi-transparent for seeing content behind menus",
             constraint: Constraint::Range { min: 0, max: 5 },
             group: None,
@@ -901,7 +904,7 @@ fn create_feature_list() -> Vec<Feature> {
             code: FeatureCode::OSD_TIMEOUT,
             name: "osd_timeout",
             display_name: "OSD Timeout",
-            category: Category::System,
+            category: Category::OSD,
             description: "On-screen display menu auto-hide timeout in seconds (5-30s) before menus automatically disappear when inactive",
             constraint: Constraint::Enum {
                 values: &[5, 10, 15, 20, 25, 30],
