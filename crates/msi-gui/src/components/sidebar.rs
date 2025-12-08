@@ -40,7 +40,7 @@ pub fn Sidebar(
 }
 
 /// Render the appropriate icon for a category
-fn category_icon(category: Category) -> Element {
+pub fn category_icon(category: Category) -> Element {
     let size = 16;
     let stroke_width = 2;
 
