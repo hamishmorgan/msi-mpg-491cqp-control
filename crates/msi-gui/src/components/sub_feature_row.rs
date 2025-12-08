@@ -98,7 +98,29 @@ pub fn SubFeatureRow(
                         }
                     }
                     span { class: "range-value", "{formatted_value}" }
+                } else if control_type == ControlType::Combobox && enum_values.len() <= 3 {
+                    // Short enum list - use button group
+                    div { class: "btn-group",
+                        for (idx, opt_name) in enum_names.iter().enumerate() {
+                            {
+                                let name_clone = name2.clone();
+                                let val = enum_values[idx];
+                                let is_selected = val == current;
+                                rsx! {
+                                    button {
+                                        class: if is_selected { "btn-group-item selected" } else { "btn-group-item" },
+                                        disabled: is_disabled,
+                                        onclick: move |_| {
+                                            on_change.call((name_clone.clone(), val));
+                                        },
+                                        {opt_name.clone()}
+                                    }
+                                }
+                            }
+                        }
+                    }
                 } else if control_type == ControlType::Combobox {
+                    // Longer enum list - use dropdown
                     select {
                         disabled: is_disabled,
                         onchange: move |evt| {
