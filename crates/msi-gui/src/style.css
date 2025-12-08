@@ -709,7 +709,7 @@ body {
     }
 }
 
-/* Generic Button Group (for short enum lists) */
+/* Button Group - connected buttons for enum selections */
 .btn-group {
     display: inline-flex;
     align-items: center;
@@ -726,6 +726,15 @@ body {
     color: var(--cool-700);
 }
 
+/* Icon-only variant (for crosshair styles, etc.) */
+.btn-group-item.btn-icon {
+    padding: 6px 8px;
+    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .btn-group-item:first-child {
     border-radius: 6px 0 0 6px;
 }
@@ -740,9 +749,19 @@ body {
     border-right-width: 1px;
 }
 
+/* SVG icons in button groups */
+.btn-group-item svg {
+    stroke: var(--cool-700);
+    transition: stroke 0.15s;
+}
+
 .btn-group-item:hover:not(:disabled) {
     background: var(--accent-50);
     z-index: 1;
+}
+
+.btn-group-item:hover:not(:disabled) svg {
+    stroke: var(--accent-500);
 }
 
 .btn-group-item:active:not(:disabled) {
@@ -752,11 +771,19 @@ body {
     z-index: 2;
 }
 
+.btn-group-item:active:not(:disabled) svg {
+    stroke: var(--white);
+}
+
 .btn-group-item.selected {
     background: var(--accent-500);
     border-color: var(--accent-500);
     color: var(--white);
     z-index: 2;
+}
+
+.btn-group-item.selected svg {
+    stroke: var(--white);
 }
 
 .btn-group-item.selected:hover:not(:disabled) {
@@ -769,91 +796,6 @@ body {
 }
 
 .btn-group-item:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-}
-
-/* Crosshair Style Icon Selector - Button Group */
-.crosshair-style-selector {
-    display: inline-flex;
-    align-items: center;
-}
-
-.crosshair-style-btn {
-    background: var(--cool-100);
-    border: 1px solid var(--cool-200);
-    border-right-width: 0;
-    padding: 6px 8px;
-    cursor: pointer;
-    transition: all 0.15s;
-    line-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-/* First button - rounded left corners */
-.crosshair-style-btn:first-child {
-    border-radius: 6px 0 0 6px;
-}
-
-/* Last button - rounded right corners and restore right border */
-.crosshair-style-btn:last-child {
-    border-radius: 0 6px 6px 0;
-    border-right-width: 1px;
-}
-
-/* Single button (edge case) */
-.crosshair-style-btn:only-child {
-    border-radius: 6px;
-    border-right-width: 1px;
-}
-
-.crosshair-style-btn svg {
-    stroke: var(--cool-700);
-    transition: stroke 0.15s;
-}
-
-.crosshair-style-btn:hover:not(:disabled) {
-    background: var(--accent-50);
-    z-index: 1;
-}
-
-.crosshair-style-btn:hover:not(:disabled) svg {
-    stroke: var(--accent-500);
-}
-
-.crosshair-style-btn:active:not(:disabled) {
-    background: var(--accent-600);
-    border-color: var(--accent-600);
-    z-index: 2;
-}
-
-.crosshair-style-btn:active:not(:disabled) svg {
-    stroke: var(--white);
-}
-
-.crosshair-style-btn.selected {
-    background: var(--accent-500);
-    border-color: var(--accent-500);
-    z-index: 2;
-}
-
-.crosshair-style-btn.selected:hover:not(:disabled) {
-    background: var(--accent-600);
-    border-color: var(--accent-600);
-}
-
-.crosshair-style-btn.selected svg {
-    stroke: var(--white);
-}
-
-/* Fix border overlap for selected state */
-.crosshair-style-btn.selected + .crosshair-style-btn {
-    border-left-color: var(--accent-500);
-}
-
-.crosshair-style-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }

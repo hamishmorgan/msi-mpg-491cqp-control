@@ -76,7 +76,7 @@ pub fn SubFeatureRow(
             div { class: "sub-feature-control",
                 if use_crosshair_icons {
                     // Special crosshair style icon selector
-                    div { class: "crosshair-style-selector",
+                    div { class: "btn-group",
                         for style_val in enum_values.iter().copied() {
                             {
                                 let name_clone = name.clone();
@@ -84,7 +84,7 @@ pub fn SubFeatureRow(
                                 let style_name = crosshair_style_name(style_val);
                                 rsx! {
                                     button {
-                                        class: if is_selected { "crosshair-style-btn selected" } else { "crosshair-style-btn" },
+                                        class: if is_selected { "btn-group-item btn-icon selected" } else { "btn-group-item btn-icon" },
                                         disabled: is_disabled,
                                         title: "{style_name}",
                                         onclick: move |_| {
