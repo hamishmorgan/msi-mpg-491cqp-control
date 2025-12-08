@@ -166,4 +166,26 @@ mod tests {
         assert_eq!(&packet[8..11], b"001");
         assert_eq!(packet[11], b'\r');
     }
+
+    #[test]
+    fn test_build_set_command_large_value() {
+        // Values >= 1000 use 4-digit formatting (composite features)
+        let packet = build_set_command(FeatureCode::GAME_TIMER, 3001);
+
+        assert_eq!(&packet[1..3], b"5b");
+        assert_eq!(&packet[3..8], b"00260"); // Game timer code
+        assert_eq!(&packet[8..12], b"3001"); // 4-digit value
+        assert_eq!(packet[12], b'\r');
+    }
+
+    #[test]
+    fn test_build_set_command_boundary_values() {
+        // Value at boundary (999 - should use 3 digits)
+        let packet = build_set_command(FeatureCode::BRIGHTNESS, 999);
+        assert_eq!(&packet[8..11], b"999");
+
+        // Value just above boundary (1000 - should use 4 digits)
+        let packet2 = build_set_command(FeatureCode::GAME_TIMER, 1000);
+        assert_eq!(&packet2[8..12], b"1000");
+    }
 }
