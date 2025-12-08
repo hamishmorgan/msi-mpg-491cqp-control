@@ -4,6 +4,8 @@ use dioxus::prelude::*;
 use lucide_dioxus::RefreshCw;
 use msi_core::features::ControlType;
 
+use super::feature_icons::feature_icon;
+
 /// A row displaying a single feature with its control
 #[component]
 pub fn FeatureRow(
@@ -52,6 +54,11 @@ pub fn FeatureRow(
 
     rsx! {
         div { class: "{row_class}",
+            // Icon
+            div { class: "feature-icon",
+                {feature_icon(&feature_name)}
+            }
+
             // Name and description
             div { class: "feature-info",
                 span { class: "feature-name", {feature_display_name} }

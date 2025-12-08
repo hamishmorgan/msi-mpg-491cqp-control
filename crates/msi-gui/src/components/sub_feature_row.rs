@@ -5,6 +5,7 @@ use lucide_dioxus::RefreshCw;
 use msi_core::features::ControlType;
 
 use super::crosshair_icons::{CrosshairStyleIcon, crosshair_style_name};
+use super::feature_icons::feature_icon;
 
 /// Check if this sub-feature should render crosshair style icons
 fn is_crosshair_style(name: &str) -> bool {
@@ -49,6 +50,11 @@ pub fn SubFeatureRow(
 
     rsx! {
         div { class: "sub-feature-row",
+            // Icon
+            div { class: "sub-feature-icon",
+                {feature_icon(&sub_feature_name)}
+            }
+
             // Name and description
             div { class: "sub-feature-info",
                 span {
