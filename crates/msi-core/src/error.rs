@@ -1,6 +1,7 @@
 //! Error types for MSI monitor control
 
 use crate::types::{ModelId, ProductId, VendorId};
+use std::time::Duration;
 use thiserror::Error;
 
 /// Result type for monitor operations
@@ -50,8 +51,20 @@ pub enum MonitorError {
     UnsupportedFeature(String),
 
     /// Device was disconnected during operation
+    ///
+    /// This occurs when the USB HID layer reports an I/O error indicating
+    /// the device is no longer available (unplugged, powered off, etc.)
     #[error("Device disconnected")]
     DeviceDisconnected,
+
+    /// Read operation timed out
+    ///
+    /// The device did not respond within the expected time. This can happen if:
+    /// - The monitor is busy processing a previous command
+    /// - The feature code is invalid (monitor ignores unknown codes)
+    /// - USB communication is degraded
+    #[error("Read timeout after {0:?} - no response from device")]
+    Timeout(Duration),
 
     /// Configuration error
     #[error("Configuration error: {0}")]
@@ -68,4 +81,50 @@ pub enum MonitorError {
     /// Integer parsing error
     #[error("Integer parse error: {0}")]
     IntParseError(#[from] std::num::ParseIntError),
+}
+
+impl MonitorError {
+    /// Returns true if this error indicates a likely device disconnection
+    ///
+    /// This includes both explicit disconnection and HID errors that typically
+    /// indicate the device is no longer available.
+    pub fn is_disconnection(&self) -> bool {
+        match self {
+            Self::DeviceDisconnected => true,
+            Self::HidError(e) => {
+                // Check for common disconnection error patterns
+                let msg = e.to_string().to_lowercase();
+                msg.contains("disconnect")
+                    || msg.contains("no device")
+                    || msg.contains("device not found")
+                    || msg.contains("i/o error")
+            }
+            _ => false,
+        }
+    }
+
+    /// Returns true if this is a timeout error
+    pub fn is_timeout(&self) -> bool {
+        matches!(self, Self::Timeout(_))
+    }
+
+    /// Returns true if the operation can be retried
+    ///
+    /// Timeouts and transient HID errors may succeed on retry.
+    /// Disconnections and validation errors will not.
+    pub fn is_retriable(&self) -> bool {
+        match self {
+            Self::Timeout(_) => true,
+            Self::HidError(_) => !self.is_disconnection(),
+            Self::DeviceDisconnected
+            | Self::NoMonitorsFound
+            | Self::DeviceNotFound { .. }
+            | Self::UnsupportedMonitor { .. }
+            | Self::InvalidValue { .. }
+            | Self::UnsupportedFeature(_) => false,
+            // Protocol and parse errors might be transient
+            Self::ProtocolError(_) | Self::CommandRejected { .. } => true,
+            Self::ConfigError(_) | Self::ParseError(_) | Self::Utf8Error(_) | Self::IntParseError(_) => false,
+        }
+    }
 }

@@ -12,8 +12,11 @@ pub const MSI_VENDOR_ID: u16 = 0x1462;
 /// USB Product ID for MSI MPG 491CQP
 pub const MSI_MPG_491CQP_PID: u16 = 0x3FA4;
 
-/// Default read timeout
+/// Default read timeout in milliseconds
 const READ_TIMEOUT_MS: i32 = 1000;
+
+/// Default read timeout as Duration (for error reporting)
+const READ_TIMEOUT: Duration = Duration::from_millis(READ_TIMEOUT_MS as u64);
 
 /// HID device wrapper
 pub struct HidDevice {
@@ -90,6 +93,12 @@ impl HidDevice {
 
     /// Send GET command and read response
     ///
+    /// # Errors
+    ///
+    /// - `Timeout` if no response received within 1 second
+    /// - `DeviceDisconnected` if the device is no longer available
+    /// - `HidError` for other USB HID communication failures
+    ///
     /// # Example
     /// ```no_run
     /// # use msi_core::device::HidDevice;
@@ -102,27 +111,20 @@ impl HidDevice {
 
         tracing::debug!("Sending GET command for feature: {}", feature);
 
-        // Write command
-        self.device.write(&command)?;
+        // Write command - this will fail with HidError if device is disconnected
+        self.write_command(&command)?;
 
         // Read response
-        let mut response = [0u8; HID_REPORT_SIZE];
-        let bytes_read = self.device.read_timeout(&mut response, READ_TIMEOUT_MS)?;
-
-        if bytes_read == 0 {
-            return Err(MonitorError::DeviceDisconnected);
-        }
-
-        tracing::debug!(
-            "Received {} bytes: {}",
-            bytes_read,
-            String::from_utf8_lossy(&response[..bytes_read.min(20)])
-        );
-
-        Ok(response)
+        self.read_response()
     }
 
     /// Send SET command and read response
+    ///
+    /// # Errors
+    ///
+    /// - `Timeout` if no response received within 1 second
+    /// - `DeviceDisconnected` if the device is no longer available
+    /// - `HidError` for other USB HID communication failures
     ///
     /// # Example
     /// ```no_run
@@ -136,24 +138,66 @@ impl HidDevice {
 
         tracing::debug!("Sending SET command for feature: {}={}", feature, value);
 
-        // Write command
-        self.device.write(&command)?;
+        // Write command - this will fail with HidError if device is disconnected
+        self.write_command(&command)?;
 
         // Read response (acknowledgment or error)
-        let mut response = [0u8; HID_REPORT_SIZE];
-        let bytes_read = self.device.read_timeout(&mut response, READ_TIMEOUT_MS)?;
+        self.read_response()
+    }
 
-        if bytes_read == 0 {
-            return Err(MonitorError::DeviceDisconnected);
+    /// Write a command to the device
+    ///
+    /// Converts HID errors to appropriate MonitorError variants.
+    fn write_command(&self, command: &[u8; HID_REPORT_SIZE]) -> Result<()> {
+        match self.device.write(command) {
+            Ok(_) => Ok(()),
+            Err(e) => {
+                let error = MonitorError::HidError(e);
+                if error.is_disconnection() {
+                    tracing::warn!("Device appears disconnected during write");
+                    Err(MonitorError::DeviceDisconnected)
+                } else {
+                    Err(error)
+                }
+            }
         }
+    }
 
-        tracing::debug!(
-            "Received {} bytes: {}",
-            bytes_read,
-            String::from_utf8_lossy(&response[..bytes_read.min(20)])
-        );
+    /// Read a response from the device with timeout handling
+    ///
+    /// Returns `Timeout` if no data received within READ_TIMEOUT_MS.
+    /// Returns `DeviceDisconnected` if the underlying HID error indicates disconnection.
+    fn read_response(&self) -> Result<[u8; HID_REPORT_SIZE]> {
+        let mut response = [0u8; HID_REPORT_SIZE];
 
-        Ok(response)
+        match self.device.read_timeout(&mut response, READ_TIMEOUT_MS) {
+            Ok(0) => {
+                // read_timeout returns 0 when no data is available within the timeout
+                // This is NOT a disconnection - it's a timeout
+                tracing::warn!(
+                    "Read timeout after {}ms - device did not respond",
+                    READ_TIMEOUT_MS
+                );
+                Err(MonitorError::Timeout(READ_TIMEOUT))
+            }
+            Ok(bytes_read) => {
+                tracing::debug!(
+                    "Received {} bytes: {}",
+                    bytes_read,
+                    String::from_utf8_lossy(&response[..bytes_read.min(20)])
+                );
+                Ok(response)
+            }
+            Err(e) => {
+                let error = MonitorError::HidError(e);
+                if error.is_disconnection() {
+                    tracing::warn!("Device appears disconnected during read");
+                    Err(MonitorError::DeviceDisconnected)
+                } else {
+                    Err(error)
+                }
+            }
+        }
     }
 
     /// Set read timeout
