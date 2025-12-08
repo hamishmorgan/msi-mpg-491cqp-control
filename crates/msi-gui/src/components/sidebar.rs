@@ -1,6 +1,9 @@
 //! Sidebar component for category filtering
 
 use dioxus::prelude::*;
+use lucide_dioxus::{
+    Cable, Gamepad2, Keyboard, LayoutGrid, Monitor, Palette, Settings, Sun, Volume2, Zap,
+};
 use msi_core::features::Category;
 
 /// Sidebar with category filter buttons
@@ -19,7 +22,8 @@ pub fn Sidebar(
                 onclick: move |_| {
                     on_select.call(None);
                 },
-                "All Features"
+                LayoutGrid { size: 16, stroke_width: 2 }
+                span { "All Features" }
             }
             for category in categories {
                 button {
@@ -27,9 +31,28 @@ pub fn Sidebar(
                     onclick: move |_| {
                         on_select.call(Some(*category));
                     },
-                    {category.as_str()}
+                    {category_icon(*category)}
+                    span { {category.as_str()} }
                 }
             }
         }
+    }
+}
+
+/// Render the appropriate icon for a category
+fn category_icon(category: Category) -> Element {
+    let size = 16;
+    let stroke_width = 2;
+
+    match category {
+        Category::Display => rsx! { Monitor { size, stroke_width } },
+        Category::Input => rsx! { Cable { size, stroke_width } },
+        Category::Gaming => rsx! { Gamepad2 { size, stroke_width } },
+        Category::KVM => rsx! { Keyboard { size, stroke_width } },
+        Category::RGB => rsx! { Palette { size, stroke_width } },
+        Category::OLED => rsx! { Sun { size, stroke_width } },
+        Category::Audio => rsx! { Volume2 { size, stroke_width } },
+        Category::Power => rsx! { Zap { size, stroke_width } },
+        Category::System => rsx! { Settings { size, stroke_width } },
     }
 }
