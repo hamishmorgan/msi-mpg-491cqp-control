@@ -111,15 +111,7 @@ fn send_feature_command(
             for sub_feature in &group.sub_features {
                 let sub_name = format!("{}_{}", group.name, sub_feature.name);
                 if sub_name == name {
-                    tracing::debug!(
-                        "Sub-feature {} maps to parent code {:?}",
-                        name,
-                        sub_feature.parent_code
-                    );
-                    state
-                        .write()
-                        .loading_features
-                        .insert(name.to_string(), true);
+                    state.write().set_loading(name.to_string());
                     let _ = cmd_tx.send(MonitorCommand::SetFeature {
                         code: sub_feature.parent_code,
                         name: name.to_string(),
@@ -133,11 +125,7 @@ fn send_feature_command(
 
     // Not a sub-feature, try regular feature
     if let Some(feature) = FEATURE_REGISTRY.get_by_name(name) {
-        tracing::debug!("Regular feature {} maps to code {:?}", name, feature.code);
-        state
-            .write()
-            .loading_features
-            .insert(name.to_string(), true);
+        state.write().set_loading(name.to_string());
         let _ = cmd_tx.send(MonitorCommand::SetFeature {
             code: feature.code,
             name: name.to_string(),
@@ -182,46 +170,21 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
         MonitorResponse::Disconnected { error } => {
             state.error_message = Some(error);
             state.error_timestamp = Some(Instant::now());
-            // Clear refresh state on disconnect
-            state.refresh_queue.clear();
-            state.loading_features.clear();
+            state.reset_refresh();
             state.is_refreshing = false;
             false
         }
         MonitorResponse::AllValues { values } => {
-            // Group refresh response - update values and clear loading states
             let names: Vec<String> = values.keys().cloned().collect();
-            tracing::debug!(
-                "Received AllValues with {} values: {:?} (queue_len={}, loading_count={})",
-                values.len(),
-                names,
-                state.refresh_queue.len(),
-                state.loading_features.len()
-            );
             for (name, value) in values {
                 state.feature_values.insert(name.clone(), value);
             }
             state.complete_group_refresh(&names);
-            tracing::debug!(
-                "After complete_group_refresh: queue_len={}, loading_count={}, is_refreshing={}",
-                state.refresh_queue.len(),
-                state.loading_features.len(),
-                state.is_refreshing
-            );
-            // Signal to process next item in queue
             true
         }
         MonitorResponse::FeatureValue { name, value } => {
-            tracing::debug!(
-                "Received FeatureValue: {} = {:?} (queue_len={}, loading_count={})",
-                name,
-                value,
-                state.refresh_queue.len(),
-                state.loading_features.len()
-            );
             state.feature_values.insert(name.clone(), value);
             state.complete_refresh(&name);
-            // Signal that we should process the next item in queue
             true
         }
         MonitorResponse::FeatureSet { name, value } => {
@@ -236,16 +199,13 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
             state.feature_errors.insert(name.clone(), message.clone());
             state.error_message = Some(format!("Failed to set {}: {}", name, message));
             state.error_timestamp = Some(Instant::now());
-            // Continue processing queue even on error
             true
         }
         MonitorResponse::Error { message } => {
             tracing::warn!("I/O error: {}", message);
             state.error_message = Some(message);
             state.error_timestamp = Some(Instant::now());
-            // Clear refresh state on general error
-            state.refresh_queue.clear();
-            state.loading_features.clear();
+            state.reset_refresh();
             state.is_refreshing = false;
             false
         }
@@ -259,39 +219,20 @@ pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<MonitorComman
     use crate::state::RefreshRequest;
 
     if let Some(request) = state.next_refresh() {
-        match request {
+        let result = match request {
             RefreshRequest::Feature { code, name } => {
-                tracing::debug!(
-                    "Processing refresh queue: feature {} (queue_len={}, loading_count={})",
-                    name,
-                    state.refresh_queue.len(),
-                    state.loading_features.len()
-                );
-                if let Err(e) = cmd_tx.send(MonitorCommand::RefreshFeature { code, name }) {
-                    tracing::error!("Failed to send RefreshFeature command: {}", e);
-                    return false;
-                }
+                cmd_tx.send(MonitorCommand::RefreshFeature { code, name })
             }
-            RefreshRequest::Group { group_id, .. } => {
-                tracing::debug!(
-                    "Processing refresh queue: group {:?} (queue_len={}, loading_count={})",
-                    group_id,
-                    state.refresh_queue.len(),
-                    state.loading_features.len()
-                );
-                if let Err(e) = cmd_tx.send(MonitorCommand::RefreshGroup { group_id }) {
-                    tracing::error!("Failed to send RefreshGroup command: {}", e);
-                    return false;
-                }
+            RefreshRequest::Group { group_id } => {
+                cmd_tx.send(MonitorCommand::RefreshGroup { group_id })
             }
+        };
+        if let Err(e) = result {
+            tracing::error!("Failed to send refresh command: {}", e);
+            return false;
         }
         true
     } else {
-        tracing::trace!(
-            "Refresh queue empty (loading_count={}, is_refreshing={})",
-            state.loading_features.len(),
-            state.is_refreshing
-        );
         false
     }
 }
@@ -308,32 +249,6 @@ pub fn try_dismiss_errors(state: &mut AppState, now: Instant, timeout: Duration)
         return true;
     }
     false
-}
-
-/// Decode the UI value from the raw HID value for sub-features
-#[allow(dead_code)]
-pub fn decode_ui_value(name: &str, value: u16) -> u16 {
-    if name.contains('_') && name.split('_').count() > 2 {
-        // Check if this is a sub-feature
-        for group in FEATURE_GROUPS.values() {
-            if !group.sub_features.is_empty() {
-                for sub_feature in &group.sub_features {
-                    let sub_name = format!("{}_{}", group.name, sub_feature.name);
-                    if sub_name == name {
-                        // Decode the value
-                        if sub_feature.value_offset == 0 {
-                            return value; // Boolean, no decoding needed
-                        } else if value >= sub_feature.value_offset {
-                            return value - sub_feature.value_offset;
-                        } else {
-                            return 0;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    value
 }
 
 #[cfg(test)]
@@ -399,9 +314,7 @@ mod tests {
         #[test]
         fn feature_set_updates_value_and_clears_loading() {
             let mut state = AppState::default();
-            state
-                .loading_features
-                .insert("brightness".to_string(), true);
+            state.loading_features.insert("brightness".to_string());
             state
                 .feature_errors
                 .insert("brightness".to_string(), "old error".to_string());
@@ -415,16 +328,14 @@ mod tests {
             );
 
             assert_eq!(state.feature_values.get("brightness"), Some(&Some(80)));
-            assert!(!state.loading_features.contains_key("brightness"));
+            assert!(!state.loading_features.contains("brightness"));
             assert!(!state.feature_errors.contains_key("brightness"));
         }
 
         #[test]
         fn feature_error_sets_error_and_clears_loading() {
             let mut state = AppState::default();
-            state
-                .loading_features
-                .insert("brightness".to_string(), true);
+            state.loading_features.insert("brightness".to_string());
 
             apply_response(
                 &mut state,
@@ -434,7 +345,7 @@ mod tests {
                 },
             );
 
-            assert!(!state.loading_features.contains_key("brightness"));
+            assert!(!state.loading_features.contains("brightness"));
             assert_eq!(
                 state.feature_errors.get("brightness"),
                 Some(&"Invalid value".to_string())
@@ -510,60 +421,6 @@ mod tests {
             assert!(dismissed);
             assert!(state.error_message.is_none());
             assert!(state.error_timestamp.is_none());
-        }
-    }
-
-    mod decode_ui_value {
-        use super::*;
-
-        #[test]
-        fn regular_feature_returns_value_unchanged() {
-            // No underscores - definitely not a sub-feature
-            assert_eq!(decode_ui_value("brightness", 50), 50);
-            assert_eq!(decode_ui_value("contrast", 100), 100);
-        }
-
-        #[test]
-        fn single_underscore_returns_value_unchanged() {
-            // Only 2 parts - not enough to be a sub-feature
-            assert_eq!(decode_ui_value("some_feature", 42), 42);
-        }
-
-        #[test]
-        fn unknown_sub_feature_returns_value_unchanged() {
-            // Has enough underscores but doesn't match any registered group
-            assert_eq!(decode_ui_value("unknown_group_name_feature", 99), 99);
-        }
-
-        #[test]
-        fn sub_feature_with_zero_offset_returns_value_unchanged() {
-            // fps_counter_group has sub-feature "enabled" with offset 0
-            assert_eq!(decode_ui_value("fps_counter_group_enabled", 1), 1);
-            assert_eq!(decode_ui_value("fps_counter_group_enabled", 0), 0);
-        }
-
-        #[test]
-        fn sub_feature_with_offset_subtracts_offset() {
-            // optix_scope has sub-feature "size" with offset 1000
-            // HID value 1001 should decode to UI value 1
-            assert_eq!(decode_ui_value("optix_scope_size", 1000), 0);
-            assert_eq!(decode_ui_value("optix_scope_size", 1001), 1);
-            assert_eq!(decode_ui_value("optix_scope_size", 1002), 2);
-        }
-
-        #[test]
-        fn sub_feature_value_below_offset_returns_zero() {
-            // optix_scope "size" has offset 1000
-            // If HID value is somehow below offset, return 0 (underflow protection)
-            assert_eq!(decode_ui_value("optix_scope_size", 500), 0);
-            assert_eq!(decode_ui_value("optix_scope_size", 0), 0);
-        }
-
-        #[test]
-        fn sub_feature_with_large_offset() {
-            // game_timer has sub-feature "position" with offset 3000
-            assert_eq!(decode_ui_value("game_timer_position", 3000), 0);
-            assert_eq!(decode_ui_value("game_timer_position", 3002), 2);
         }
     }
 

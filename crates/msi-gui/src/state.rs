@@ -1,7 +1,7 @@
 //! Application state and I/O message types
 
 use msi_core::features::{Category, FeatureCode, FeatureGroupId};
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Instant;
 
 /// A refresh request - either a single feature or a group of sub-features
@@ -10,12 +10,7 @@ pub enum RefreshRequest {
     /// Refresh a single regular feature
     Feature { code: FeatureCode, name: String },
     /// Refresh a composite group (reads parent once, decodes all sub-features)
-    Group {
-        group_id: FeatureGroupId,
-        /// Names of sub-features (used to mark loading state when queuing, not read when processing)
-        #[allow(dead_code)]
-        sub_feature_names: Vec<String>,
-    },
+    Group { group_id: FeatureGroupId },
 }
 
 /// Global application state
@@ -28,7 +23,7 @@ pub struct AppState {
     pub selected_category: Option<Category>,
     pub search_query: String,
     /// Features currently loading (being refreshed or set)
-    pub loading_features: HashMap<String, bool>,
+    pub loading_features: HashSet<String>,
     /// Features that have errors (name -> error message)
     pub feature_errors: HashMap<String, String>,
     /// Whether a bulk refresh is in progress
@@ -46,7 +41,7 @@ impl Default for AppState {
             feature_values: HashMap::new(),
             selected_category: None,
             search_query: String::new(),
-            loading_features: HashMap::new(),
+            loading_features: HashSet::new(),
             feature_errors: HashMap::new(),
             is_refreshing: true,
             refresh_queue: VecDeque::new(),
@@ -63,17 +58,14 @@ impl AppState {
             _ => false,
         });
         if !already_queued {
-            tracing::debug!(
-                "queue_feature({}) - adding to queue (queue_len={}, loading_count={})",
+            tracing::trace!(
+                "queue_feature({}) - queue_len={}",
                 name,
-                self.refresh_queue.len(),
-                self.loading_features.len()
+                self.refresh_queue.len()
             );
-            self.loading_features.insert(name.clone(), true);
+            self.loading_features.insert(name.clone());
             self.refresh_queue
                 .push_back(RefreshRequest::Feature { code, name });
-        } else {
-            tracing::debug!("queue_feature({}) - already queued, skipping", name);
         }
     }
 
@@ -85,29 +77,24 @@ impl AppState {
             _ => false,
         });
         if !already_queued {
-            tracing::debug!(
-                "queue_group({:?}) - adding {} sub-features to loading (queue_len={}, loading_count={})",
+            tracing::trace!(
+                "queue_group({:?}) - {} sub-features, queue_len={}",
                 group_id,
                 sub_feature_names.len(),
-                self.refresh_queue.len(),
-                self.loading_features.len()
+                self.refresh_queue.len()
             );
-            for name in &sub_feature_names {
-                self.loading_features.insert(name.clone(), true);
+            for name in sub_feature_names {
+                self.loading_features.insert(name);
             }
-            self.refresh_queue.push_back(RefreshRequest::Group {
-                group_id,
-                sub_feature_names,
-            });
-        } else {
-            tracing::debug!("queue_group({:?}) - already queued, skipping", group_id);
+            self.refresh_queue
+                .push_back(RefreshRequest::Group { group_id });
         }
     }
 
     /// Clear the queue and loading states, mark refresh as starting
-    pub fn start_refresh(&mut self) {
+    pub fn reset_refresh(&mut self) {
         self.refresh_queue.clear();
-        self.loading_features.clear(); // Clear orphaned loading states from interrupted refresh
+        self.loading_features.clear();
         self.is_refreshing = true;
     }
 
@@ -118,47 +105,33 @@ impl AppState {
 
     /// Mark a feature refresh as complete
     pub fn complete_refresh(&mut self, name: &str) {
-        let was_loading = self.loading_features.remove(name).is_some();
-        tracing::debug!(
-            "complete_refresh({}) - was_loading={}, queue_len={}, loading_count={}",
-            name,
-            was_loading,
-            self.refresh_queue.len(),
-            self.loading_features.len()
-        );
-        // If queue is empty, clear refreshing flag
-        if self.refresh_queue.is_empty() && self.loading_features.is_empty() {
-            tracing::debug!("Refresh complete - clearing is_refreshing");
-            self.is_refreshing = false;
-        }
+        self.loading_features.remove(name);
+        self.check_refresh_complete();
     }
 
     /// Mark multiple features as complete (for group refresh)
     pub fn complete_group_refresh(&mut self, names: &[String]) {
-        tracing::debug!(
-            "complete_group_refresh: clearing {} names (queue_len={}, loading_count={})",
-            names.len(),
-            self.refresh_queue.len(),
-            self.loading_features.len()
-        );
         for name in names {
-            let was_loading = self.loading_features.remove(name).is_some();
-            if !was_loading {
-                tracing::trace!(
-                    "complete_group_refresh: {} was not in loading_features",
-                    name
-                );
-            }
+            self.loading_features.remove(name);
         }
-        tracing::debug!(
-            "complete_group_refresh: after clearing, loading_count={}",
-            self.loading_features.len()
-        );
-        // If queue is empty, clear refreshing flag
+        self.check_refresh_complete();
+    }
+
+    /// Check if all refresh operations are complete
+    fn check_refresh_complete(&mut self) {
         if self.refresh_queue.is_empty() && self.loading_features.is_empty() {
-            tracing::debug!("Group refresh complete - clearing is_refreshing");
             self.is_refreshing = false;
         }
+    }
+
+    /// Check if a feature is currently loading
+    pub fn is_loading(&self, name: &str) -> bool {
+        self.loading_features.contains(name)
+    }
+
+    /// Mark a feature as loading (for set operations)
+    pub fn set_loading(&mut self, name: String) {
+        self.loading_features.insert(name);
     }
 }
 

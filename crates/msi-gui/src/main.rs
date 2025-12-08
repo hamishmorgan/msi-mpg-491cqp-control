@@ -101,8 +101,8 @@ fn App() -> Element {
 /// Composite groups are queued as groups (one read, all sub-features decoded).
 /// Regular features are queued individually.
 fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
-    tracing::info!("queue_all_features: starting refresh of all features");
-    state.start_refresh();
+    tracing::info!("Refreshing all features");
+    state.reset_refresh();
 
     let mut processed_groups = std::collections::HashSet::new();
     let mut feature_count = 0;
@@ -125,11 +125,6 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
                     .iter()
                     .map(|sf| format!("{}_{}", group.name, sf.name))
                     .collect();
-                tracing::debug!(
-                    "Queueing group {:?} with {} sub-features",
-                    group_id,
-                    sub_feature_names.len()
-                );
                 state.queue_group(group_id, sub_feature_names);
                 group_count += 1;
                 continue;
@@ -137,26 +132,18 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
         }
 
         // Regular feature
-        tracing::trace!("Queueing feature: {}", feature.name);
         state.queue_feature(feature.code, feature.name.to_string());
         feature_count += 1;
     }
 
-    tracing::info!(
-        "queue_all_features: queued {} features and {} groups (total queue_len={}, loading_count={})",
+    tracing::debug!(
+        "Queued {} features and {} groups",
         feature_count,
-        group_count,
-        state.refresh_queue.len(),
-        state.loading_features.len()
+        group_count
     );
 
     // Start processing the queue
-    tracing::debug!("queue_all_features: starting queue processing");
-    let sent = process_refresh_queue(state, cmd_tx);
-    tracing::debug!(
-        "queue_all_features: process_refresh_queue returned {}",
-        sent
-    );
+    process_refresh_queue(state, cmd_tx);
 }
 
 /// Spawn the async response handler
@@ -171,57 +158,34 @@ fn spawn_response_handler(
     mut debouncer: Signal<Debouncer>,
     cmd_tx: Sender<MonitorCommand>,
 ) {
+    // Housekeeping interval for error dismissal and debounce flushing
+    const HOUSEKEEPING_INTERVAL_MS: u64 = 100;
+
     spawn(async move {
-        // Timer for periodic housekeeping (error dismissal, debounce flush)
-        let mut housekeeping_interval = tokio::time::interval(Duration::from_millis(100));
+        let mut housekeeping_interval =
+            tokio::time::interval(Duration::from_millis(HOUSEKEEPING_INTERVAL_MS));
 
         loop {
             tokio::select! {
-                // Wait for response from I/O thread
                 response = resp_rx.recv() => {
                     match response {
                         Some(resp) => {
-                            tracing::debug!("Response handler received: {:?}", resp);
-                            // Hold the write guard for both operations to prevent race conditions
                             let mut app_state = state.write();
-                            tracing::debug!(
-                                "Before apply_response: queue_len={}, loading_count={}, is_refreshing={}",
-                                app_state.refresh_queue.len(),
-                                app_state.loading_features.len(),
-                                app_state.is_refreshing
-                            );
                             let should_process_queue = apply_response(&mut app_state, resp);
-                            tracing::debug!(
-                                "After apply_response: should_process_queue={}, queue_len={}, loading_count={}, is_refreshing={}",
-                                should_process_queue,
-                                app_state.refresh_queue.len(),
-                                app_state.loading_features.len(),
-                                app_state.is_refreshing
-                            );
-
-                            // If a refresh completed, process the next item in queue
                             if should_process_queue {
-                                tracing::debug!("Calling process_refresh_queue from response handler");
-                                let sent = process_refresh_queue(&mut app_state, &cmd_tx);
-                                tracing::debug!("process_refresh_queue returned: {}", sent);
+                                process_refresh_queue(&mut app_state, &cmd_tx);
                             }
                         }
                         None => {
-                            // Channel closed, I/O thread exited
                             tracing::warn!("I/O thread channel closed");
                             break;
                         }
                     }
                 }
 
-                // Periodic housekeeping
                 _ = housekeeping_interval.tick() => {
                     let now = Instant::now();
-
-                    // Dismiss old error messages
                     try_dismiss_errors(&mut state.write(), now, Duration::from_secs(5));
-
-                    // Flush any pending debounced feature sets
                     debouncer.write().flush(&mut state, now);
                 }
             }

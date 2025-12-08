@@ -61,10 +61,7 @@ pub fn CompositeFeatureGroup(
                         let value = current_state.feature_values
                             .get(&full_name)
                             .and_then(|v| *v);
-                        let is_loading = current_state.loading_features
-                            .get(&full_name)
-                            .copied()
-                            .unwrap_or(false);
+                        let is_loading = current_state.is_loading(&full_name);
                         let error_msg = current_state.feature_errors.get(&full_name).cloned();
                         drop(current_state);
 
@@ -119,32 +116,12 @@ pub fn CompositeFeatureGroup(
                                     let mut state = state;
                                     let cmd_tx = cmd_tx;
                                     move |_name: String| {
-                                        tracing::debug!(
-                                            "Sub-feature refresh button clicked: group {:?}, sub_features={:?}",
-                                            group_id_for_refresh,
-                                            all_sub_names
-                                        );
                                         let mut app_state = state.write();
-                                        let queue_len_before = app_state.refresh_queue.len();
-                                        // Queue the group refresh (marks all sub-features as loading)
                                         app_state.queue_group(group_id_for_refresh, all_sub_names.clone());
-                                        let queue_len_after = app_state.refresh_queue.len();
-                                        tracing::debug!(
-                                            "After queue_group: queue_len {} -> {}, is_refreshing={}",
-                                            queue_len_before,
-                                            queue_len_after,
-                                            app_state.is_refreshing
-                                        );
-                                        // If this is the only item in queue, we need to start processing
-                                        if queue_len_after == 1 {
-                                            tracing::debug!("Starting queue processing for group {:?}", group_id_for_refresh);
+                                        // If this is the only item in queue, start processing
+                                        if app_state.refresh_queue.len() == 1 {
                                             app_state.is_refreshing = true;
                                             process_refresh_queue(&mut app_state, &cmd_tx.read());
-                                        } else {
-                                            tracing::debug!(
-                                                "Queue has {} items, response handler will process",
-                                                queue_len_after
-                                            );
                                         }
                                     }
                                 },
