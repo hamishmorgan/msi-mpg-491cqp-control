@@ -1,6 +1,7 @@
 //! Feature row component for displaying and editing a single feature
 
 use dioxus::prelude::*;
+use lucide_dioxus::RefreshCw;
 use msi_core::features::ControlType;
 
 /// A row displaying a single feature with its control
@@ -128,7 +129,7 @@ pub fn FeatureRow(
                             on_refresh.call(name_for_refresh.clone());
                         }
                     },
-                    "↻"
+                    RefreshCw { size: 14, stroke_width: 2 }
                 }
             }
         }

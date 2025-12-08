@@ -11,6 +11,7 @@ path = "src/main.rs"
 [dependencies]
 msi-core = { path = "../msi-core" }
 dioxus = { version = "0.7", features = ["desktop"] }
+lucide-dioxus = { version = "2", features = ["arrows"] }
 tokio = { version = "1", features = ["time", "sync", "rt"] }
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
