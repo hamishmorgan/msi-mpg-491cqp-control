@@ -1,11 +1,12 @@
 //! Composite feature group component
 
 use crate::components::sub_feature_row::SubFeatureRow;
-use crate::state::AppState;
+use crate::polling::Debouncer;
+use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
 use msi_core::features::{Constraint, EnableCondition, SubFeature};
 use std::collections::HashMap;
-use std::time::Instant;
+use std::sync::mpsc::Sender;
 
 /// A group of related sub-features that share a parent HID feature
 #[component]
@@ -15,7 +16,8 @@ pub fn CompositeFeatureGroup(
     group_description: String,
     sub_features: Vec<SubFeature>,
     state: Signal<AppState>,
-    pending_sets: Signal<HashMap<String, (u16, Instant)>>,
+    debouncer: Signal<Debouncer>,
+    cmd_tx: Signal<Sender<MonitorCommand>>,
 ) -> Element {
     rsx! {
         div { class: "feature-group",
@@ -81,18 +83,30 @@ pub fn CompositeFeatureGroup(
                                 is_loading: is_loading,
                                 error_message: error_msg,
                                 formatted_value: sub_feature.constraint.format_value(value.unwrap_or(0)),
-                                on_change: move |(name, value): (String, u16)| {
-                                    tracing::debug!("Sub-feature onChange: {} = {} (UI value)", name, value);
+                                on_change: {
+                                    let mut state = state;
+                                    let mut debouncer = debouncer;
+                                    let cmd_tx = cmd_tx;
+                                    move |(name, value): (String, u16)| {
+                                        tracing::debug!("Sub-feature onChange: {} = {} (UI value)", name, value);
 
-                                    // Encode the value with offset for the parent feature
-                                    let encoded_value = encode_sub_feature_value(&sf, value, &enabled_when_clone);
+                                        // Encode the value with offset for the parent feature
+                                        let encoded_value = encode_sub_feature_value(&sf, value, &enabled_when_clone);
 
-                                    tracing::debug!("Encoded value for {}: {} (UI value: {}, offset: {})", name, encoded_value, value, sf.value_offset);
+                                        tracing::debug!("Encoded value for {}: {} (UI value: {}, offset: {})", name, encoded_value, value, sf.value_offset);
 
-                                    // Store the encoded value in pending_sets (to send to HID)
-                                    // But store the UI value in feature_values (for display)
-                                    pending_sets.write().insert(name.clone(), (encoded_value, Instant::now()));
-                                    state.write().feature_values.insert(name, Some(value));
+                                        // Queue the encoded value in debouncer (to send to HID)
+                                        {
+                                            let mut db = debouncer.write();
+                                            if !db.has_cmd_tx() {
+                                                db.set_cmd_tx(cmd_tx.read().clone());
+                                            }
+                                            db.queue(name.clone(), encoded_value);
+                                        }
+
+                                        // Store the UI value in feature_values (for display)
+                                        state.write().feature_values.insert(name, Some(value));
+                                    }
                                 },
                             }
                         }

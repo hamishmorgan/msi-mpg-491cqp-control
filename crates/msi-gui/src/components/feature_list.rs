@@ -1,18 +1,20 @@
 //! Feature list rendering
 
 use crate::components::{CompositeFeatureGroup, FeatureRow};
-use crate::state::AppState;
+use crate::polling::Debouncer;
+use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
 use msi_core::features::{Feature, FEATURE_GROUPS};
-use std::collections::{HashMap, HashSet};
-use std::time::Instant;
+use std::collections::HashSet;
+use std::sync::mpsc::Sender;
 
 /// Render the feature list, grouping composite features
 pub fn render_feature_list(
     features: &[&Feature],
     current_state: &AppState,
     state: Signal<AppState>,
-    pending_sets: Signal<HashMap<String, (u16, Instant)>>,
+    debouncer: Signal<Debouncer>,
+    cmd_tx: Signal<Sender<MonitorCommand>>,
 ) -> Element {
     let mut processed_groups = HashSet::new();
     let mut rows = vec![];
@@ -29,13 +31,19 @@ pub fn render_feature_list(
                 && !group.sub_features.is_empty()
             {
                 processed_groups.insert(group_id);
-                rows.push(render_composite_group(group, state, pending_sets));
+                rows.push(render_composite_group(group, state, debouncer, cmd_tx));
                 continue;
             }
         }
 
         // Regular feature rendering
-        rows.push(render_regular_feature(feature, current_state, state, pending_sets));
+        rows.push(render_regular_feature(
+            feature,
+            current_state,
+            state,
+            debouncer,
+            cmd_tx,
+        ));
     }
 
     rsx! { {rows.into_iter()} }
@@ -44,7 +52,8 @@ pub fn render_feature_list(
 fn render_composite_group(
     group: &msi_core::features::FeatureGroup,
     state: Signal<AppState>,
-    pending_sets: Signal<HashMap<String, (u16, Instant)>>,
+    debouncer: Signal<Debouncer>,
+    cmd_tx: Signal<Sender<MonitorCommand>>,
 ) -> Element {
     let group_name = group.name.to_string();
     let group_display = group.display_name.to_string();
@@ -58,7 +67,8 @@ fn render_composite_group(
             group_description: group_desc,
             sub_features: sub_features,
             state: state,
-            pending_sets: pending_sets,
+            debouncer: debouncer,
+            cmd_tx: cmd_tx,
         }
     }
 }
@@ -67,7 +77,8 @@ fn render_regular_feature(
     feature: &Feature,
     current_state: &AppState,
     mut state: Signal<AppState>,
-    mut pending_sets: Signal<HashMap<String, (u16, Instant)>>,
+    mut debouncer: Signal<Debouncer>,
+    cmd_tx: Signal<Sender<MonitorCommand>>,
 ) -> Element {
     let meta = feature.constraint.to_control_metadata();
     let fname = feature.name.to_string();
@@ -75,8 +86,15 @@ fn render_regular_feature(
     let fdesc = feature.description.to_string();
     let freadonly = feature.read_only;
     let ferror = current_state.feature_errors.get(feature.name).cloned();
-    let fvalue = current_state.feature_values.get(feature.name).and_then(|v| *v);
-    let floading = current_state.loading_features.get(feature.name).copied().unwrap_or(false);
+    let fvalue = current_state
+        .feature_values
+        .get(feature.name)
+        .and_then(|v| *v);
+    let floading = current_state
+        .loading_features
+        .get(feature.name)
+        .copied()
+        .unwrap_or(false);
     let formatted = feature.constraint.format_value(fvalue.unwrap_or(0));
 
     rsx! {
@@ -96,7 +114,17 @@ fn render_regular_feature(
             formatted_value: formatted,
             on_change: move |(name, value): (String, u16)| {
                 tracing::debug!("Regular feature onChange: {} = {}", name, value);
-                pending_sets.write().insert(name.clone(), (value, Instant::now()));
+
+                // Ensure debouncer has the command sender
+                {
+                    let mut db = debouncer.write();
+                    if !db.has_cmd_tx() {
+                        db.set_cmd_tx(cmd_tx.read().clone());
+                    }
+                    db.queue(name.clone(), value);
+                }
+
+                // Update local state immediately for responsive UI
                 state.write().feature_values.insert(name, Some(value));
             },
         }

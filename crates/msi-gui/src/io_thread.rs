@@ -1,17 +1,27 @@
 //! Monitor I/O thread - handles all USB HID communication
+//!
+//! This module runs in a dedicated OS thread (not a tokio task) because
+//! the `hidapi` library uses blocking I/O. The thread receives commands
+//! via a sync channel and sends responses via a tokio channel.
 
 use crate::state::{MonitorCommand, MonitorResponse};
 use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::Receiver;
+use tokio::sync::mpsc::UnboundedSender;
 
 /// Run the monitor I/O thread
 ///
-/// This thread handles all USB HID communication with the monitor,
-/// receiving commands and sending responses via channels.
-pub fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorResponse>) {
+/// This thread handles all USB HID communication with the monitor.
+/// It blocks on `cmd_rx.recv()` waiting for commands, and sends
+/// responses via the async `resp_tx` channel.
+///
+/// # Arguments
+/// - `cmd_rx`: Sync receiver for commands (blocking recv)
+/// - `resp_tx`: Async sender for responses (tokio unbounded channel)
+pub fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: UnboundedSender<MonitorResponse>) {
     let monitor = match Monitor::open(DeviceIndex::new(0)) {
         Ok(monitor) => {
             let info = monitor.info();
@@ -33,6 +43,7 @@ pub fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<Monit
     };
 
     loop {
+        // Block waiting for the next command
         match cmd_rx.recv() {
             Ok(MonitorCommand::SetFeature { code, name, value }) => {
                 handle_set_feature(&monitor, &resp_tx, code, name, value);
@@ -44,6 +55,7 @@ pub fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<Monit
                 handle_refresh_group(&monitor, &resp_tx, group_id);
             }
             Err(_) => {
+                // Channel closed - GUI shutdown
                 tracing::info!("I/O thread shutting down");
                 break;
             }
@@ -53,7 +65,7 @@ pub fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<Monit
 
 fn handle_set_feature(
     monitor: &Monitor,
-    resp_tx: &Sender<MonitorResponse>,
+    resp_tx: &UnboundedSender<MonitorResponse>,
     code: msi_core::features::FeatureCode,
     name: String,
     value: u16,
@@ -88,7 +100,7 @@ fn handle_set_feature(
     }
 }
 
-fn handle_refresh_all(monitor: &Monitor, resp_tx: &Sender<MonitorResponse>) {
+fn handle_refresh_all(monitor: &Monitor, resp_tx: &UnboundedSender<MonitorResponse>) {
     let mut values = HashMap::new();
     let mut processed_groups = std::collections::HashSet::new();
 
@@ -125,7 +137,7 @@ fn handle_refresh_all(monitor: &Monitor, resp_tx: &Sender<MonitorResponse>) {
 
 fn handle_refresh_group(
     monitor: &Monitor,
-    resp_tx: &Sender<MonitorResponse>,
+    resp_tx: &UnboundedSender<MonitorResponse>,
     group_id: msi_core::features::FeatureGroupId,
 ) {
     let values = refresh_group_values(monitor, group_id);

@@ -8,11 +8,11 @@ mod state;
 use components::{render_feature_list, Header, SearchBar, Sidebar};
 use dioxus::prelude::*;
 use msi_core::features::FEATURE_REGISTRY;
-use polling::{auto_dismiss_errors, flush_pending_sets, process_response};
+use polling::{apply_response, try_dismiss_errors, Debouncer};
 use state::{AppState, MonitorCommand, MonitorResponse};
-use std::collections::HashMap;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
+use tokio::sync::mpsc as tokio_mpsc;
 
 fn main() {
     msi_core::logging::init_file_logging();
@@ -22,36 +22,27 @@ fn main() {
 #[component]
 fn App() -> Element {
     let mut state = use_signal(AppState::default);
-    let mut pending_sets = use_signal(HashMap::<String, (u16, Instant)>::new);
+    let debouncer = use_signal(Debouncer::new);
 
-    // I/O channels (created once)
-    let channels = use_signal(|| {
+    // I/O channels (created once, stored in a signal for the coroutine to access)
+    // We store just the cmd_tx since the coroutine owns the resp_rx
+    let cmd_tx = use_signal(|| {
         let (cmd_tx, cmd_rx) = mpsc::channel::<MonitorCommand>();
-        let (resp_tx, resp_rx) = mpsc::channel::<MonitorResponse>();
+        let (resp_tx, resp_rx) = tokio_mpsc::unbounded_channel::<MonitorResponse>();
 
+        // Spawn the I/O thread - it blocks on cmd_rx and sends to resp_tx
         std::thread::spawn(move || {
             io_thread::monitor_io_thread(cmd_rx, resp_tx);
         });
 
+        // Store resp_rx in a separate signal for the coroutine
+        // Note: We need to use spawn_local to move resp_rx into the async task
+        spawn_response_handler(resp_rx, state, debouncer);
+
+        // Request initial data load
         let _ = cmd_tx.send(MonitorCommand::RefreshAll);
-        (cmd_tx, resp_rx)
-    });
 
-    let cmd_tx = channels.read().0.clone();
-
-    // Poll for responses
-    let _poller = use_coroutine(move |_rx: UnboundedReceiver<()>| async move {
-        loop {
-            tokio::time::sleep(Duration::from_millis(50)).await;
-
-            let (_, ref resp_rx) = *channels.read();
-            while let Ok(response) = resp_rx.try_recv() {
-                process_response(&mut state, response);
-            }
-
-            auto_dismiss_errors(&mut state);
-            flush_pending_sets(&mut state, &mut pending_sets, &channels);
-        }
+        cmd_tx
     });
 
     let current_state = state.read();
@@ -65,9 +56,12 @@ fn App() -> Element {
             Header {
                 monitor_info: current_state.monitor_info.clone(),
                 is_refreshing: current_state.is_refreshing,
-                on_refresh: move |_| {
-                    state.write().is_refreshing = true;
-                    let _ = cmd_tx.send(MonitorCommand::RefreshAll);
+                on_refresh: {
+                    let cmd_tx = cmd_tx.read().clone();
+                    move |_| {
+                        state.write().is_refreshing = true;
+                        let _ = cmd_tx.send(MonitorCommand::RefreshAll);
+                    }
                 },
             }
 
@@ -95,10 +89,55 @@ fn App() -> Element {
                     }
 
                     div { class: "feature-list",
-                        {render_feature_list(&features, &current_state, state, pending_sets)}
+                        {render_feature_list(&features, &current_state, state, debouncer, cmd_tx)}
                     }
                 }
             }
         }
     }
+}
+
+/// Spawn the async response handler
+///
+/// This runs as a coroutine that:
+/// 1. Awaits responses from the I/O thread (no busy polling)
+/// 2. Periodically checks for error dismissal and debounce flushing
+fn spawn_response_handler(
+    mut resp_rx: tokio_mpsc::UnboundedReceiver<MonitorResponse>,
+    mut state: Signal<AppState>,
+    mut debouncer: Signal<Debouncer>,
+) {
+    spawn(async move {
+        // Timer for periodic housekeeping (error dismissal, debounce flush)
+        let mut housekeeping_interval = tokio::time::interval(Duration::from_millis(100));
+
+        loop {
+            tokio::select! {
+                // Wait for response from I/O thread
+                response = resp_rx.recv() => {
+                    match response {
+                        Some(resp) => {
+                            apply_response(&mut state.write(), resp);
+                        }
+                        None => {
+                            // Channel closed, I/O thread exited
+                            tracing::warn!("I/O thread channel closed");
+                            break;
+                        }
+                    }
+                }
+
+                // Periodic housekeeping
+                _ = housekeeping_interval.tick() => {
+                    let now = Instant::now();
+
+                    // Dismiss old error messages
+                    try_dismiss_errors(&mut state.write(), now, Duration::from_secs(5));
+
+                    // Flush any pending debounced feature sets
+                    debouncer.write().flush(&mut state, now);
+                }
+            }
+        }
+    });
 }
