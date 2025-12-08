@@ -12,14 +12,24 @@ path = "src/main.rs"
 msi-core = { path = "../msi-core" }
 dioxus = { version = "0.7", features = ["desktop"] }
 lucide-dioxus = { version = "2", features = [
-    "arrows",      # RefreshCw
-    "devices",     # Monitor, MonitorCog, Keyboard, Cable, Gamepad2
-    "account",     # Settings
-    "design",      # Palette
-    "layout",      # LayoutGrid
-    "weather",     # Sun, Zap
-    "multimedia",  # Volume2
-    "shapes",      # Square, Circle, Triangle, Cross, Plus
+    "accessibility",  # Moon, Info, Contrast
+    "account",        # Settings, SlidersHorizontal
+    "arrows",         # RefreshCw, Split
+    "connectivity",   # Power, Battery
+    "design",         # Palette, Layers, Maximize, Ratio
+    "devices",        # Monitor, MonitorCog, Keyboard, Cable, Gamepad2, Cpu, Speaker
+    "files",          # Image, FileText
+    "gaming",         # Scan, Droplet, Plus
+    "layout",         # LayoutGrid, PanelBottom, Layers
+    "multimedia",     # Volume2, Speaker
+    "notifications",  # Info
+    "photography",    # Focus, ZoomIn, Lightbulb, Crosshair, Contrast
+    "security",       # Eye, Shield
+    "shapes",         # Square, Circle, Triangle, Cross
+    "text",           # Search
+    "time",           # Timer, Clock, AlarmClock
+    "transportation", # Gauge
+    "weather",        # Sun, Zap, Wind, Thermometer, Sparkles
 ] }
 tokio = { version = "1", features = ["time", "sync", "rt"] }
 tracing = { workspace = true }
