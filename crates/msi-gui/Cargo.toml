@@ -19,6 +19,7 @@ lucide-dioxus = { version = "2", features = [
     "layout",      # LayoutGrid
     "weather",     # Sun, Zap
     "multimedia",  # Volume2
+    "shapes",      # Square, Circle, Triangle, Cross, Plus
 ] }
 tokio = { version = "1", features = ["time", "sync", "rt"] }
 tracing = { workspace = true }

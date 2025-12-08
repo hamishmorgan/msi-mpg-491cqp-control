@@ -492,3 +492,51 @@ body {
         transform: rotate(360deg);
     }
 }
+
+/* Crosshair Style Icon Selector */
+.crosshair-style-selector {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+}
+
+.crosshair-style-btn {
+    background: #f8f9fa;
+    border: 2px solid #dee2e6;
+    border-radius: 6px;
+    padding: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.crosshair-style-btn svg {
+    stroke: #495057;
+    transition: stroke 0.15s;
+}
+
+.crosshair-style-btn:hover:not(:disabled) {
+    border-color: #4a90d9;
+    background: #e8f4fd;
+}
+
+.crosshair-style-btn:hover:not(:disabled) svg {
+    stroke: #4a90d9;
+}
+
+.crosshair-style-btn.selected {
+    border-color: #4a90d9;
+    background: #e8f4fd;
+}
+
+.crosshair-style-btn.selected svg {
+    stroke: #4a90d9;
+}
+
+.crosshair-style-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
