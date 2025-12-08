@@ -110,7 +110,7 @@ pub fn SubFeatureRow(
                         }
                     }
                     span { class: "range-value", "{formatted_value}" }
-                } else if control_type == ControlType::Combobox && enum_values.len() <= 3 {
+                } else if control_type == ControlType::Combobox && enum_values.len() <= 5 {
                     // Short enum list - use button group
                     div { class: "btn-group",
                         for (idx, opt_name) in enum_names.iter().enumerate() {
