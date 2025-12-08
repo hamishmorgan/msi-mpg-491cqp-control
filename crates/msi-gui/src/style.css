@@ -35,6 +35,16 @@ body {
     margin-bottom: 4px;
 }
 
+.header-left h1.app-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.header-left h1.app-title svg {
+    stroke: #4a90d9;
+}
+
 .header-left .monitor-info {
     font-size: 12px;
     color: #666;
@@ -101,15 +111,31 @@ body {
     cursor: pointer;
     font-size: 13px;
     color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sidebar button svg {
+    stroke: #666;
+    flex-shrink: 0;
 }
 
 .sidebar button:hover {
     background: #e8e8e8;
 }
 
+.sidebar button:hover svg {
+    stroke: #4a90d9;
+}
+
 .sidebar button.selected {
     background: #e0e0e0;
     font-weight: 600;
+}
+
+.sidebar button.selected svg {
+    stroke: #4a90d9;
 }
 
 /* Content */

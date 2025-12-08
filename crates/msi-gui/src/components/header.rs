@@ -1,7 +1,7 @@
 //! Header component
 
 use dioxus::prelude::*;
-use lucide_dioxus::RefreshCw;
+use lucide_dioxus::{MonitorCog, RefreshCw};
 
 /// Application header with title, monitor info, and refresh button
 #[component]
@@ -19,7 +19,10 @@ pub fn Header(
     rsx! {
         header { class: "header",
             div { class: "header-left",
-                h1 { "MSI Monitor Control" }
+                h1 { class: "app-title",
+                    MonitorCog { size: 28, stroke_width: 2 }
+                    span { "MSI Monitor Control" }
+                }
                 p { class: "monitor-info",
                     {monitor_info.as_deref().unwrap_or("Not connected")}
                 }
