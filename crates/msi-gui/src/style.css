@@ -6,10 +6,10 @@
 
     /* Hues (0-360 degrees on color wheel) */
     --hue-primary: 0;        /* Primary surfaces - 0 with no chroma = pure gray/white */
-    --hue-accent: 250;       /* Blue - interactive, selected, disabled/locked tints */
-    --hue-red: 28;           /* Red - errors, destructive, red gain */
-    --hue-green: 145;        /* Green - success, green gain */
-    --hue-orange: 50;        /* Orange - warnings, lock indicators */
+    --hue-accent: 250;       /* Blue - interactive, selected, focus, blue gain */
+    --hue-error: 28;         /* Red - errors, destructive, red gain */
+    --hue-success: 145;      /* Green - success, confirmation, green gain */
+    --hue-warning: 50;       /* Orange - warnings, cautions, lock indicators */
 
     /* Chroma (saturation intensity) */
     --chroma-none: 0;        /* No color - pure gray */
@@ -50,24 +50,32 @@
     --accent-600: oklch(57.0% var(--chroma-medium) var(--hue-accent));
     --accent-700: oklch(50.0% var(--chroma-vivid) var(--hue-accent));
 
-    /* Red scale */
-    --red-50:  oklch(97.0% var(--chroma-muted) var(--hue-red));
-    --red-100: oklch(91.0% var(--chroma-subtle) var(--hue-red));
-    --red-500: oklch(58.0% var(--chroma-bold) var(--hue-red));
-    --red-600: oklch(50.0% var(--chroma-bold) var(--hue-red));
+    /* Error scale (red) */
+    --error-50:  oklch(97.0% var(--chroma-muted) var(--hue-error));
+    --error-100: oklch(91.0% var(--chroma-subtle) var(--hue-error));
+    --error-500: oklch(58.0% var(--chroma-bold) var(--hue-error));
+    --error-600: oklch(50.0% var(--chroma-bold) var(--hue-error));
 
-    /* Green */
-    --green-500: oklch(60.0% var(--chroma-vivid) var(--hue-green));
+    /* Success (green) */
+    --success-500: oklch(60.0% var(--chroma-vivid) var(--hue-success));
 
-    /* Orange */
-    --orange-500: oklch(61.0% var(--chroma-vivid) var(--hue-orange));
+    /* Warning (orange) */
+    --warning-500: oklch(61.0% var(--chroma-vivid) var(--hue-warning));
 
     /* ===== SEMANTIC ALIASES ===== */
+    /* Backwards compatibility aliases */
     --blue-50: var(--accent-50);
     --blue-100: var(--accent-100);
     --blue-500: var(--accent-500);
     --blue-600: var(--accent-600);
     --blue-700: var(--accent-700);
+    --red-50: var(--error-50);
+    --red-100: var(--error-100);
+    --red-500: var(--error-500);
+    --red-600: var(--error-600);
+    --red-700: var(--error-600);
+    --green-500: var(--success-500);
+    --orange-500: var(--warning-500);
 }
 
 * {
