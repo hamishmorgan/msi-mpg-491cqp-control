@@ -677,12 +677,12 @@ body {
 
 /* Locked feature state */
 .feature-row.locked {
-    background: var(--cool-100);
-    border-color: var(--cool-200);
+    background: var(--error-50);
+    border-color: var(--error-100);
 }
 
 .feature-row.locked .feature-name {
-    color: var(--cool-600);
+    color: var(--error-600);
 }
 
 .feature-row.locked .feature-control {
