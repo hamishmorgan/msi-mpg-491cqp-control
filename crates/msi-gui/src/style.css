@@ -62,20 +62,6 @@
     /* Warning (orange) */
     --warning-500: oklch(61.0% var(--chroma-vivid) var(--hue-warning));
 
-    /* ===== SEMANTIC ALIASES ===== */
-    /* Backwards compatibility aliases */
-    --blue-50: var(--accent-50);
-    --blue-100: var(--accent-100);
-    --blue-500: var(--accent-500);
-    --blue-600: var(--accent-600);
-    --blue-700: var(--accent-700);
-    --red-50: var(--error-50);
-    --red-100: var(--error-100);
-    --red-500: var(--error-500);
-    --red-600: var(--error-600);
-    --red-700: var(--error-600);
-    --green-500: var(--success-500);
-    --orange-500: var(--warning-500);
 }
 
 * {
@@ -119,7 +105,7 @@ body {
 }
 
 .header-left h1.app-title svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 .header-left .monitor-info {
@@ -134,23 +120,23 @@ body {
 }
 
 .header-right .reload-btn.header-reload svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 .header-right .reload-btn.header-reload:hover:not(:disabled) {
-    background: var(--blue-50);
+    background: var(--accent-50);
 }
 
 .header-right .reload-btn.header-reload:hover:not(:disabled) svg {
-    stroke: var(--blue-600);
+    stroke: var(--accent-600);
 }
 
 /* Error */
 .error {
     padding: 12px 24px;
-    background: var(--red-50);
-    color: var(--red-600);
-    border-bottom: 1px solid var(--red-100);
+    background: var(--error-50);
+    color: var(--error-600);
+    border-bottom: 1px solid var(--error-100);
 }
 
 /* Main layout */
@@ -203,7 +189,7 @@ body {
 }
 
 .sidebar button:hover svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 .sidebar button.selected {
@@ -212,7 +198,7 @@ body {
 }
 
 .sidebar button.selected svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 /* Content */
@@ -247,7 +233,7 @@ body {
 
 .search input[type="text"]:focus {
     outline: none;
-    border-color: var(--blue-500);
+    border-color: var(--accent-500);
 }
 
 .search button {
@@ -281,7 +267,7 @@ body {
     margin-top: 8px;
     font-size: 14px;
     font-weight: 600;
-    color: var(--blue-500);
+    color: var(--accent-500);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     border-bottom: 1px solid var(--cool-200);
@@ -292,7 +278,7 @@ body {
 }
 
 .category-heading svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
     width: 16px;
     height: 16px;
 }
@@ -366,7 +352,7 @@ body {
 }
 
 .sub-feature-row:hover .sub-feature-name svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 .sub-feature-name.dependent {
@@ -455,57 +441,57 @@ body {
 }
 
 .feature-row:hover .feature-name svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 /* RGB Gain feature color accents */
 .feature-row.accent-red .feature-name svg {
-    stroke: var(--red-500);
+    stroke: var(--error-500);
 }
 
 .feature-row.accent-red input[type="range"] {
-    accent-color: var(--red-500);
+    accent-color: var(--error-500);
 }
 
 .feature-row.accent-green .feature-name svg {
-    stroke: var(--green-500);
+    stroke: var(--success-500);
 }
 
 .feature-row.accent-green input[type="range"] {
-    accent-color: var(--green-500);
+    accent-color: var(--success-500);
 }
 
 .feature-row.accent-blue .feature-name svg {
-    stroke: var(--blue-700);
+    stroke: var(--accent-700);
 }
 
 .feature-row.accent-blue input[type="range"] {
-    accent-color: var(--blue-700);
+    accent-color: var(--accent-700);
 }
 
 /* Sub-feature RGB color accents */
 .sub-feature-row.accent-red .sub-feature-name svg {
-    stroke: var(--red-500);
+    stroke: var(--error-500);
 }
 
 .sub-feature-row.accent-red input[type="range"] {
-    accent-color: var(--red-500);
+    accent-color: var(--error-500);
 }
 
 .sub-feature-row.accent-green .sub-feature-name svg {
-    stroke: var(--green-500);
+    stroke: var(--success-500);
 }
 
 .sub-feature-row.accent-green input[type="range"] {
-    accent-color: var(--green-500);
+    accent-color: var(--success-500);
 }
 
 .sub-feature-row.accent-blue .sub-feature-name svg {
-    stroke: var(--blue-700);
+    stroke: var(--accent-700);
 }
 
 .sub-feature-row.accent-blue input[type="range"] {
-    accent-color: var(--blue-700);
+    accent-color: var(--accent-700);
 }
 
 .feature-desc {
@@ -533,7 +519,7 @@ body {
     -webkit-appearance: none;
     width: 16px;
     height: 16px;
-    background: var(--blue-500);
+    background: var(--accent-500);
     border-radius: 50%;
     cursor: pointer;
 }
@@ -561,7 +547,7 @@ body {
 
 .feature-control .readonly-value {
     font-family: monospace;
-    color: var(--blue-500);
+    color: var(--accent-500);
 }
 
 .feature-status {
@@ -581,7 +567,7 @@ body {
 }
 
 .status-error {
-    color: var(--red-700);
+    color: var(--error-600);
     font-weight: 500;
     cursor: help;
 }
@@ -606,7 +592,7 @@ body {
 
 .lock-reason {
     font-size: 10px;
-    color: var(--orange-500);
+    color: var(--warning-500);
     font-style: italic;
     margin-top: 2px;
 }
@@ -636,11 +622,11 @@ body {
 }
 
 .reload-btn:hover:not(:disabled) {
-    background: var(--blue-50);
+    background: var(--accent-50);
 }
 
 .reload-btn:hover:not(:disabled) svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 .reload-btn:disabled {
@@ -650,7 +636,7 @@ body {
 
 /* Spinning animation for loading state */
 .reload-btn.loading svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
     animation: spin 1s linear infinite;
 }
 
@@ -695,31 +681,31 @@ body {
 }
 
 .btn-group-item:hover:not(:disabled) {
-    background: var(--blue-50);
+    background: var(--accent-50);
     z-index: 1;
 }
 
 .btn-group-item:active:not(:disabled) {
-    background: var(--blue-600);
-    border-color: var(--blue-600);
+    background: var(--accent-600);
+    border-color: var(--accent-600);
     color: oklch(100% 0 0);
     z-index: 2;
 }
 
 .btn-group-item.selected {
-    background: var(--blue-500);
-    border-color: var(--blue-500);
+    background: var(--accent-500);
+    border-color: var(--accent-500);
     color: oklch(100% 0 0);
     z-index: 2;
 }
 
 .btn-group-item.selected:hover:not(:disabled) {
-    background: var(--blue-600);
-    border-color: var(--blue-600);
+    background: var(--accent-600);
+    border-color: var(--accent-600);
 }
 
 .btn-group-item.selected + .btn-group-item {
-    border-left-color: var(--blue-500);
+    border-left-color: var(--accent-500);
 }
 
 .btn-group-item:disabled {
@@ -769,17 +755,17 @@ body {
 }
 
 .crosshair-style-btn:hover:not(:disabled) {
-    background: var(--blue-50);
+    background: var(--accent-50);
     z-index: 1;
 }
 
 .crosshair-style-btn:hover:not(:disabled) svg {
-    stroke: var(--blue-500);
+    stroke: var(--accent-500);
 }
 
 .crosshair-style-btn:active:not(:disabled) {
-    background: var(--blue-600);
-    border-color: var(--blue-600);
+    background: var(--accent-600);
+    border-color: var(--accent-600);
     z-index: 2;
 }
 
@@ -788,14 +774,14 @@ body {
 }
 
 .crosshair-style-btn.selected {
-    background: var(--blue-500);
-    border-color: var(--blue-500);
+    background: var(--accent-500);
+    border-color: var(--accent-500);
     z-index: 2;
 }
 
 .crosshair-style-btn.selected:hover:not(:disabled) {
-    background: var(--blue-600);
-    border-color: var(--blue-600);
+    background: var(--accent-600);
+    border-color: var(--accent-600);
 }
 
 .crosshair-style-btn.selected svg {
@@ -804,7 +790,7 @@ body {
 
 /* Fix border overlap for selected state */
 .crosshair-style-btn.selected + .crosshair-style-btn {
-    border-left-color: var(--blue-500);
+    border-left-color: var(--accent-500);
 }
 
 .crosshair-style-btn:disabled {
