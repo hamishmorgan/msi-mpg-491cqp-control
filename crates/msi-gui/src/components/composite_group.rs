@@ -121,12 +121,11 @@ pub fn CompositeFeatureGroup(
                                     move |_name: String| {
                                         tracing::debug!("Sub-feature refresh requested: refreshing group {:?}", group_id_for_refresh);
                                         let mut app_state = state.write();
-                                        let was_refreshing = app_state.is_refreshing;
                                         // Queue the group refresh (marks all sub-features as loading)
                                         app_state.queue_group(group_id_for_refresh, all_sub_names.clone());
-                                        app_state.is_refreshing = true;
-                                        // If nothing else was refreshing, start processing
-                                        if !was_refreshing {
+                                        // If this is the only item in queue, we need to start processing
+                                        if app_state.refresh_queue.len() == 1 {
+                                            app_state.is_refreshing = true;
                                             process_refresh_queue(&mut app_state, &cmd_tx.read());
                                         }
                                     }
