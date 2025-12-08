@@ -7,54 +7,64 @@ use std::collections::HashMap;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-/// Process a response from the I/O thread
+/// Process a response from the I/O thread (Signal wrapper)
 pub fn process_response(state: &mut Signal<AppState>, response: MonitorResponse) {
-    let mut s = state.write();
+    apply_response(&mut state.write(), response);
+}
+
+/// Apply a response to the app state (pure logic)
+fn apply_response(state: &mut AppState, response: MonitorResponse) {
     match response {
         MonitorResponse::Connected { info } => {
-            s.monitor_info = Some(info);
-            s.error_message = None;
+            state.monitor_info = Some(info);
+            state.error_message = None;
         }
         MonitorResponse::Disconnected { error } => {
-            s.error_message = Some(error);
-            s.error_timestamp = Some(Instant::now());
+            state.error_message = Some(error);
+            state.error_timestamp = Some(Instant::now());
         }
         MonitorResponse::AllValues { values } => {
             for (name, value) in values {
-                s.feature_values.insert(name, value);
+                state.feature_values.insert(name, value);
             }
-            s.is_refreshing = false;
+            state.is_refreshing = false;
         }
         MonitorResponse::FeatureSet { name, value } => {
-            s.feature_values.insert(name.clone(), Some(value));
-            s.loading_features.remove(&name);
-            s.feature_errors.remove(&name);
+            state.feature_values.insert(name.clone(), Some(value));
+            state.loading_features.remove(&name);
+            state.feature_errors.remove(&name);
         }
         MonitorResponse::FeatureError { name, message } => {
             tracing::warn!("Feature error for {}: {}", name, message);
-            s.loading_features.remove(&name);
-            s.feature_errors.insert(name.clone(), message.clone());
-            s.error_message = Some(format!("Failed to set {}: {}", name, message));
-            s.error_timestamp = Some(Instant::now());
+            state.loading_features.remove(&name);
+            state.feature_errors.insert(name.clone(), message.clone());
+            state.error_message = Some(format!("Failed to set {}: {}", name, message));
+            state.error_timestamp = Some(Instant::now());
         }
         MonitorResponse::Error { message } => {
             tracing::warn!("I/O error: {}", message);
-            s.error_message = Some(message);
-            s.error_timestamp = Some(Instant::now());
-            s.is_refreshing = false;
+            state.error_message = Some(message);
+            state.error_timestamp = Some(Instant::now());
+            state.is_refreshing = false;
         }
     }
 }
 
-/// Auto-dismiss error messages after 5 seconds
+/// Auto-dismiss error messages after a given duration (Signal wrapper)
 pub fn auto_dismiss_errors(state: &mut Signal<AppState>) {
-    let mut s = state.write();
-    if let Some(timestamp) = s.error_timestamp
-        && Instant::now().duration_since(timestamp) > Duration::from_secs(5)
+    try_dismiss_errors(&mut state.write(), Instant::now(), Duration::from_secs(5));
+}
+
+/// Dismiss errors if they've been visible longer than the timeout (pure logic)
+fn try_dismiss_errors(state: &mut AppState, now: Instant, timeout: Duration) -> bool {
+    if let Some(timestamp) = state.error_timestamp
+        && now.duration_since(timestamp) > timeout
     {
-        s.error_message = None;
-        s.error_timestamp = None;
+        state.error_message = None;
+        state.error_timestamp = None;
+        return true;
     }
+    false
 }
 
 /// Flush pending feature sets after debounce delay
@@ -125,5 +135,183 @@ fn send_feature_set(
         });
     } else {
         tracing::warn!("Unknown feature name: {}", name);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod apply_response {
+        use super::*;
+
+        #[test]
+        fn connected_sets_monitor_info_and_clears_error() {
+            let mut state = AppState {
+                error_message: Some("old error".to_string()),
+                ..Default::default()
+            };
+
+            apply_response(
+                &mut state,
+                MonitorResponse::Connected {
+                    info: "MSI MPG 491CQP".to_string(),
+                },
+            );
+
+            assert_eq!(state.monitor_info, Some("MSI MPG 491CQP".to_string()));
+            assert!(state.error_message.is_none());
+        }
+
+        #[test]
+        fn disconnected_sets_error_and_timestamp() {
+            let mut state = AppState::default();
+
+            apply_response(
+                &mut state,
+                MonitorResponse::Disconnected {
+                    error: "Device not found".to_string(),
+                },
+            );
+
+            assert_eq!(state.error_message, Some("Device not found".to_string()));
+            assert!(state.error_timestamp.is_some());
+        }
+
+        #[test]
+        fn all_values_populates_feature_map_and_clears_refreshing() {
+            let mut state = AppState {
+                is_refreshing: true,
+                ..Default::default()
+            };
+
+            let mut values = HashMap::new();
+            values.insert("brightness".to_string(), Some(50));
+            values.insert("contrast".to_string(), Some(75));
+            values.insert("unknown_feature".to_string(), None);
+
+            apply_response(&mut state, MonitorResponse::AllValues { values });
+
+            assert_eq!(state.feature_values.get("brightness"), Some(&Some(50)));
+            assert_eq!(state.feature_values.get("contrast"), Some(&Some(75)));
+            assert_eq!(state.feature_values.get("unknown_feature"), Some(&None));
+            assert!(!state.is_refreshing);
+        }
+
+        #[test]
+        fn feature_set_updates_value_and_clears_loading() {
+            let mut state = AppState::default();
+            state.loading_features.insert("brightness".to_string(), true);
+            state
+                .feature_errors
+                .insert("brightness".to_string(), "old error".to_string());
+
+            apply_response(
+                &mut state,
+                MonitorResponse::FeatureSet {
+                    name: "brightness".to_string(),
+                    value: 80,
+                },
+            );
+
+            assert_eq!(state.feature_values.get("brightness"), Some(&Some(80)));
+            assert!(!state.loading_features.contains_key("brightness"));
+            assert!(!state.feature_errors.contains_key("brightness"));
+        }
+
+        #[test]
+        fn feature_error_sets_error_and_clears_loading() {
+            let mut state = AppState::default();
+            state.loading_features.insert("brightness".to_string(), true);
+
+            apply_response(
+                &mut state,
+                MonitorResponse::FeatureError {
+                    name: "brightness".to_string(),
+                    message: "Invalid value".to_string(),
+                },
+            );
+
+            assert!(!state.loading_features.contains_key("brightness"));
+            assert_eq!(
+                state.feature_errors.get("brightness"),
+                Some(&"Invalid value".to_string())
+            );
+            assert!(state
+                .error_message
+                .as_ref()
+                .unwrap()
+                .contains("brightness"));
+            assert!(state.error_timestamp.is_some());
+        }
+
+        #[test]
+        fn error_sets_message_and_clears_refreshing() {
+            let mut state = AppState {
+                is_refreshing: true,
+                ..Default::default()
+            };
+
+            apply_response(
+                &mut state,
+                MonitorResponse::Error {
+                    message: "I/O error".to_string(),
+                },
+            );
+
+            assert_eq!(state.error_message, Some("I/O error".to_string()));
+            assert!(state.error_timestamp.is_some());
+            assert!(!state.is_refreshing);
+        }
+    }
+
+    mod try_dismiss_errors {
+        use super::*;
+
+        #[test]
+        fn does_nothing_when_no_error() {
+            let mut state = AppState::default();
+            let now = Instant::now();
+
+            let dismissed = try_dismiss_errors(&mut state, now, Duration::from_secs(5));
+
+            assert!(!dismissed);
+            assert!(state.error_message.is_none());
+        }
+
+        #[test]
+        fn does_not_dismiss_recent_error() {
+            let now = Instant::now();
+            let mut state = AppState {
+                error_message: Some("error".to_string()),
+                error_timestamp: Some(now),
+                ..Default::default()
+            };
+
+            // Only 1 second has passed
+            let later = now + Duration::from_secs(1);
+            let dismissed = try_dismiss_errors(&mut state, later, Duration::from_secs(5));
+
+            assert!(!dismissed);
+            assert!(state.error_message.is_some());
+        }
+
+        #[test]
+        fn dismisses_old_error() {
+            let now = Instant::now();
+            let mut state = AppState {
+                error_message: Some("error".to_string()),
+                error_timestamp: Some(now),
+                ..Default::default()
+            };
+
+            // 6 seconds have passed
+            let later = now + Duration::from_secs(6);
+            let dismissed = try_dismiss_errors(&mut state, later, Duration::from_secs(5));
+
+            assert!(dismissed);
+            assert!(state.error_message.is_none());
+            assert!(state.error_timestamp.is_none());
+        }
     }
 }
