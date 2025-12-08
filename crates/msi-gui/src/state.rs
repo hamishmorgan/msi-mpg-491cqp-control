@@ -4,11 +4,18 @@ use msi_core::features::{Category, FeatureCode, FeatureGroupId};
 use std::collections::{HashMap, VecDeque};
 use std::time::Instant;
 
-/// A refresh request for a single feature
+/// A refresh request - either a single feature or a group of sub-features
 #[derive(Debug, Clone)]
-pub struct RefreshRequest {
-    pub code: FeatureCode,
-    pub name: String,
+pub enum RefreshRequest {
+    /// Refresh a single regular feature
+    Feature { code: FeatureCode, name: String },
+    /// Refresh a composite group (reads parent once, decodes all sub-features)
+    Group {
+        group_id: FeatureGroupId,
+        /// Names of sub-features (used to mark loading state when queuing, not read when processing)
+        #[allow(dead_code)]
+        sub_feature_names: Vec<String>,
+    },
 }
 
 /// Global application state
@@ -49,32 +56,44 @@ impl Default for AppState {
 
 impl AppState {
     /// Queue a single feature for refresh
-    ///
-    /// The feature is marked as loading immediately and added to the queue.
-    /// Call `process_refresh_queue` to start/continue processing.
-    pub fn queue_refresh(&mut self, code: FeatureCode, name: String) {
+    pub fn queue_feature(&mut self, code: FeatureCode, name: String) {
         // Don't add duplicates
-        if !self.refresh_queue.iter().any(|r| r.name == name) {
+        let already_queued = self.refresh_queue.iter().any(|r| match r {
+            RefreshRequest::Feature { name: n, .. } => n == &name,
+            _ => false,
+        });
+        if !already_queued {
             self.loading_features.insert(name.clone(), true);
-            self.refresh_queue.push_back(RefreshRequest { code, name });
+            self.refresh_queue
+                .push_back(RefreshRequest::Feature { code, name });
         }
     }
 
-    /// Queue all features for refresh
-    ///
-    /// Clears the existing queue and adds all registered features.
-    pub fn queue_all_refresh(&mut self, features: impl Iterator<Item = (FeatureCode, String)>) {
-        self.refresh_queue.clear();
-        for (code, name) in features {
-            self.loading_features.insert(name.clone(), true);
-            self.refresh_queue.push_back(RefreshRequest { code, name });
+    /// Queue a composite group for refresh
+    pub fn queue_group(&mut self, group_id: FeatureGroupId, sub_feature_names: Vec<String>) {
+        // Don't add duplicate groups
+        let already_queued = self.refresh_queue.iter().any(|r| match r {
+            RefreshRequest::Group { group_id: gid, .. } => gid == &group_id,
+            _ => false,
+        });
+        if !already_queued {
+            for name in &sub_feature_names {
+                self.loading_features.insert(name.clone(), true);
+            }
+            self.refresh_queue.push_back(RefreshRequest::Group {
+                group_id,
+                sub_feature_names,
+            });
         }
+    }
+
+    /// Clear the queue and mark refresh as starting
+    pub fn start_refresh(&mut self) {
+        self.refresh_queue.clear();
         self.is_refreshing = true;
     }
 
-    /// Get the next feature to refresh from the queue
-    ///
-    /// Returns None if the queue is empty.
+    /// Get the next refresh request from the queue
     pub fn next_refresh(&mut self) -> Option<RefreshRequest> {
         self.refresh_queue.pop_front()
     }
@@ -82,15 +101,21 @@ impl AppState {
     /// Mark a feature refresh as complete
     pub fn complete_refresh(&mut self, name: &str) {
         self.loading_features.remove(name);
-        // If queue is empty and this was the last one, clear refreshing flag
-        if self.refresh_queue.is_empty() {
+        // If queue is empty, clear refreshing flag
+        if self.refresh_queue.is_empty() && self.loading_features.is_empty() {
             self.is_refreshing = false;
         }
     }
 
-    /// Mark a single feature as loading (for SetFeature operations)
-    pub fn mark_loading(&mut self, name: &str) {
-        self.loading_features.insert(name.to_string(), true);
+    /// Mark multiple features as complete (for group refresh)
+    pub fn complete_group_refresh(&mut self, names: &[String]) {
+        for name in names {
+            self.loading_features.remove(name);
+        }
+        // If queue is empty, clear refreshing flag
+        if self.refresh_queue.is_empty() && self.loading_features.is_empty() {
+            self.is_refreshing = false;
+        }
     }
 }
 

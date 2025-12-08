@@ -189,14 +189,14 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
             false
         }
         MonitorResponse::AllValues { values } => {
-            // Legacy bulk response - clear all loading states
+            // Group refresh response - update values and clear loading states
+            let names: Vec<String> = values.keys().cloned().collect();
             for (name, value) in values {
                 state.feature_values.insert(name.clone(), value);
-                state.loading_features.remove(&name);
             }
-            state.refresh_queue.clear();
-            state.is_refreshing = false;
-            false
+            state.complete_group_refresh(&names);
+            // Signal to process next item in queue
+            true
         }
         MonitorResponse::FeatureValue { name, value } => {
             state.feature_values.insert(name.clone(), value);
@@ -232,16 +232,23 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
     }
 }
 
-/// Process the refresh queue, sending the next RefreshFeature command if available
+/// Process the refresh queue, sending the next command if available
 ///
 /// Returns true if a command was sent.
 pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) -> bool {
+    use crate::state::RefreshRequest;
+
     if let Some(request) = state.next_refresh() {
-        tracing::debug!("Processing refresh queue: {}", request.name);
-        let _ = cmd_tx.send(MonitorCommand::RefreshFeature {
-            code: request.code,
-            name: request.name,
-        });
+        match request {
+            RefreshRequest::Feature { code, name } => {
+                tracing::debug!("Processing refresh queue: feature {}", name);
+                let _ = cmd_tx.send(MonitorCommand::RefreshFeature { code, name });
+            }
+            RefreshRequest::Group { group_id, .. } => {
+                tracing::debug!("Processing refresh queue: group {:?}", group_id);
+                let _ = cmd_tx.send(MonitorCommand::RefreshGroup { group_id });
+            }
+        }
         true
     } else {
         false

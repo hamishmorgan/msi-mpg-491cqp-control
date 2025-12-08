@@ -97,11 +97,12 @@ fn App() -> Element {
 
 /// Queue all features for refresh and start processing
 ///
-/// This populates the refresh queue with all registered features (including sub-features)
-/// and kicks off the first refresh command.
+/// This populates the refresh queue with all registered features.
+/// Composite groups are queued as groups (one read, all sub-features decoded).
+/// Regular features are queued individually.
 fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
-    // Collect all features to refresh
-    let mut features_to_queue = Vec::new();
+    state.start_refresh();
+
     let mut processed_groups = std::collections::HashSet::new();
 
     for feature in FEATURE_REGISTRY.all() {
@@ -115,21 +116,20 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
                 && !group.sub_features.is_empty()
             {
                 processed_groups.insert(group_id);
-                // Add sub-features instead of the parent
-                for sub_feature in &group.sub_features {
-                    let sub_name = format!("{}_{}", group.name, sub_feature.name);
-                    features_to_queue.push((sub_feature.parent_code, sub_name));
-                }
+                // Queue the GROUP (reads parent once, decodes all sub-features)
+                let sub_feature_names: Vec<String> = group
+                    .sub_features
+                    .iter()
+                    .map(|sf| format!("{}_{}", group.name, sf.name))
+                    .collect();
+                state.queue_group(group_id, sub_feature_names);
                 continue;
             }
         }
 
         // Regular feature
-        features_to_queue.push((feature.code, feature.name.to_string()));
+        state.queue_feature(feature.code, feature.name.to_string());
     }
-
-    // Queue all features
-    state.queue_all_refresh(features_to_queue.into_iter());
 
     // Start processing the queue
     process_refresh_queue(state, cmd_tx);
