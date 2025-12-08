@@ -28,9 +28,10 @@ impl FeatureCode {
     /// ```
     pub fn from_hex(hex: u32) -> Result<Self> {
         if hex > 0xFFFFF {
-            return Err(MonitorError::ProtocolError(
-                format!("Feature code out of range: 0x{:X}", hex)
-            ));
+            return Err(MonitorError::ProtocolError(format!(
+                "Feature code out of range: 0x{:X}",
+                hex
+            )));
         }
 
         let mut bytes = [0u8; 5];
@@ -376,9 +377,10 @@ fn decode_hex_digit(ascii: u8) -> Result<u8> {
     if ascii >= 0x30 && ascii <= 0x3F {
         Ok(ascii - 0x30)
     } else {
-        Err(MonitorError::ProtocolError(
-            format!("Invalid hex digit: 0x{:02X}", ascii)
-        ))
+        Err(MonitorError::ProtocolError(format!(
+            "Invalid hex digit: 0x{:02X}",
+            ascii
+        )))
     }
 }
 

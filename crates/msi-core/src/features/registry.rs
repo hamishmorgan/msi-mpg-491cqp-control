@@ -24,7 +24,7 @@ pub enum Category {
 pub enum FeatureGroupId {
     ColorCalibration,
     InputSource,
-    MultiInput,  // Combined PIP/PBP configuration
+    MultiInput, // Combined PIP/PBP configuration
     FpsCounter,
     GameTimer,
     Crosshair,
@@ -75,7 +75,10 @@ pub enum EnableCondition {
     /// Enabled when the group's primary toggle is non-zero (for boolean enable toggles)
     WhenGroupEnabled,
     /// Enabled when a specific sub-feature has a specific value (e.g., preset == Customization)
-    WhenValueEquals { sub_feature_name: &'static str, value: u16 },
+    WhenValueEquals {
+        sub_feature_name: &'static str,
+        value: u16,
+    },
 }
 
 /// Virtual sub-feature for composite HID features
@@ -466,7 +469,14 @@ fn create_feature_list() -> Vec<Feature> {
             description: "On-screen countdown or count-up timer overlay for tracking game sessions, speedruns, or managing break reminders with configurable screen position",
             constraint: Constraint::Enum {
                 values: &[0, 3000, 3001, 3002, 3003, 3004],
-                names: &["Off", "Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
+                names: &[
+                    "Off",
+                    "Top-Left",
+                    "Top-Right",
+                    "Bottom-Left",
+                    "Bottom-Right",
+                    "Center",
+                ],
             },
             group: Some(FeatureGroupId::GameTimer),
             read_only: false,
@@ -479,7 +489,9 @@ fn create_feature_list() -> Vec<Feature> {
             description: "On-screen aiming reticle overlay with multiple style options for games without built-in crosshairs or for hip-fire aiming assistance",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6],
-                names: &["Off", "Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6"],
+                names: &[
+                    "Off", "Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6",
+                ],
             },
             group: Some(FeatureGroupId::Crosshair),
             read_only: false,
@@ -515,7 +527,9 @@ fn create_feature_list() -> Vec<Feature> {
             description: "Magnified zoom window overlay for precision aiming in sniper scenarios with configurable size and aspect ratio (acts like a picture-in-picture zoom for center screen area)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 1000, 1001, 1002, 2000, 2001, 2002],
-                names: &["Off", "On", "Small", "Medium", "Large", "16:9", "4:3", "1:1"],
+                names: &[
+                    "Off", "On", "Small", "Medium", "Large", "16:9", "4:3", "1:1",
+                ],
             },
             group: Some(FeatureGroupId::OptixScope),
             read_only: false,
@@ -544,7 +558,16 @@ fn create_feature_list() -> Vec<Feature> {
             description: "Color presets for different use cases",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6, 7],
-                names: &["User", "Anti-Blue", "Movie", "Office", "sRGB", "Adobe RGB", "Display P3", "Eco"],
+                names: &[
+                    "User",
+                    "Anti-Blue",
+                    "Movie",
+                    "Office",
+                    "sRGB",
+                    "Adobe RGB",
+                    "Display P3",
+                    "Eco",
+                ],
             },
             group: None,
             read_only: false,
@@ -692,7 +715,7 @@ fn create_feature_list() -> Vec<Feature> {
             constraint: Constraint::EnumWithDisabled {
                 values: &[0, 1, 2, 3, 6],
                 names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
-                disabled_indices: &[3],  // 1:1 (index 3) doesn't work
+                disabled_indices: &[3], // 1:1 (index 3) doesn't work
             },
             group: None,
             read_only: false,
@@ -904,7 +927,7 @@ fn create_feature_list() -> Vec<Feature> {
             description: "Unknown OLED-related feature. WARNING: Accessing this feature via USB causes device disconnect.",
             constraint: Constraint::Any,
             group: None,
-            read_only: true,  // Mark read-only to prevent accidental access
+            read_only: true, // Mark read-only to prevent accidental access
         },
         Feature {
             code: FeatureCode::PIXEL_SHIFT,
@@ -999,9 +1022,13 @@ fn create_feature_list() -> Vec<Feature> {
             category: Category::Gaming,
             description: "Multi-timer alarm system with 3 independent countdown timers for break reminders or scheduled shutdowns",
             constraint: Constraint::Enum {
-                values: &[0, 1000, 1001, 2000, 2001, 3000, 3001, 3002, 3003, 3004, 3005, 3006],
-                names: &["Off", "Timer1-0", "Timer1-1", "Timer2-0", "Timer2-1",
-                         "Timer3-0", "Timer3-1", "Timer3-2", "Timer3-3", "Timer3-4", "Timer3-5", "Timer3-6"],
+                values: &[
+                    0, 1000, 1001, 2000, 2001, 3000, 3001, 3002, 3003, 3004, 3005, 3006,
+                ],
+                names: &[
+                    "Off", "Timer1-0", "Timer1-1", "Timer2-0", "Timer2-1", "Timer3-0", "Timer3-1",
+                    "Timer3-2", "Timer3-3", "Timer3-4", "Timer3-5", "Timer3-6",
+                ],
             },
             group: None,
             read_only: false,
@@ -1091,7 +1118,10 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::COLOR_R,
                     value_offset: 0,
                     constraint: Constraint::Range { min: 0, max: 100 },
-                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 },
+                    enabled_when: EnableCondition::WhenValueEquals {
+                        sub_feature_name: "preset",
+                        value: 3,
+                    },
                 },
                 SubFeature {
                     name: "green",
@@ -1100,7 +1130,10 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::COLOR_G,
                     value_offset: 0,
                     constraint: Constraint::Range { min: 0, max: 100 },
-                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 },
+                    enabled_when: EnableCondition::WhenValueEquals {
+                        sub_feature_name: "preset",
+                        value: 3,
+                    },
                 },
                 SubFeature {
                     name: "blue",
@@ -1109,7 +1142,10 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     parent_code: FeatureCode::COLOR_B,
                     value_offset: 0,
                     constraint: Constraint::Range { min: 0, max: 100 },
-                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 },
+                    enabled_when: EnableCondition::WhenValueEquals {
+                        sub_feature_name: "preset",
+                        value: 3,
+                    },
                 },
             ],
         },
@@ -1161,7 +1197,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable FPS Counter",
                     description: "Toggle on-screen FPS counter on or off",
                     parent_code: FeatureCode::FPS_COUNTER,
-                    value_offset: 0,  // Direct boolean, no offset encoding
+                    value_offset: 0, // Direct boolean, no offset encoding
                     constraint: Constraint::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
@@ -1170,7 +1206,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Position",
                     description: "Screen position for the FPS counter overlay",
                     parent_code: FeatureCode::FPS_COUNTER_POSITION,
-                    value_offset: 0,  // Separate feature code, values are direct
+                    value_offset: 0, // Separate feature code, values are direct
                     constraint: Constraint::Enum {
                         values: &[0, 1, 2, 3],
                         names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
@@ -1194,7 +1230,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Timer",
                     description: "Toggle on-screen game timer on or off",
                     parent_code: FeatureCode::GAME_TIMER,
-                    value_offset: 0,  // 0=Off, 3000=On (default position)
+                    value_offset: 0, // 0=Off, 3000=On (default position)
                     constraint: Constraint::Enum {
                         values: &[0, 3000],
                         names: &["Off", "On"],
@@ -1206,10 +1242,16 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Position",
                     description: "Screen position for the timer overlay",
                     parent_code: FeatureCode::GAME_TIMER,
-                    value_offset: 3000,  // 3000-3004 for positions
+                    value_offset: 3000, // 3000-3004 for positions
                     constraint: Constraint::Enum {
                         values: &[0, 1, 2, 3, 4],
-                        names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right", "Center"],
+                        names: &[
+                            "Top-Left",
+                            "Top-Right",
+                            "Bottom-Left",
+                            "Bottom-Right",
+                            "Center",
+                        ],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
                 },
@@ -1230,7 +1272,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Crosshair",
                     description: "Toggle crosshair overlay on or off",
                     parent_code: FeatureCode::CROSSHAIR,
-                    value_offset: 0,  // 0=Off, 1+=On
+                    value_offset: 0, // 0=Off, 1+=On
                     constraint: Constraint::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
@@ -1239,10 +1281,12 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Style",
                     description: "Crosshair reticle style selection",
                     parent_code: FeatureCode::CROSSHAIR,
-                    value_offset: 1,  // 1-6 for styles
+                    value_offset: 1, // 1-6 for styles
                     constraint: Constraint::Enum {
                         values: &[1, 2, 3, 4, 5, 6],
-                        names: &["Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6"],
+                        names: &[
+                            "Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6",
+                        ],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
                 },
@@ -1251,7 +1295,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Color",
                     description: "Crosshair color selection (White/Red/Auto)",
                     parent_code: FeatureCode::CROSSHAIR_COLOR,
-                    value_offset: 0,  // Separate feature code, values are direct
+                    value_offset: 0, // Separate feature code, values are direct
                     constraint: Constraint::Enum {
                         values: &[0, 1, 2],
                         names: &["White", "Red", "Auto"],
@@ -1275,7 +1319,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Scope",
                     description: "Toggle zoom scope overlay on or off",
                     parent_code: FeatureCode::OPTIX_SCOPE,
-                    value_offset: 0,  // 0=Off, 1=On
+                    value_offset: 0, // 0=Off, 1=On
                     constraint: Constraint::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
@@ -1284,7 +1328,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Zoom Window Size",
                     description: "Size of the magnified zoom window",
                     parent_code: FeatureCode::OPTIX_SCOPE,
-                    value_offset: 1000,  // 1000-1002 for sizes
+                    value_offset: 1000, // 1000-1002 for sizes
                     constraint: Constraint::Enum {
                         values: &[0, 1, 2],
                         names: &["Small", "Medium", "Large"],
@@ -1296,7 +1340,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Aspect Ratio",
                     description: "Aspect ratio of the zoom window",
                     parent_code: FeatureCode::OPTIX_SCOPE,
-                    value_offset: 2000,  // 2000-2002 for ratios
+                    value_offset: 2000, // 2000-2002 for ratios
                     constraint: Constraint::Enum {
                         values: &[0, 1, 2],
                         names: &["16:9", "4:3", "1:1"],
@@ -1361,7 +1405,10 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2],
                         names: &["Small", "Medium", "Large"],
                     },
-                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 1 },
+                    enabled_when: EnableCondition::WhenValueEquals {
+                        sub_feature_name: "mode",
+                        value: 1,
+                    },
                 },
                 SubFeature {
                     name: "pip_position",
@@ -1373,7 +1420,10 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2, 4],
                         names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
                     },
-                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 1 },
+                    enabled_when: EnableCondition::WhenValueEquals {
+                        sub_feature_name: "mode",
+                        value: 1,
+                    },
                 },
                 SubFeature {
                     name: "pbp_split",
@@ -1385,7 +1435,10 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                         values: &[0, 1, 2],
                         names: &["50:50", "70:30", "30:70"],
                     },
-                    enabled_when: EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 2 },
+                    enabled_when: EnableCondition::WhenValueEquals {
+                        sub_feature_name: "mode",
+                        value: 2,
+                    },
                 },
             ],
         },
@@ -1398,7 +1451,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             display_name: "KVM USB Routing",
             description: "USB hub routing preferences for each video input",
             category: Category::KVM,
-            sub_features: vec![],  // Simple group
+            sub_features: vec![], // Simple group
         },
         // ====================================================================
         // Multi Logo Detection Group
@@ -1415,7 +1468,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Detection",
                     description: "Toggle multi logo detection on or off",
                     parent_code: FeatureCode::MULTI_LOGO_DETECTION,
-                    value_offset: 0,  // Direct boolean value
+                    value_offset: 0, // Direct boolean value
                     constraint: Constraint::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
@@ -1424,7 +1477,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Reducing Level",
                     description: "Intensity of the reducing effect (Level 1 lighter, Level 2 stronger)",
                     parent_code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
-                    value_offset: 0,  // Separate feature code, direct value
+                    value_offset: 0, // Separate feature code, direct value
                     constraint: Constraint::Enum {
                         values: &[0, 1],
                         names: &["Level 1", "Level 2"],
@@ -1448,7 +1501,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Detection",
                     description: "Toggle logo detection on or off",
                     parent_code: FeatureCode::LOGO_DETECTION,
-                    value_offset: 0,  // 0=Off, 1=On
+                    value_offset: 0, // 0=Off, 1=On
                     constraint: Constraint::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
@@ -1457,7 +1510,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Sensitivity",
                     description: "Logo detection sensitivity level",
                     parent_code: FeatureCode::LOGO_DETECTION,
-                    value_offset: 1000,  // 1000-1002 for sensitivity
+                    value_offset: 1000, // 1000-1002 for sensitivity
                     constraint: Constraint::Enum {
                         values: &[0, 1, 2],
                         names: &["Low", "Medium", "High"],
@@ -1481,7 +1534,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Detection",
                     description: "Toggle boundary detection on or off",
                     parent_code: FeatureCode::BOUNDARY_DETECTION,
-                    value_offset: 0,  // 0=Off, 1=On
+                    value_offset: 0, // 0=Off, 1=On
                     constraint: Constraint::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
@@ -1490,7 +1543,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Sensitivity",
                     description: "Boundary detection sensitivity level",
                     parent_code: FeatureCode::BOUNDARY_DETECTION,
-                    value_offset: 1000,  // 1000-1002 for sensitivity
+                    value_offset: 1000, // 1000-1002 for sensitivity
                     constraint: Constraint::Enum {
                         values: &[0, 1, 2],
                         names: &["Low", "Medium", "High"],
@@ -1514,7 +1567,7 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
                     display_name: "Enable Detection",
                     description: "Toggle taskbar detection on or off",
                     parent_code: FeatureCode::TASKBAR_DETECTION,
-                    value_offset: 0,  // 0=Off, 1=On
+                    value_offset: 0, // 0=Off, 1=On
                     constraint: Constraint::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
@@ -1554,9 +1607,11 @@ mod tests {
     fn test_registry_by_category() {
         let display_features = FEATURE_REGISTRY.by_category(Category::Display);
         assert!(!display_features.is_empty());
-        assert!(display_features
-            .iter()
-            .all(|f| f.category == Category::Display));
+        assert!(
+            display_features
+                .iter()
+                .all(|f| f.category == Category::Display)
+        );
     }
 
     #[test]
@@ -1640,7 +1695,11 @@ mod tests {
         // Create a feature code that doesn't exist
         let invalid_code = FeatureCode::from_hex(0xFFFFF).unwrap();
         assert!(FEATURE_REGISTRY.get(&invalid_code).is_none());
-        assert!(FEATURE_REGISTRY.get_by_name("nonexistent_feature").is_none());
+        assert!(
+            FEATURE_REGISTRY
+                .get_by_name("nonexistent_feature")
+                .is_none()
+        );
     }
 
     #[test]
@@ -1691,7 +1750,9 @@ mod tests {
 
     #[test]
     fn test_feature_group_sub_features() {
-        let color_group = FEATURE_GROUPS.get(&FeatureGroupId::ColorCalibration).unwrap();
+        let color_group = FEATURE_GROUPS
+            .get(&FeatureGroupId::ColorCalibration)
+            .unwrap();
         assert!(!color_group.sub_features.is_empty());
 
         // Check sub-feature structure
@@ -1704,7 +1765,10 @@ mod tests {
         let red = color_group.sub_features.iter().find(|s| s.name == "red");
         assert!(red.is_some());
         let red = red.unwrap();
-        assert!(matches!(red.enabled_when, EnableCondition::WhenValueEquals { .. }));
+        assert!(matches!(
+            red.enabled_when,
+            EnableCondition::WhenValueEquals { .. }
+        ));
     }
 
     #[test]
@@ -1713,15 +1777,27 @@ mod tests {
         assert_eq!(EnableCondition::Always, EnableCondition::Always);
 
         // Test WhenGroupEnabled
-        assert_eq!(EnableCondition::WhenGroupEnabled, EnableCondition::WhenGroupEnabled);
+        assert_eq!(
+            EnableCondition::WhenGroupEnabled,
+            EnableCondition::WhenGroupEnabled
+        );
 
         // Test WhenValueEquals
-        let cond1 = EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 };
-        let cond2 = EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 };
+        let cond1 = EnableCondition::WhenValueEquals {
+            sub_feature_name: "preset",
+            value: 3,
+        };
+        let cond2 = EnableCondition::WhenValueEquals {
+            sub_feature_name: "preset",
+            value: 3,
+        };
         assert_eq!(cond1, cond2);
 
         // Different values should not be equal
-        let cond3 = EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 1 };
+        let cond3 = EnableCondition::WhenValueEquals {
+            sub_feature_name: "preset",
+            value: 1,
+        };
         assert_ne!(cond1, cond3);
     }
 
@@ -1738,7 +1814,10 @@ mod tests {
 
         let position = fps_group.sub_features.iter().find(|s| s.name == "position");
         assert!(position.is_some());
-        assert_eq!(position.unwrap().enabled_when, EnableCondition::WhenGroupEnabled);
+        assert_eq!(
+            position.unwrap().enabled_when,
+            EnableCondition::WhenGroupEnabled
+        );
     }
 
     #[test]
@@ -1792,11 +1871,17 @@ mod tests {
         assert!(multi_input.sub_features.len() >= 3);
 
         // Check conditional sub-features for PIP mode
-        let pip_size = multi_input.sub_features.iter().find(|s| s.name == "pip_size");
+        let pip_size = multi_input
+            .sub_features
+            .iter()
+            .find(|s| s.name == "pip_size");
         assert!(pip_size.is_some());
         assert!(matches!(
             pip_size.unwrap().enabled_when,
-            EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 1 }
+            EnableCondition::WhenValueEquals {
+                sub_feature_name: "mode",
+                value: 1
+            }
         ));
     }
 }

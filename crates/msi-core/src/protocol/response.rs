@@ -10,19 +10,13 @@ pub enum Response {
     ///
     /// Format: `5b{feature}{value}\r`
     /// Example: `5b00400070\r` (brightness 00400 = 70)
-    Value {
-        feature: FeatureCode,
-        value: u16,
-    },
+    Value { feature: FeatureCode, value: u16 },
 
     /// GET response with string value (for version strings, etc.)
     ///
     /// Format: `5b{feature}{string}\r`
     /// Example: `5b001400V59\r` (UART version = "0V59")
-    StringValue {
-        feature: FeatureCode,
-        value: String,
-    },
+    StringValue { feature: FeatureCode, value: String },
 
     /// SET acknowledgment (success)
     ///
@@ -65,11 +59,7 @@ impl Response {
         let s = s.trim_matches('\0').trim();
 
         // Skip report ID if present
-        let s = if s.starts_with('\x01') {
-            &s[1..]
-        } else {
-            s
-        };
+        let s = if s.starts_with('\x01') { &s[1..] } else { s };
 
         tracing::debug!("Parsing response: {:?}", s);
 
@@ -84,9 +74,10 @@ impl Response {
             // Other 5600{digit} codes = feature not supported
             Ok(Self::NotSupported)
         } else {
-            Err(MonitorError::ProtocolError(
-                format!("Unknown response format: {}", s)
-            ))
+            Err(MonitorError::ProtocolError(format!(
+                "Unknown response format: {}",
+                s
+            )))
         }
     }
 
@@ -95,13 +86,16 @@ impl Response {
         // Minimum length: "5b" + 5-char feature + 1-digit value = 8 chars
         // (\r may be stripped by trim)
         if s.len() < 8 {
-            return Err(MonitorError::ProtocolError(
-                format!("Response too short: {}", s)
-            ));
+            return Err(MonitorError::ProtocolError(format!(
+                "Response too short: {}",
+                s
+            )));
         }
 
         // Extract feature code (bytes 2-6, after "5b" prefix)
-        let feature_bytes: [u8; 5] = s[2..7].as_bytes().try_into()
+        let feature_bytes: [u8; 5] = s[2..7]
+            .as_bytes()
+            .try_into()
             .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
         let feature = FeatureCode::from_bytes(feature_bytes);
 
@@ -121,7 +115,11 @@ impl Response {
                     .filter(|c| c.is_ascii_graphic() || c.is_ascii_whitespace())
                     .collect();
 
-                tracing::debug!("Parsed GET response: feature={}, string={:?}", feature, sanitized);
+                tracing::debug!(
+                    "Parsed GET response: feature={}, string={:?}",
+                    feature,
+                    sanitized
+                );
                 Ok(Self::StringValue {
                     feature,
                     value: sanitized,
@@ -299,7 +297,10 @@ mod tests {
         let data = b"\x01UNKNOWN\r\x00\x00\x00\x00\x00\x00\x00\x00";
         let result = Response::parse(data);
         assert!(result.is_err());
-        assert!(matches!(result.unwrap_err(), MonitorError::ProtocolError(_)));
+        assert!(matches!(
+            result.unwrap_err(),
+            MonitorError::ProtocolError(_)
+        ));
     }
 
     #[test]

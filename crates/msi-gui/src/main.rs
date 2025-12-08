@@ -3,7 +3,7 @@
 //! This demonstrates Dioxus's React-like architecture with RSX syntax.
 
 use dioxus::prelude::*;
-use msi_core::features::{Category, ControlType, FeatureCode, FEATURE_REGISTRY};
+use msi_core::features::{Category, ControlType, FEATURE_REGISTRY, FeatureCode};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
@@ -49,19 +49,39 @@ impl Default for AppState {
 // I/O command/response types
 #[derive(Debug, Clone)]
 enum MonitorCommand {
-    SetFeature { code: FeatureCode, name: String, value: u16 },
+    SetFeature {
+        code: FeatureCode,
+        name: String,
+        value: u16,
+    },
     RefreshAll,
-    RefreshGroup { group_id: msi_core::features::FeatureGroupId },
+    RefreshGroup {
+        group_id: msi_core::features::FeatureGroupId,
+    },
 }
 
 #[derive(Debug, Clone)]
 enum MonitorResponse {
-    Connected { info: String },
-    Disconnected { error: String },
-    AllValues { values: HashMap<String, Option<u16>> },
-    FeatureSet { name: String, value: u16 },
-    FeatureError { name: String, message: String },
-    Error { message: String },
+    Connected {
+        info: String,
+    },
+    Disconnected {
+        error: String,
+    },
+    AllValues {
+        values: HashMap<String, Option<u16>>,
+    },
+    FeatureSet {
+        name: String,
+        value: u16,
+    },
+    FeatureError {
+        name: String,
+        message: String,
+    },
+    Error {
+        message: String,
+    },
 }
 
 #[component]
@@ -117,7 +137,7 @@ fn App() -> Element {
                     MonitorResponse::FeatureSet { name, value } => {
                         s.feature_values.insert(name.clone(), Some(value));
                         s.loading_features.remove(&name);
-                        s.feature_errors.remove(&name);  // Clear any previous error
+                        s.feature_errors.remove(&name); // Clear any previous error
                     }
                     MonitorResponse::FeatureError { name, message } => {
                         tracing::warn!("Feature error for {}: {}", name, message);
@@ -171,7 +191,11 @@ fn App() -> Element {
                             let sub_name = format!("{}_{}", group.name, sub_feature.name);
                             if sub_name == name {
                                 // Found it! Send with parent code
-                                tracing::debug!("Sub-feature {} maps to parent code {:?}", name, sub_feature.parent_code);
+                                tracing::debug!(
+                                    "Sub-feature {} maps to parent code {:?}",
+                                    name,
+                                    sub_feature.parent_code
+                                );
                                 state.write().loading_features.insert(name.clone(), true);
                                 let (ref cmd_tx, _) = *channels.read();
                                 let _ = cmd_tx.send(MonitorCommand::SetFeature {
@@ -213,7 +237,8 @@ fn App() -> Element {
     let current_state = state.read();
 
     // Filter features
-    let features = FEATURE_REGISTRY.filter(current_state.selected_category, &current_state.search_query);
+    let features =
+        FEATURE_REGISTRY.filter(current_state.selected_category, &current_state.search_query);
 
     let categories = Category::all();
 
@@ -725,14 +750,16 @@ fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorRe
                             'outer: for group in msi_core::features::FEATURE_GROUPS.values() {
                                 if !group.sub_features.is_empty() {
                                     for sub_feature in &group.sub_features {
-                                        let sub_name = format!("{}_{}", group.name, sub_feature.name);
+                                        let sub_name =
+                                            format!("{}_{}", group.name, sub_feature.name);
                                         if sub_name == name {
                                             // Decode the value
                                             if sub_feature.value_offset == 0 {
                                                 decoded_value = value; // Boolean, no decoding needed
                                             } else {
                                                 if value >= sub_feature.value_offset {
-                                                    decoded_value = value - sub_feature.value_offset;
+                                                    decoded_value =
+                                                        value - sub_feature.value_offset;
                                                 } else {
                                                     decoded_value = 0;
                                                 }
@@ -747,7 +774,10 @@ fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorRe
                             value
                         };
 
-                        let _ = resp_tx.send(MonitorResponse::FeatureSet { name: name.clone(), value: ui_value });
+                        let _ = resp_tx.send(MonitorResponse::FeatureSet {
+                            name: name.clone(),
+                            value: ui_value,
+                        });
 
                         // After setting, refresh the group this feature belongs to
                         if let Some(feature) = FEATURE_REGISTRY.get(&code) {
@@ -756,12 +786,17 @@ fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorRe
                                 let mut values = HashMap::new();
 
                                 // Check if this is a composite group with sub-features
-                                if let Some(group) = msi_core::features::FEATURE_GROUPS.get(&group_id) {
+                                if let Some(group) =
+                                    msi_core::features::FEATURE_GROUPS.get(&group_id)
+                                {
                                     if !group.sub_features.is_empty() {
                                         // Composite group - decode sub-features from parent
                                         for sub_feature in &group.sub_features {
-                                            if let Ok(sub_val) = monitor.get_sub_feature(sub_feature) {
-                                                let sub_name = format!("{}_{}", group.name, sub_feature.name);
+                                            if let Ok(sub_val) =
+                                                monitor.get_sub_feature(sub_feature)
+                                            {
+                                                let sub_name =
+                                                    format!("{}_{}", group.name, sub_feature.name);
                                                 values.insert(sub_name, Some(sub_val));
                                             }
                                         }
@@ -809,7 +844,8 @@ fn monitor_io_thread(cmd_rx: Receiver<MonitorCommand>, resp_tx: Sender<MonitorRe
                                 // Decode sub-features from parent
                                 for sub_feature in &group.sub_features {
                                     if let Ok(sub_val) = monitor.get_sub_feature(sub_feature) {
-                                        let sub_name = format!("{}_{}", group.name, sub_feature.name);
+                                        let sub_name =
+                                            format!("{}_{}", group.name, sub_feature.name);
                                         values.insert(sub_name, Some(sub_val));
                                     }
                                 }

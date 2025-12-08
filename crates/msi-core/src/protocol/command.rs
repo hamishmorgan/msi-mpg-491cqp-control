@@ -49,9 +49,10 @@ pub fn build_get_command(feature: FeatureCode) -> [u8; HID_REPORT_SIZE] {
     // Add terminator
     report[pos] = TERMINATOR;
 
-    tracing::debug!("Built GET command for feature {}: {:?}",
+    tracing::debug!(
+        "Built GET command for feature {}: {:?}",
         feature,
-        String::from_utf8_lossy(&report[1..pos+1])
+        String::from_utf8_lossy(&report[1..pos + 1])
     );
 
     report
@@ -105,10 +106,11 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
     // Add terminator
     report[pos] = TERMINATOR;
 
-    tracing::debug!("Built SET command for feature {}={}: {:?}",
+    tracing::debug!(
+        "Built SET command for feature {}={}: {:?}",
         feature,
         value,
-        String::from_utf8_lossy(&report[1..pos+1])
+        String::from_utf8_lossy(&report[1..pos + 1])
     );
 
     report

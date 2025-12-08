@@ -1,7 +1,9 @@
 //! Monitor and device information
 
 use crate::device::DeviceInfo as UsbDeviceInfo;
-use crate::types::{FirmwareVersion, ManufacturerName, ModelId, ProductId, ProductName, SerialNumber, VendorId};
+use crate::types::{
+    FirmwareVersion, ManufacturerName, ModelId, ProductId, ProductName, SerialNumber, VendorId,
+};
 
 /// Complete device identification information
 ///
