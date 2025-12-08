@@ -87,9 +87,10 @@ impl AppState {
         }
     }
 
-    /// Clear the queue and mark refresh as starting
+    /// Clear the queue and loading states, mark refresh as starting
     pub fn start_refresh(&mut self) {
         self.refresh_queue.clear();
+        self.loading_features.clear(); // Clear orphaned loading states from interrupted refresh
         self.is_refreshing = true;
     }
 
