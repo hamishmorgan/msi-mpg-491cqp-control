@@ -85,6 +85,13 @@ impl AppState {
             _ => false,
         });
         if !already_queued {
+            tracing::debug!(
+                "queue_group({:?}) - adding {} sub-features to loading (queue_len={}, loading_count={})",
+                group_id,
+                sub_feature_names.len(),
+                self.refresh_queue.len(),
+                self.loading_features.len()
+            );
             for name in &sub_feature_names {
                 self.loading_features.insert(name.clone(), true);
             }
@@ -92,6 +99,8 @@ impl AppState {
                 group_id,
                 sub_feature_names,
             });
+        } else {
+            tracing::debug!("queue_group({:?}) - already queued, skipping", group_id);
         }
     }
 
@@ -126,11 +135,28 @@ impl AppState {
 
     /// Mark multiple features as complete (for group refresh)
     pub fn complete_group_refresh(&mut self, names: &[String]) {
+        tracing::debug!(
+            "complete_group_refresh: clearing {} names (queue_len={}, loading_count={})",
+            names.len(),
+            self.refresh_queue.len(),
+            self.loading_features.len()
+        );
         for name in names {
-            self.loading_features.remove(name);
+            let was_loading = self.loading_features.remove(name).is_some();
+            if !was_loading {
+                tracing::trace!(
+                    "complete_group_refresh: {} was not in loading_features",
+                    name
+                );
+            }
         }
+        tracing::debug!(
+            "complete_group_refresh: after clearing, loading_count={}",
+            self.loading_features.len()
+        );
         // If queue is empty, clear refreshing flag
         if self.refresh_queue.is_empty() && self.loading_features.is_empty() {
+            tracing::debug!("Group refresh complete - clearing is_refreshing");
             self.is_refreshing = false;
         }
     }

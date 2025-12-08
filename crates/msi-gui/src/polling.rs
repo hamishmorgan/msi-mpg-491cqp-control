@@ -191,10 +191,23 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
         MonitorResponse::AllValues { values } => {
             // Group refresh response - update values and clear loading states
             let names: Vec<String> = values.keys().cloned().collect();
+            tracing::debug!(
+                "Received AllValues with {} values: {:?} (queue_len={}, loading_count={})",
+                values.len(),
+                names,
+                state.refresh_queue.len(),
+                state.loading_features.len()
+            );
             for (name, value) in values {
                 state.feature_values.insert(name.clone(), value);
             }
             state.complete_group_refresh(&names);
+            tracing::debug!(
+                "After complete_group_refresh: queue_len={}, loading_count={}, is_refreshing={}",
+                state.refresh_queue.len(),
+                state.loading_features.len(),
+                state.is_refreshing
+            );
             // Signal to process next item in queue
             true
         }
