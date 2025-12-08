@@ -4,6 +4,13 @@ use dioxus::prelude::*;
 use lucide_dioxus::RefreshCw;
 use msi_core::features::ControlType;
 
+use super::crosshair_icons::{CrosshairStyleIcon, crosshair_style_name};
+
+/// Check if this sub-feature should render crosshair style icons
+fn is_crosshair_style(name: &str) -> bool {
+    name == "crosshair_style"
+}
+
 /// A row displaying a sub-feature within a composite group
 #[component]
 pub fn SubFeatureRow(
@@ -37,6 +44,9 @@ pub fn SubFeatureRow(
         "reload-btn"
     };
 
+    // Check if this should render as crosshair style icons
+    let use_crosshair_icons = is_crosshair_style(&sub_feature_name);
+
     rsx! {
         div { class: "sub-feature-row",
             // Name and description
@@ -50,7 +60,29 @@ pub fn SubFeatureRow(
 
             // Control
             div { class: "sub-feature-control",
-                if control_type == ControlType::Slider {
+                if use_crosshair_icons {
+                    // Special crosshair style icon selector
+                    div { class: "crosshair-style-selector",
+                        for style_val in enum_values.iter().copied() {
+                            {
+                                let name_clone = name.clone();
+                                let is_selected = style_val == current;
+                                let style_name = crosshair_style_name(style_val);
+                                rsx! {
+                                    button {
+                                        class: if is_selected { "crosshair-style-btn selected" } else { "crosshair-style-btn" },
+                                        disabled: is_disabled,
+                                        title: "{style_name}",
+                                        onclick: move |_| {
+                                            on_change.call((name_clone.clone(), style_val));
+                                        },
+                                        CrosshairStyleIcon { style: style_val }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if control_type == ControlType::Slider {
                     input {
                         r#type: "range",
                         min: "{min_val}",
