@@ -233,4 +233,149 @@ mod tests {
         let ack = Response::Ack;
         assert_eq!(ack.value(), None);
     }
+
+    #[test]
+    fn test_parse_not_supported() {
+        // 56006 = feature not supported
+        let data = b"\x0156006\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+        assert_eq!(response, Response::NotSupported);
+        assert!(response.is_not_supported());
+
+        // Other digit codes also mean not supported
+        let data2 = b"\x0156001\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response2 = Response::parse(data2).unwrap();
+        assert_eq!(response2, Response::NotSupported);
+    }
+
+    #[test]
+    fn test_parse_string_value() {
+        // Version string response
+        let data = b"\x015b00150V59\r\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+
+        match response {
+            Response::StringValue { feature, value } => {
+                assert_eq!(feature, FeatureCode::DISPLAY_CONTROLLER_ID);
+                assert_eq!(value, "V59");
+            }
+            _ => panic!("Expected StringValue response"),
+        }
+    }
+
+    #[test]
+    fn test_string_value_extraction() {
+        let response = Response::StringValue {
+            feature: FeatureCode::DISPLAY_CONTROLLER_ID,
+            value: "V59".to_string(),
+        };
+        assert_eq!(response.string_value(), Some("V59"));
+        assert_eq!(response.value(), None);
+
+        let ack = Response::Ack;
+        assert_eq!(ack.string_value(), None);
+    }
+
+    #[test]
+    fn test_is_methods() {
+        let ack = Response::Ack;
+        assert!(ack.is_ack());
+        assert!(!ack.is_error());
+        assert!(!ack.is_not_supported());
+
+        let error = Response::Error;
+        assert!(!error.is_ack());
+        assert!(error.is_error());
+        assert!(!error.is_not_supported());
+
+        let not_supported = Response::NotSupported;
+        assert!(!not_supported.is_ack());
+        assert!(!not_supported.is_error());
+        assert!(not_supported.is_not_supported());
+    }
+
+    #[test]
+    fn test_parse_unknown_format() {
+        let data = b"\x01UNKNOWN\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let result = Response::parse(data);
+        assert!(result.is_err());
+        assert!(matches!(result.unwrap_err(), MonitorError::ProtocolError(_)));
+    }
+
+    #[test]
+    fn test_parse_response_too_short() {
+        // "5b" + less than 5 chars
+        let data = b"\x015b004\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let result = Response::parse(data);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_parse_without_report_id() {
+        // Response without leading \x01 report ID
+        let data = b"5b00400070\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+        assert_eq!(response.value(), Some(70));
+    }
+
+    #[test]
+    fn test_parse_multi_digit_value() {
+        // Value with multiple digits (e.g., 100)
+        let data = b"\x015b00400100\r\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+        assert_eq!(response.value(), Some(100));
+    }
+
+    #[test]
+    fn test_parse_zero_value() {
+        let data = b"\x015b004000\r\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+        assert_eq!(response.value(), Some(0));
+    }
+
+    #[test]
+    fn test_parse_max_value() {
+        // Max u16 value = 65535
+        let data = b"\x015b0040065535\r\x00\x00\x00\x00";
+        let response = Response::parse(data).unwrap();
+        assert_eq!(response.value(), Some(65535));
+    }
+
+    #[test]
+    fn test_string_value_sanitization() {
+        // Response with non-printable characters should be sanitized
+        let mut data = [0u8; 20];
+        data[0] = 0x01;
+        data[1..8].copy_from_slice(b"5b00150");
+        data[8..11].copy_from_slice(b"AB\x03"); // \x03 is non-printable
+        data[11] = b'\r';
+        let response = Response::parse(&data).unwrap();
+
+        match response {
+            Response::StringValue { value, .. } => {
+                // Non-printable should be filtered out
+                assert_eq!(value, "AB");
+            }
+            _ => panic!("Expected StringValue response"),
+        }
+    }
+
+    #[test]
+    fn test_response_equality() {
+        let resp1 = Response::Value {
+            feature: FeatureCode::BRIGHTNESS,
+            value: 50,
+        };
+        let resp2 = Response::Value {
+            feature: FeatureCode::BRIGHTNESS,
+            value: 50,
+        };
+        let resp3 = Response::Value {
+            feature: FeatureCode::BRIGHTNESS,
+            value: 75,
+        };
+
+        assert_eq!(resp1, resp2);
+        assert_ne!(resp1, resp3);
+    }
 }

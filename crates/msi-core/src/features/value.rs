@@ -442,4 +442,325 @@ mod tests {
             ValueHint::Integer
         );
     }
+
+    #[test]
+    fn test_constraint_enum_with_disabled() {
+        let constraint = Constraint::EnumWithDisabled {
+            values: &[0, 1, 2, 3],
+            names: &["Auto", "4:3", "16:9", "1:1"],
+            disabled_indices: &[3], // 1:1 is disabled
+        };
+
+        // Valid enabled values
+        assert!(constraint.validate(0).is_ok());
+        assert!(constraint.validate(1).is_ok());
+        assert!(constraint.validate(2).is_ok());
+
+        // Disabled value should fail validation
+        let err = constraint.validate(3).unwrap_err();
+        assert!(matches!(err, crate::error::MonitorError::InvalidValue { .. }));
+
+        // Invalid value not in list
+        assert!(constraint.validate(4).is_err());
+
+        // enum_name should work for all values including disabled
+        assert_eq!(constraint.enum_name(0), Some("Auto"));
+        assert_eq!(constraint.enum_name(3), Some("1:1"));
+        assert_eq!(constraint.enum_name(4), None);
+    }
+
+    #[test]
+    fn test_constraint_any() {
+        let constraint = Constraint::Any;
+
+        assert!(constraint.validate(0).is_ok());
+        assert!(constraint.validate(65535).is_ok());
+        assert_eq!(constraint.value_hint(), ValueHint::Integer);
+    }
+
+    #[test]
+    fn test_constraint_is_enum() {
+        assert!(!Constraint::Boolean.is_enum());
+        assert!(!Constraint::Range { min: 0, max: 100 }.is_enum());
+        assert!(!Constraint::Any.is_enum());
+
+        assert!(Constraint::Enum {
+            values: &[0, 1],
+            names: &["A", "B"],
+        }
+        .is_enum());
+
+        assert!(Constraint::EnumWithDisabled {
+            values: &[0, 1],
+            names: &["A", "B"],
+            disabled_indices: &[],
+        }
+        .is_enum());
+    }
+
+    #[test]
+    fn test_constraint_enum_values_and_names() {
+        let enum_constraint = Constraint::Enum {
+            values: &[0, 1, 2],
+            names: &["A", "B", "C"],
+        };
+        assert_eq!(enum_constraint.enum_values(), Some(&[0, 1, 2][..]));
+        assert_eq!(enum_constraint.enum_names(), Some(&["A", "B", "C"][..]));
+
+        let disabled_constraint = Constraint::EnumWithDisabled {
+            values: &[10, 20],
+            names: &["X", "Y"],
+            disabled_indices: &[1],
+        };
+        assert_eq!(disabled_constraint.enum_values(), Some(&[10, 20][..]));
+        assert_eq!(disabled_constraint.enum_names(), Some(&["X", "Y"][..]));
+
+        // Non-enum constraints return None
+        assert_eq!(Constraint::Boolean.enum_values(), None);
+        assert_eq!(Constraint::Boolean.enum_names(), None);
+        assert_eq!(Constraint::Range { min: 0, max: 100 }.enum_values(), None);
+        assert_eq!(Constraint::Any.enum_values(), None);
+    }
+
+    #[test]
+    fn test_constraint_is_index_disabled() {
+        let constraint = Constraint::EnumWithDisabled {
+            values: &[0, 1, 2, 3],
+            names: &["A", "B", "C", "D"],
+            disabled_indices: &[1, 3],
+        };
+
+        assert!(!constraint.is_index_disabled(0));
+        assert!(constraint.is_index_disabled(1));
+        assert!(!constraint.is_index_disabled(2));
+        assert!(constraint.is_index_disabled(3));
+
+        // Non-EnumWithDisabled constraints always return false
+        assert!(!Constraint::Boolean.is_index_disabled(0));
+        assert!(!Constraint::Enum {
+            values: &[0],
+            names: &["A"],
+        }
+        .is_index_disabled(0));
+    }
+
+    #[test]
+    fn test_format_value_boolean() {
+        let constraint = Constraint::Boolean;
+        assert_eq!(constraint.format_value(0), "Off");
+        assert_eq!(constraint.format_value(1), "On");
+        assert_eq!(constraint.format_value(2), "On"); // Any non-zero is On
+    }
+
+    #[test]
+    fn test_format_value_enum() {
+        let constraint = Constraint::Enum {
+            values: &[0, 1, 2],
+            names: &["Auto", "Manual", "Custom"],
+        };
+        assert_eq!(constraint.format_value(0), "Auto (0)");
+        assert_eq!(constraint.format_value(1), "Manual (1)");
+        assert_eq!(constraint.format_value(2), "Custom (2)");
+        assert_eq!(constraint.format_value(99), "99"); // Unknown value
+    }
+
+    #[test]
+    fn test_format_value_enum_with_disabled() {
+        let constraint = Constraint::EnumWithDisabled {
+            values: &[0, 1, 2],
+            names: &["A", "B", "C"],
+            disabled_indices: &[2],
+        };
+        assert_eq!(constraint.format_value(0), "A (0)");
+        assert_eq!(constraint.format_value(2), "C (2)"); // Still formats even if disabled
+        assert_eq!(constraint.format_value(5), "5"); // Unknown value
+    }
+
+    #[test]
+    fn test_format_value_percentage_range() {
+        let constraint = Constraint::Range { min: 0, max: 100 };
+        assert_eq!(constraint.format_value(0), "0%");
+        assert_eq!(constraint.format_value(50), "50%");
+        assert_eq!(constraint.format_value(100), "100%");
+    }
+
+    #[test]
+    fn test_format_value_non_percentage_range() {
+        let constraint = Constraint::Range { min: 0, max: 255 };
+        assert_eq!(constraint.format_value(0), "0");
+        assert_eq!(constraint.format_value(128), "128");
+        assert_eq!(constraint.format_value(255), "255");
+    }
+
+    #[test]
+    fn test_format_value_any() {
+        let constraint = Constraint::Any;
+        assert_eq!(constraint.format_value(42), "42");
+        assert_eq!(constraint.format_value(0), "0");
+    }
+
+    #[test]
+    fn test_to_control_metadata_range() {
+        let constraint = Constraint::Range { min: 10, max: 90 };
+        let meta = constraint.to_control_metadata();
+
+        assert_eq!(meta.control_type, ControlType::Slider);
+        assert_eq!(meta.min, 10);
+        assert_eq!(meta.max, 90);
+        assert!(meta.enum_values.is_empty());
+        assert!(meta.enum_names.is_empty());
+        assert!(meta.disabled_indices.is_empty());
+    }
+
+    #[test]
+    fn test_to_control_metadata_boolean() {
+        let meta = Constraint::Boolean.to_control_metadata();
+
+        assert_eq!(meta.control_type, ControlType::Checkbox);
+        assert_eq!(meta.min, 0);
+        assert_eq!(meta.max, 1);
+    }
+
+    #[test]
+    fn test_to_control_metadata_enum() {
+        let constraint = Constraint::Enum {
+            values: &[0, 1, 2],
+            names: &["A", "B", "C"],
+        };
+        let meta = constraint.to_control_metadata();
+
+        assert_eq!(meta.control_type, ControlType::Combobox);
+        assert_eq!(meta.enum_values, &[0, 1, 2]);
+        assert_eq!(meta.enum_names, &["A", "B", "C"]);
+        assert!(meta.disabled_indices.is_empty());
+    }
+
+    #[test]
+    fn test_to_control_metadata_enum_with_disabled() {
+        let constraint = Constraint::EnumWithDisabled {
+            values: &[0, 1, 2],
+            names: &["A", "B", "C"],
+            disabled_indices: &[1],
+        };
+        let meta = constraint.to_control_metadata();
+
+        assert_eq!(meta.control_type, ControlType::Combobox);
+        assert_eq!(meta.enum_values, &[0, 1, 2]);
+        assert_eq!(meta.enum_names, &["A", "B", "C"]);
+        assert_eq!(meta.disabled_indices, &[1]);
+    }
+
+    #[test]
+    fn test_to_control_metadata_any() {
+        let meta = Constraint::Any.to_control_metadata();
+
+        assert_eq!(meta.control_type, ControlType::Label);
+        assert_eq!(meta.min, 0);
+        assert_eq!(meta.max, 65535);
+    }
+
+    #[test]
+    fn test_control_type_as_str() {
+        assert_eq!(ControlType::Slider.as_str(), "slider");
+        assert_eq!(ControlType::Checkbox.as_str(), "checkbox");
+        assert_eq!(ControlType::Combobox.as_str(), "combobox");
+        assert_eq!(ControlType::Label.as_str(), "label");
+    }
+
+    #[test]
+    fn test_feature_value_display() {
+        assert_eq!(format!("{}", FeatureValue::Integer(42)), "42");
+        assert_eq!(format!("{}", FeatureValue::Boolean(true)), "on");
+        assert_eq!(format!("{}", FeatureValue::Boolean(false)), "off");
+        assert_eq!(
+            format!("{}", FeatureValue::String("test".into())),
+            "test"
+        );
+    }
+
+    #[test]
+    fn test_feature_value_from_u16() {
+        assert_eq!(
+            FeatureValue::from_u16(1, ValueHint::Boolean),
+            FeatureValue::Boolean(true)
+        );
+        assert_eq!(
+            FeatureValue::from_u16(0, ValueHint::Boolean),
+            FeatureValue::Boolean(false)
+        );
+        assert_eq!(
+            FeatureValue::from_u16(42, ValueHint::Integer),
+            FeatureValue::Integer(42)
+        );
+        assert_eq!(
+            FeatureValue::from_u16(75, ValueHint::Percentage),
+            FeatureValue::Integer(75)
+        );
+    }
+
+    #[test]
+    fn test_value_parse_boolean_invalid() {
+        let err = FeatureValue::parse("maybe", ValueHint::Boolean).unwrap_err();
+        assert!(matches!(err, crate::error::MonitorError::ParseError(_)));
+    }
+
+    #[test]
+    fn test_constraint_range_below_min() {
+        let constraint = Constraint::Range { min: 10, max: 100 };
+        assert!(constraint.validate(9).is_err());
+        assert!(constraint.validate(10).is_ok());
+    }
+
+    #[test]
+    fn test_enum_value_hint() {
+        let constraint = Constraint::Enum {
+            values: &[0, 1],
+            names: &["A", "B"],
+        };
+        assert_eq!(constraint.value_hint(), ValueHint::Integer);
+
+        let disabled_constraint = Constraint::EnumWithDisabled {
+            values: &[0, 1],
+            names: &["A", "B"],
+            disabled_indices: &[],
+        };
+        assert_eq!(disabled_constraint.value_hint(), ValueHint::Integer);
+    }
+
+    #[test]
+    fn test_value_parse_percentage_invalid_format() {
+        // Non-numeric percentage should fail
+        let err = FeatureValue::parse("abc%", ValueHint::Percentage).unwrap_err();
+        assert!(matches!(err, crate::error::MonitorError::ParseError(_)));
+
+        // Non-numeric without %
+        let err2 = FeatureValue::parse("xyz", ValueHint::Percentage).unwrap_err();
+        assert!(matches!(err2, crate::error::MonitorError::ParseError(_)));
+    }
+
+    #[test]
+    fn test_enum_with_disabled_enum_name_not_found() {
+        let constraint = Constraint::EnumWithDisabled {
+            values: &[0, 1, 2],
+            names: &["A", "B", "C"],
+            disabled_indices: &[1],
+        };
+
+        // Value not in list should return None
+        assert_eq!(constraint.enum_name(99), None);
+        assert_eq!(constraint.enum_name(5), None);
+
+        // Values in list should return name (even disabled ones)
+        assert_eq!(constraint.enum_name(0), Some("A"));
+        assert_eq!(constraint.enum_name(1), Some("B"));  // Even disabled has a name
+    }
+
+    #[test]
+    fn test_enum_name_non_enum_constraints() {
+        // Non-enum constraints should return None for any value
+        assert_eq!(Constraint::Boolean.enum_name(0), None);
+        assert_eq!(Constraint::Boolean.enum_name(1), None);
+        assert_eq!(Constraint::Range { min: 0, max: 100 }.enum_name(50), None);
+        assert_eq!(Constraint::Any.enum_name(999), None);
+    }
 }

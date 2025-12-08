@@ -420,4 +420,87 @@ mod tests {
         assert_eq!(FeatureCode::KVM_MODE.as_str(), "008>0");
         assert_eq!(FeatureCode::FW_VERSION.as_str(), "001<0");
     }
+
+    #[test]
+    fn test_from_hex_out_of_range() {
+        // Maximum valid is 0xFFFFF (5 hex digits)
+        assert!(FeatureCode::from_hex(0xFFFFF).is_ok());
+
+        // Out of range
+        let err = FeatureCode::from_hex(0x100000).unwrap_err();
+        assert!(matches!(err, crate::error::MonitorError::ProtocolError(_)));
+    }
+
+    #[test]
+    fn test_to_hex_invalid_ascii() {
+        // Create a code with invalid bytes (outside 0x30-0x3F range)
+        let invalid_code = FeatureCode::from_bytes([0x00, 0x30, 0x30, 0x30, 0x30]);
+        let err = invalid_code.to_hex().unwrap_err();
+        assert!(matches!(err, crate::error::MonitorError::ProtocolError(_)));
+
+        // Another invalid case - byte above 0x3F
+        let invalid_code2 = FeatureCode::from_bytes([0x40, 0x30, 0x30, 0x30, 0x30]);
+        let err2 = invalid_code2.to_hex().unwrap_err();
+        assert!(matches!(err2, crate::error::MonitorError::ProtocolError(_)));
+    }
+
+    #[test]
+    fn test_display() {
+        assert_eq!(format!("{}", FeatureCode::BRIGHTNESS), "00400");
+        assert_eq!(format!("{}", FeatureCode::KVM_MODE), "008>0");
+    }
+
+    #[test]
+    fn test_as_bytes() {
+        let code = FeatureCode::BRIGHTNESS;
+        assert_eq!(code.as_bytes(), b"00400");
+
+        let kvm = FeatureCode::KVM_MODE;
+        assert_eq!(kvm.as_bytes(), b"008>0");
+    }
+
+    #[test]
+    fn test_from_bytes() {
+        let code = FeatureCode::from_bytes(*b"00400");
+        assert_eq!(code, FeatureCode::BRIGHTNESS);
+    }
+
+    #[test]
+    fn test_all_hex_digits() {
+        // Test encoding all hex digits 0-F
+        // 0x01234 should produce "01234"
+        let code = FeatureCode::from_hex(0x01234).unwrap();
+        assert_eq!(code.as_str(), "01234");
+
+        // 0x56789 should produce "56789"
+        let code2 = FeatureCode::from_hex(0x56789).unwrap();
+        assert_eq!(code2.as_str(), "56789");
+
+        // 0xABCDE should produce ":;<=>?" (0x3A-0x3E)
+        let code3 = FeatureCode::from_hex(0xABCDE).unwrap();
+        assert_eq!(code3.as_str(), ":;<=>");
+
+        // 0x0000F should produce "0000?" (0x3F = 0x0F + 0x30)
+        let code4 = FeatureCode::from_hex(0x0000F).unwrap();
+        assert_eq!(code4.as_str(), "0000?");
+    }
+
+    #[test]
+    fn test_eq_and_hash() {
+        use std::collections::HashSet;
+
+        let code1 = FeatureCode::BRIGHTNESS;
+        let code2 = FeatureCode::from_hex(0x00400).unwrap();
+        let code3 = FeatureCode::CONTRAST;
+
+        // Equality
+        assert_eq!(code1, code2);
+        assert_ne!(code1, code3);
+
+        // Hash (can be used in HashSet/HashMap)
+        let mut set = HashSet::new();
+        set.insert(code1);
+        assert!(set.contains(&code2));
+        assert!(!set.contains(&code3));
+    }
 }

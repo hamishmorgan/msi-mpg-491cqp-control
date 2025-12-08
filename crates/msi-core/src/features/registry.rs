@@ -1595,4 +1595,208 @@ mod tests {
         assert_eq!(Category::Gaming.as_str(), "Gaming");
         assert_eq!(Category::KVM.as_str(), "KVM");
     }
+
+    #[test]
+    fn test_category_all() {
+        let categories = Category::all();
+        // Should have all 9 categories
+        assert_eq!(categories.len(), 9);
+        // Should include all expected variants
+        assert!(categories.contains(&Category::Display));
+        assert!(categories.contains(&Category::Input));
+        assert!(categories.contains(&Category::Gaming));
+        assert!(categories.contains(&Category::KVM));
+        assert!(categories.contains(&Category::RGB));
+        assert!(categories.contains(&Category::OLED));
+        assert!(categories.contains(&Category::Audio));
+        assert!(categories.contains(&Category::Power));
+        assert!(categories.contains(&Category::System));
+    }
+
+    #[test]
+    fn test_category_all_variants_as_str() {
+        // Verify all categories have correct string representation
+        assert_eq!(Category::Display.as_str(), "Display");
+        assert_eq!(Category::Input.as_str(), "Video Inputs");
+        assert_eq!(Category::Gaming.as_str(), "Gaming");
+        assert_eq!(Category::KVM.as_str(), "KVM");
+        assert_eq!(Category::RGB.as_str(), "RGB");
+        assert_eq!(Category::OLED.as_str(), "OLED");
+        assert_eq!(Category::Audio.as_str(), "Audio");
+        assert_eq!(Category::Power.as_str(), "Power");
+        assert_eq!(Category::System.as_str(), "System");
+    }
+
+    #[test]
+    fn test_registry_all() {
+        let all_features = FEATURE_REGISTRY.all();
+        assert!(!all_features.is_empty());
+        // Should have a reasonable number of features
+        assert!(all_features.len() > 30);
+    }
+
+    #[test]
+    fn test_registry_get_nonexistent() {
+        // Create a feature code that doesn't exist
+        let invalid_code = FeatureCode::from_hex(0xFFFFF).unwrap();
+        assert!(FEATURE_REGISTRY.get(&invalid_code).is_none());
+        assert!(FEATURE_REGISTRY.get_by_name("nonexistent_feature").is_none());
+    }
+
+    #[test]
+    fn test_registry_filter_by_category() {
+        let gaming = FEATURE_REGISTRY.filter(Some(Category::Gaming), "");
+        assert!(!gaming.is_empty());
+        assert!(gaming.iter().all(|f| f.category == Category::Gaming));
+    }
+
+    #[test]
+    fn test_registry_filter_by_search() {
+        // Search should match name
+        let brightness_results = FEATURE_REGISTRY.filter(None, "brightness");
+        assert!(!brightness_results.is_empty());
+        assert!(brightness_results.iter().any(|f| f.name == "brightness"));
+
+        // Search should match description (case-insensitive)
+        let rgb_results = FEATURE_REGISTRY.filter(None, "RGB");
+        assert!(!rgb_results.is_empty());
+    }
+
+    #[test]
+    fn test_registry_filter_by_both() {
+        // Filter by category AND search
+        let gaming_timer = FEATURE_REGISTRY.filter(Some(Category::Gaming), "timer");
+        assert!(!gaming_timer.is_empty());
+        assert!(gaming_timer.iter().all(|f| f.category == Category::Gaming));
+        assert!(gaming_timer.iter().any(|f| f.name.contains("timer") || f.description.to_lowercase().contains("timer")));
+    }
+
+    #[test]
+    fn test_registry_filter_no_results() {
+        let no_results = FEATURE_REGISTRY.filter(None, "xyznonexistent");
+        assert!(no_results.is_empty());
+    }
+
+    #[test]
+    fn test_feature_groups_exist() {
+        // Verify feature groups are populated
+        assert!(!FEATURE_GROUPS.is_empty());
+
+        // Check specific groups exist
+        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::ColorCalibration));
+        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::FpsCounter));
+        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::Crosshair));
+        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::KvmRouting));
+    }
+
+    #[test]
+    fn test_feature_group_sub_features() {
+        let color_group = FEATURE_GROUPS.get(&FeatureGroupId::ColorCalibration).unwrap();
+        assert!(!color_group.sub_features.is_empty());
+
+        // Check sub-feature structure
+        let preset = color_group.sub_features.iter().find(|s| s.name == "preset");
+        assert!(preset.is_some());
+        let preset = preset.unwrap();
+        assert_eq!(preset.enabled_when, EnableCondition::Always);
+
+        // Check conditional sub-feature
+        let red = color_group.sub_features.iter().find(|s| s.name == "red");
+        assert!(red.is_some());
+        let red = red.unwrap();
+        assert!(matches!(red.enabled_when, EnableCondition::WhenValueEquals { .. }));
+    }
+
+    #[test]
+    fn test_enable_condition_variants() {
+        // Test Always
+        assert_eq!(EnableCondition::Always, EnableCondition::Always);
+
+        // Test WhenGroupEnabled
+        assert_eq!(EnableCondition::WhenGroupEnabled, EnableCondition::WhenGroupEnabled);
+
+        // Test WhenValueEquals
+        let cond1 = EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 };
+        let cond2 = EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 3 };
+        assert_eq!(cond1, cond2);
+
+        // Different values should not be equal
+        let cond3 = EnableCondition::WhenValueEquals { sub_feature_name: "preset", value: 1 };
+        assert_ne!(cond1, cond3);
+    }
+
+    #[test]
+    fn test_fps_counter_group() {
+        let fps_group = FEATURE_GROUPS.get(&FeatureGroupId::FpsCounter).unwrap();
+        assert_eq!(fps_group.name, "fps_counter_group");
+        assert_eq!(fps_group.category, Category::Gaming);
+
+        // Should have enabled and position sub-features
+        let enabled = fps_group.sub_features.iter().find(|s| s.name == "enabled");
+        assert!(enabled.is_some());
+        assert_eq!(enabled.unwrap().enabled_when, EnableCondition::Always);
+
+        let position = fps_group.sub_features.iter().find(|s| s.name == "position");
+        assert!(position.is_some());
+        assert_eq!(position.unwrap().enabled_when, EnableCondition::WhenGroupEnabled);
+    }
+
+    #[test]
+    fn test_sub_feature_struct() {
+        let sub = SubFeature {
+            name: "test",
+            display_name: "Test Feature",
+            description: "A test sub-feature",
+            parent_code: FeatureCode::BRIGHTNESS,
+            value_offset: 100,
+            constraint: Constraint::Boolean,
+            enabled_when: EnableCondition::Always,
+        };
+
+        assert_eq!(sub.name, "test");
+        assert_eq!(sub.value_offset, 100);
+        assert_eq!(sub.constraint, Constraint::Boolean);
+    }
+
+    #[test]
+    fn test_feature_group_struct() {
+        let group = FeatureGroup {
+            id: FeatureGroupId::ColorCalibration,
+            name: "test_group",
+            display_name: "Test Group",
+            description: "A test group",
+            category: Category::Display,
+            sub_features: vec![],
+        };
+
+        assert_eq!(group.id, FeatureGroupId::ColorCalibration);
+        assert_eq!(group.category, Category::Display);
+        assert!(group.sub_features.is_empty());
+    }
+
+    #[test]
+    fn test_feature_struct_with_group() {
+        let feature = FEATURE_REGISTRY.get_by_name("fps_counter").unwrap();
+        assert_eq!(feature.group, Some(FeatureGroupId::FpsCounter));
+
+        let brightness = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+        assert_eq!(brightness.group, None);
+    }
+
+    #[test]
+    fn test_multi_input_group() {
+        let multi_input = FEATURE_GROUPS.get(&FeatureGroupId::MultiInput).unwrap();
+        assert_eq!(multi_input.category, Category::Input);
+
+        // Should have mode, main_source, secondary_source, and conditional sub-features
+        assert!(multi_input.sub_features.len() >= 3);
+
+        // Check conditional sub-features for PIP mode
+        let pip_size = multi_input.sub_features.iter().find(|s| s.name == "pip_size");
+        assert!(pip_size.is_some());
+        assert!(matches!(
+            pip_size.unwrap().enabled_when,
+            EnableCondition::WhenValueEquals { sub_feature_name: "mode", value: 1 }
+        ));
+    }
 }

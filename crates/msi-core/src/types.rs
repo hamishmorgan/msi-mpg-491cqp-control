@@ -432,4 +432,249 @@ mod tests {
         let idx = DeviceIndex::new(0);
         assert_eq!(*idx, 0);
     }
+
+    #[test]
+    fn test_percentage_try_from() {
+        let p: Result<Percentage> = 50u16.try_into();
+        assert!(p.is_ok());
+        assert_eq!(p.unwrap().value(), 50);
+
+        let invalid: Result<Percentage> = 150u16.try_into();
+        assert!(invalid.is_err());
+    }
+
+    #[test]
+    fn test_percentage_value() {
+        let p = Percentage::try_new(42).unwrap();
+        assert_eq!(p.value(), 42);
+    }
+
+    #[test]
+    fn test_percentage_ordering() {
+        let p1 = Percentage::try_new(25).unwrap();
+        let p2 = Percentage::try_new(50).unwrap();
+        let p3 = Percentage::try_new(25).unwrap();
+
+        assert!(p1 < p2);
+        assert!(p2 > p1);
+        assert_eq!(p1, p3);
+    }
+
+    #[test]
+    fn test_vendor_id_value_and_from() {
+        let vid = VendorId::new(0x1462);
+        assert_eq!(vid.value(), 0x1462);
+        assert_eq!(*vid, 0x1462);
+
+        let vid2: VendorId = 0x1234u16.into();
+        assert_eq!(vid2.value(), 0x1234);
+    }
+
+    #[test]
+    fn test_product_id_display_and_value() {
+        let pid = ProductId::new(0xABCD);
+        assert_eq!(format!("{}", pid), "abcd");
+        assert_eq!(pid.value(), 0xABCD);
+        assert_eq!(*pid, 0xABCD);
+    }
+
+    #[test]
+    fn test_product_id_from() {
+        let pid: ProductId = 0x5678u16.into();
+        assert_eq!(pid.value(), 0x5678);
+    }
+
+    #[test]
+    fn test_model_id_value_and_from() {
+        let model = ModelId::new(0x4000);
+        assert_eq!(model.value(), 0x4000);
+        assert_eq!(*model, 0x4000);
+
+        let model2: ModelId = 0x1234u16.into();
+        assert_eq!(model2.value(), 0x1234);
+    }
+
+    #[test]
+    fn test_firmware_version_edge_cases() {
+        // Single digit version
+        let fw = FirmwareVersion::new(5);
+        assert_eq!(fw.major(), 0);
+        assert_eq!(fw.minor(), 5);
+        assert_eq!(format!("{}", fw), "v0.5");
+
+        // Two digit version
+        let fw2 = FirmwareVersion::new(45);
+        assert_eq!(fw2.major(), 4);
+        assert_eq!(fw2.minor(), 5);
+        assert_eq!(format!("{}", fw2), "v4.5");
+
+        // Larger version
+        let fw3 = FirmwareVersion::new(123);
+        assert_eq!(fw3.major(), 12);
+        assert_eq!(fw3.minor(), 3);
+        assert_eq!(format!("{}", fw3), "v12.3");
+    }
+
+    #[test]
+    fn test_firmware_version_from_and_deref() {
+        let fw: FirmwareVersion = 42u16.into();
+        assert_eq!(fw.value(), 42);
+        assert_eq!(*fw, 42);
+    }
+
+    #[test]
+    fn test_firmware_version_ordering() {
+        let fw1 = FirmwareVersion::new(10);
+        let fw2 = FirmwareVersion::new(20);
+        let fw3 = FirmwareVersion::new(10);
+
+        assert!(fw1 < fw2);
+        assert!(fw2 > fw1);
+        assert_eq!(fw1, fw3);
+    }
+
+    #[test]
+    fn test_serial_number_display_and_deref() {
+        let sn = SerialNumber::try_new("ABC123XYZ".into()).unwrap();
+        assert_eq!(format!("{}", sn), "ABC123XYZ");
+        assert_eq!(sn.value(), "ABC123XYZ");
+        assert_eq!(&*sn, "ABC123XYZ");
+    }
+
+    #[test]
+    fn test_serial_number_try_from() {
+        let sn: Result<SerialNumber> = "TEST123".to_string().try_into();
+        assert!(sn.is_ok());
+
+        let invalid: Result<SerialNumber> = "".to_string().try_into();
+        assert!(invalid.is_err());
+    }
+
+    #[test]
+    fn test_manufacturer_name_valid() {
+        let mfg = ManufacturerName::try_new("MSI".into()).unwrap();
+        assert_eq!(mfg.value(), "MSI");
+        assert_eq!(format!("{}", mfg), "MSI");
+        assert_eq!(&*mfg, "MSI");
+    }
+
+    #[test]
+    fn test_manufacturer_name_invalid() {
+        assert!(ManufacturerName::try_new("".into()).is_err());
+        assert!(ManufacturerName::try_new("   ".into()).is_err());
+    }
+
+    #[test]
+    fn test_manufacturer_name_try_from() {
+        let mfg: Result<ManufacturerName> = "Micro-Star".to_string().try_into();
+        assert!(mfg.is_ok());
+
+        let invalid: Result<ManufacturerName> = "".to_string().try_into();
+        assert!(invalid.is_err());
+    }
+
+    #[test]
+    fn test_product_name_valid() {
+        let name = ProductName::try_new("MPG 491CQP".into()).unwrap();
+        assert_eq!(name.value(), "MPG 491CQP");
+        assert_eq!(format!("{}", name), "MPG 491CQP");
+        assert_eq!(&*name, "MPG 491CQP");
+    }
+
+    #[test]
+    fn test_product_name_invalid() {
+        assert!(ProductName::try_new("".into()).is_err());
+        assert!(ProductName::try_new("   ".into()).is_err());
+    }
+
+    #[test]
+    fn test_product_name_try_from() {
+        let name: Result<ProductName> = "Monitor".to_string().try_into();
+        assert!(name.is_ok());
+
+        let invalid: Result<ProductName> = "".to_string().try_into();
+        assert!(invalid.is_err());
+    }
+
+    #[test]
+    fn test_device_index_display_and_from() {
+        let idx = DeviceIndex::new(5);
+        assert_eq!(format!("{}", idx), "5");
+        assert_eq!(idx.value(), 5);
+
+        let idx2: DeviceIndex = 3usize.into();
+        assert_eq!(idx2.value(), 3);
+    }
+
+    #[test]
+    fn test_device_index_ordering() {
+        let idx1 = DeviceIndex::new(0);
+        let idx2 = DeviceIndex::new(1);
+
+        assert!(idx1 < idx2);
+        assert!(idx2 > idx1);
+    }
+
+    #[test]
+    fn test_type_equality() {
+        // VendorId equality
+        assert_eq!(VendorId::new(0x1462), VendorId::new(0x1462));
+        assert_ne!(VendorId::new(0x1462), VendorId::new(0x1234));
+
+        // ProductId equality
+        assert_eq!(ProductId::new(0xABCD), ProductId::new(0xABCD));
+        assert_ne!(ProductId::new(0xABCD), ProductId::new(0x1234));
+
+        // ModelId equality
+        assert_eq!(ModelId::new(0x4000), ModelId::new(0x4000));
+
+        // SerialNumber equality
+        assert_eq!(
+            SerialNumber::try_new("ABC".into()).unwrap(),
+            SerialNumber::try_new("ABC".into()).unwrap()
+        );
+
+        // FirmwareVersion equality
+        assert_eq!(FirmwareVersion::new(42), FirmwareVersion::new(42));
+    }
+
+    #[test]
+    fn test_hash_types() {
+        use std::collections::HashSet;
+
+        // VendorId
+        let mut vendor_set = HashSet::new();
+        vendor_set.insert(VendorId::new(0x1462));
+        assert!(vendor_set.contains(&VendorId::new(0x1462)));
+
+        // ProductId
+        let mut product_set = HashSet::new();
+        product_set.insert(ProductId::new(0xABCD));
+        assert!(product_set.contains(&ProductId::new(0xABCD)));
+
+        // ModelId
+        let mut model_set = HashSet::new();
+        model_set.insert(ModelId::new(0x4000));
+        assert!(model_set.contains(&ModelId::new(0x4000)));
+
+        // SerialNumber
+        let mut serial_set = HashSet::new();
+        serial_set.insert(SerialNumber::try_new("ABC".into()).unwrap());
+        assert!(serial_set.contains(&SerialNumber::try_new("ABC".into()).unwrap()));
+
+        // DeviceIndex
+        let mut idx_set = HashSet::new();
+        idx_set.insert(DeviceIndex::new(0));
+        assert!(idx_set.contains(&DeviceIndex::new(0)));
+
+        // FirmwareVersion
+        let mut fw_set = HashSet::new();
+        fw_set.insert(FirmwareVersion::new(42));
+        assert!(fw_set.contains(&FirmwareVersion::new(42)));
+
+        // Percentage
+        let mut pct_set = HashSet::new();
+        pct_set.insert(Percentage::try_new(50).unwrap());
+        assert!(pct_set.contains(&Percentage::try_new(50).unwrap()));
+    }
 }
