@@ -20,11 +20,21 @@ pub fn SubFeatureRow(
     error_message: Option<String>,
     formatted_value: String,
     on_change: EventHandler<(String, u16)>,
+    /// Called when the user clicks the reload button
+    on_refresh: EventHandler<String>,
 ) -> Element {
     let current = value.unwrap_or(0);
     let name = sub_feature_name.clone();
     let name2 = sub_feature_name.clone();
     let name3 = sub_feature_name.clone();
+    let name_for_refresh = sub_feature_name.clone();
+
+    // Reload button class - spinning when loading
+    let reload_class = if is_loading {
+        "reload-btn loading"
+    } else {
+        "reload-btn"
+    };
 
     rsx! {
         div { class: "sub-feature-row",
@@ -84,12 +94,23 @@ pub fn SubFeatureRow(
                 }
             }
 
-            // Status
+            // Status and reload button
             div { class: "sub-feature-status",
-                if is_loading {
-                    span { class: "status-saving", "Saving..." }
-                } else if let Some(err) = error_message {
+                if let Some(err) = error_message {
                     span { class: "status-error", title: "{err}", "Error" }
+                }
+
+                // Reload button - always visible, disabled and spinning when loading
+                button {
+                    class: "{reload_class}",
+                    disabled: is_loading,
+                    title: if is_loading { "Loading..." } else { "Refresh value" },
+                    onclick: move |_| {
+                        if !is_loading {
+                            on_refresh.call(name_for_refresh.clone());
+                        }
+                    },
+                    "↻"
                 }
             }
         }

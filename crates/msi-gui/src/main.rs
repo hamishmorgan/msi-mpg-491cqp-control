@@ -59,7 +59,7 @@ fn App() -> Element {
                 on_refresh: {
                     let cmd_tx = cmd_tx.read().clone();
                     move |_| {
-                        state.write().is_refreshing = true;
+                        state.write().mark_all_loading();
                         let _ = cmd_tx.send(MonitorCommand::RefreshAll);
                     }
                 },
