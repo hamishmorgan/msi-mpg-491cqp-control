@@ -18,8 +18,8 @@ use crate::error::{MonitorError, Result};
 /// ```
 /// # use msi_core::features::FeatureCode;
 /// // Constants are defined as hex values
-/// assert_eq!(FeatureCode::BRIGHTNESS.value(), 0x00400);
-/// assert_eq!(FeatureCode::KVM_MODE.value(), 0x008E0);
+/// assert_eq!(FeatureCode::BRIGHTNESS.value(), 0x400);
+/// assert_eq!(FeatureCode::KVM_MODE.value(), 0x8E0);
 ///
 /// // Encode to wire format when needed
 /// assert_eq!(FeatureCode::BRIGHTNESS.encode(), *b"00400");
@@ -41,7 +41,7 @@ impl FeatureCode {
     /// # Example
     /// ```
     /// # use msi_core::features::FeatureCode;
-    /// const MY_FEATURE: FeatureCode = FeatureCode::new(0x00400);
+    /// const MY_FEATURE: FeatureCode = FeatureCode::new(0x400);
     /// ```
     #[inline]
     pub const fn new(value: u32) -> Self {
@@ -54,7 +54,7 @@ impl FeatureCode {
     /// # Example
     /// ```
     /// # use msi_core::features::FeatureCode;
-    /// assert!(FeatureCode::try_new(0x00400).is_some());
+    /// assert!(FeatureCode::try_new(0x400).is_some());
     /// assert!(FeatureCode::try_new(0x100000).is_none()); // > 20 bits
     /// ```
     #[inline]
@@ -120,203 +120,203 @@ impl FeatureCode {
     // ========================================================================
 
     /// Model ID (0x100) - Read-only
-    pub const MODEL_ID: Self = Self(0x00100);
+    pub const MODEL_ID: Self = Self(0x100);
 
     /// UART Controller Version (0x140) - Read-only, Device Identifier (p140)
     ///
     /// Returns UART firmware identifier. Used with DISPLAY_CONTROLLER_ID (0x150)
     /// as a two-part fingerprint to identify specific monitor models.
-    pub const UART_VERSION: Self = Self(0x00140);
+    pub const UART_VERSION: Self = Self(0x140);
 
     /// Current Picture Mode (0x120) - Read-only
-    pub const CUR_MODE: Self = Self(0x00120);
+    pub const CUR_MODE: Self = Self(0x120);
 
     /// Display Controller ID (0x150) - Read-only, Device Identifier (p150)
     ///
     /// Returns display controller board model identifier (e.g., "V59").
-    pub const DISPLAY_CONTROLLER_ID: Self = Self(0x00150);
+    pub const DISPLAY_CONTROLLER_ID: Self = Self(0x150);
 
     /// FreeSync Status (0x160) - Read-only
-    pub const FREESYNC_STATUS: Self = Self(0x00160);
+    pub const FREESYNC_STATUS: Self = Self(0x160);
 
     /// System Information (0x170)
-    pub const INFORMATION: Self = Self(0x00170);
+    pub const INFORMATION: Self = Self(0x170);
 
     /// HDR Status (0x190)
-    pub const HDR_STATUS: Self = Self(0x00190);
+    pub const HDR_STATUS: Self = Self(0x190);
 
     /// Firmware Version (0x1C0) - Read-only
-    pub const FW_VERSION: Self = Self(0x001C0);
+    pub const FW_VERSION: Self = Self(0x1C0);
 
     // ========================================================================
     // Gaming Features (0x200-0x2F0)
     // ========================================================================
 
     /// Gaming Mode (0x200)
-    pub const GAMING_MODE: Self = Self(0x00200);
+    pub const GAMING_MODE: Self = Self(0x200);
 
     /// Black Equalizer (0x210)
-    pub const BLACK_EQUALIZER: Self = Self(0x00210);
+    pub const BLACK_EQUALIZER: Self = Self(0x210);
 
     /// Response Time (0x220)
-    pub const RESPONSE_TIME: Self = Self(0x00220);
+    pub const RESPONSE_TIME: Self = Self(0x220);
 
     /// Motion Blur Free (0x230)
-    pub const MOTION_BLUR_FREE: Self = Self(0x00230);
+    pub const MOTION_BLUR_FREE: Self = Self(0x230);
 
     /// HDCR - High Dynamic Contrast Ratio (0x240)
-    pub const HDCR: Self = Self(0x00240);
+    pub const HDCR: Self = Self(0x240);
 
     /// FPS Counter Display Toggle (0x250)
-    pub const FPS_COUNTER: Self = Self(0x00250);
+    pub const FPS_COUNTER: Self = Self(0x250);
 
     /// FPS Counter Position (0x251)
-    pub const FPS_COUNTER_POSITION: Self = Self(0x00251);
+    pub const FPS_COUNTER_POSITION: Self = Self(0x251);
 
     /// Game Timer (0x260)
-    pub const GAME_TIMER: Self = Self(0x00260);
+    pub const GAME_TIMER: Self = Self(0x260);
 
     /// Crosshair (0x270)
-    pub const CROSSHAIR: Self = Self(0x00270);
+    pub const CROSSHAIR: Self = Self(0x270);
 
     /// Crosshair Color (0x271)
-    pub const CROSSHAIR_COLOR: Self = Self(0x00271);
+    pub const CROSSHAIR_COLOR: Self = Self(0x271);
 
     /// Adaptive Sync / FreeSync (0x280)
-    pub const ADAPTIVE_SYNC: Self = Self(0x00280);
+    pub const ADAPTIVE_SYNC: Self = Self(0x280);
 
     /// Aspect Ratio (0x2A0)
-    pub const ASPECT_RATIO: Self = Self(0x002A0);
+    pub const ASPECT_RATIO: Self = Self(0x2A0);
 
     /// Night Vision / AI Vision (0x2B0)
     /// Modes: 0=off, 1=normal, 2=strong, 3=strongest, 4=ai
-    pub const AI_VISION: Self = Self(0x002B0);
+    pub const AI_VISION: Self = Self(0x2B0);
 
     /// OptixScope - Aiming scope overlay (0x2A0)
     /// Note: Same code as ASPECT_RATIO - may be mode-dependent
-    pub const OPTIX_SCOPE: Self = Self(0x002A0);
+    pub const OPTIX_SCOPE: Self = Self(0x2A0);
 
     // ========================================================================
     // Professional Color & Display Settings (0x300-0x3F0)
     // ========================================================================
 
     /// Professional Color Space (0x300)
-    pub const PROFESSIONAL_MODE: Self = Self(0x00300);
+    pub const PROFESSIONAL_MODE: Self = Self(0x300);
 
     /// Eye Care / Blue Light Filter (0x310)
-    pub const EYE_CARE: Self = Self(0x00310);
+    pub const EYE_CARE: Self = Self(0x310);
 
     /// Contrast Enhance (0x340)
-    pub const CONTRAST_ENHANCE: Self = Self(0x00340);
+    pub const CONTRAST_ENHANCE: Self = Self(0x340);
 
     // ========================================================================
     // Display Settings (0x400-0x4F0)
     // ========================================================================
 
     /// Brightness (0x400)
-    pub const BRIGHTNESS: Self = Self(0x00400);
+    pub const BRIGHTNESS: Self = Self(0x400);
 
     /// Contrast (0x410)
-    pub const CONTRAST: Self = Self(0x00410);
+    pub const CONTRAST: Self = Self(0x410);
 
     /// Sharpness (0x420)
-    pub const SHARPNESS: Self = Self(0x00420);
+    pub const SHARPNESS: Self = Self(0x420);
 
     /// Color Temperature (0x430)
-    pub const COLOR_TEMPERATURE: Self = Self(0x00430);
+    pub const COLOR_TEMPERATURE: Self = Self(0x430);
 
     /// Red Gain (0x431)
-    pub const COLOR_R: Self = Self(0x00431);
+    pub const COLOR_R: Self = Self(0x431);
 
     /// Green Gain (0x432)
-    pub const COLOR_G: Self = Self(0x00432);
+    pub const COLOR_G: Self = Self(0x432);
 
     /// Blue Gain (0x433)
-    pub const COLOR_B: Self = Self(0x00433);
+    pub const COLOR_B: Self = Self(0x433);
 
     /// Display HDR (0x4A0)
-    pub const DISPLAY_HDR: Self = Self(0x004A0);
+    pub const DISPLAY_HDR: Self = Self(0x4A0);
 
     // ========================================================================
     // Input Source & PIP/PBP Features (0x500-0x6F0)
     // ========================================================================
 
     /// Input Source (0x500)
-    pub const INPUT_SOURCE: Self = Self(0x00500);
+    pub const INPUT_SOURCE: Self = Self(0x500);
 
     /// Auto Scan (0x510)
-    pub const AUTO_SCAN: Self = Self(0x00510);
+    pub const AUTO_SCAN: Self = Self(0x510);
 
     /// PIP/PBP Mode (0x600)
-    pub const PIP_PBP_MODE: Self = Self(0x00600);
+    pub const PIP_PBP_MODE: Self = Self(0x600);
 
     /// PBP Source Assignment (0x611)
-    pub const PBP_SOURCE_ASSIGNMENT: Self = Self(0x00611);
+    pub const PBP_SOURCE_ASSIGNMENT: Self = Self(0x611);
 
     /// PIP Source (0x620)
-    pub const PIP_SOURCE: Self = Self(0x00620);
+    pub const PIP_SOURCE: Self = Self(0x620);
 
     /// PIP Size (0x630)
-    pub const PIP_SIZE: Self = Self(0x00630);
+    pub const PIP_SIZE: Self = Self(0x630);
 
     /// PIP Location (0x640)
-    pub const PIP_LOCATION: Self = Self(0x00640);
+    pub const PIP_LOCATION: Self = Self(0x640);
 
     /// PBP Split Ratio (0x650)
-    pub const PBP_SPLIT: Self = Self(0x00650);
+    pub const PBP_SPLIT: Self = Self(0x650);
 
     /// Unknown Display Feature (0x660) - Possibly PBP-related
-    pub const UNKNOWN_66: Self = Self(0x00660);
+    pub const UNKNOWN_66: Self = Self(0x660);
 
     /// Audio/Picture Mode Select (0x6D0)
-    pub const AUDIO_PICTURE_MODE: Self = Self(0x006D0);
+    pub const AUDIO_PICTURE_MODE: Self = Self(0x6D0);
 
     /// Unknown Display Feature (0x6E0)
-    pub const UNKNOWN_6E: Self = Self(0x006E0);
+    pub const UNKNOWN_6E: Self = Self(0x6E0);
 
     // ========================================================================
     // OSD Settings (0x810-0x820)
     // ========================================================================
 
     /// OSD Transparency (0x810)
-    pub const OSD_TRANSPARENCY: Self = Self(0x00810);
+    pub const OSD_TRANSPARENCY: Self = Self(0x810);
 
     /// OSD Timeout (0x820)
-    pub const OSD_TIMEOUT: Self = Self(0x00820);
+    pub const OSD_TIMEOUT: Self = Self(0x820);
 
     /// Display Info Overlay (0x830)
-    pub const DISPLAY_INFO: Self = Self(0x00830);
+    pub const DISPLAY_INFO: Self = Self(0x830);
 
     // ========================================================================
     // Audio Features (0x850-0x870)
     // ========================================================================
 
     /// Audio Select (0x850)
-    pub const AUDIO_SELECT: Self = Self(0x00850);
+    pub const AUDIO_SELECT: Self = Self(0x850);
 
     /// Mystic Light RGB Control (0x860) - Simple on/off
-    pub const MYSTIC_LIGHT: Self = Self(0x00860);
+    pub const MYSTIC_LIGHT: Self = Self(0x860);
 
     /// Audio Volume (0x870)
-    pub const AUDIO_VOLUME: Self = Self(0x00870);
+    pub const AUDIO_VOLUME: Self = Self(0x870);
 
     // ========================================================================
     // Power & Connectivity Features (0x880-0x8F0)
     // ========================================================================
 
     /// Deep Sleep (0x880)
-    pub const DEEP_SLEEP: Self = Self(0x00880);
+    pub const DEEP_SLEEP: Self = Self(0x880);
 
     /// HDMI CEC (0x8A0)
-    pub const HDMI_CEC: Self = Self(0x008A0);
+    pub const HDMI_CEC: Self = Self(0x8A0);
 
     /// HDMI 2.1 Features (0x8B0)
     /// Note: Original definition had invalid encoding - value may need verification
-    pub const HDMI_21_FEATURES: Self = Self(0x008B0);
+    pub const HDMI_21_FEATURES: Self = Self(0x8B0);
 
     /// Type-C PD Charge (0x8C0)
     /// Note: Distinct from HDMI_CEC
-    pub const TYPEC_PD_CHARGE: Self = Self(0x008C0);
+    pub const TYPEC_PD_CHARGE: Self = Self(0x8C0);
 
     // ========================================================================
     // KVM Features (0x8E0-0x8E3)
@@ -324,35 +324,35 @@ impl FeatureCode {
 
     /// KVM Mode (0x8E0)
     /// Values: 0 = Auto, 1 = Upstream, 2 = Type-C
-    pub const KVM_MODE: Self = Self(0x008E0);
+    pub const KVM_MODE: Self = Self(0x8E0);
 
     /// HDMI 1 KVM Setting (0x8E1)
-    pub const HDMI1_KVM: Self = Self(0x008E1);
+    pub const HDMI1_KVM: Self = Self(0x8E1);
 
     /// HDMI 2 KVM Setting (0x8E2)
-    pub const HDMI2_KVM: Self = Self(0x008E2);
+    pub const HDMI2_KVM: Self = Self(0x8E2);
 
     /// DisplayPort KVM Setting (0x8E3)
-    pub const DP_KVM: Self = Self(0x008E3);
+    pub const DP_KVM: Self = Self(0x8E3);
 
     // ========================================================================
     // RGB/LED Features (0x900-0x930)
     // ========================================================================
 
     /// Mystic Light Mode/Effect (0x900)
-    pub const MYSTIC_LIGHT_MODE: Self = Self(0x00900);
+    pub const MYSTIC_LIGHT_MODE: Self = Self(0x900);
 
     /// RGB LED Brightness (0x910)
-    pub const RGB_BRIGHTNESS: Self = Self(0x00910);
+    pub const RGB_BRIGHTNESS: Self = Self(0x910);
 
     /// Local Dimming (0x920)
-    pub const LOCAL_DIMMING: Self = Self(0x00920);
+    pub const LOCAL_DIMMING: Self = Self(0x920);
 
     /// Unknown RGB/HDR Feature (0x930)
-    pub const UNKNOWN_93: Self = Self(0x00930);
+    pub const UNKNOWN_93: Self = Self(0x930);
 
     /// Unknown OLED Feature (0x960) - Causes USB disconnect
-    pub const UNKNOWN_96: Self = Self(0x00960);
+    pub const UNKNOWN_96: Self = Self(0x960);
 
     // ========================================================================
     // OLED Protection Features (0xB00-0xB90)
@@ -360,25 +360,25 @@ impl FeatureCode {
 
     /// Pixel Shift (0xB00)
     /// OLED burn-in prevention - shifts image periodically
-    pub const PIXEL_SHIFT: Self = Self(0x00B00);
+    pub const PIXEL_SHIFT: Self = Self(0xB00);
 
     /// Alarm Clock System (0xB20)
-    pub const ALARM_CLOCK: Self = Self(0x00B20);
+    pub const ALARM_CLOCK: Self = Self(0xB20);
 
     /// Multi Logo Detection Enable (0xB50)
-    pub const MULTI_LOGO_DETECTION: Self = Self(0x00B50);
+    pub const MULTI_LOGO_DETECTION: Self = Self(0xB50);
 
     /// Multi Logo Detection Reducing Level (0xB51)
-    pub const MULTI_LOGO_REDUCING_LEVEL: Self = Self(0x00B51);
+    pub const MULTI_LOGO_REDUCING_LEVEL: Self = Self(0xB51);
 
     /// Logo Detection (0xB60)
-    pub const LOGO_DETECTION: Self = Self(0x00B60);
+    pub const LOGO_DETECTION: Self = Self(0xB60);
 
     /// Boundary Detection (0xB70)
-    pub const BOUNDARY_DETECTION: Self = Self(0x00B70);
+    pub const BOUNDARY_DETECTION: Self = Self(0xB70);
 
     /// Taskbar Detection (0xB90)
-    pub const TASKBAR_DETECTION: Self = Self(0x00B90);
+    pub const TASKBAR_DETECTION: Self = Self(0xB90);
 }
 
 impl std::fmt::Display for FeatureCode {
@@ -451,8 +451,8 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let code = FeatureCode::new(0x00400);
-        assert_eq!(code.value(), 0x00400);
+        let code = FeatureCode::new(0x400);
+        assert_eq!(code.value(), 0x400);
     }
 
     #[test]
@@ -463,7 +463,7 @@ mod tests {
 
     #[test]
     fn test_try_new() {
-        assert!(FeatureCode::try_new(0x00400).is_some());
+        assert!(FeatureCode::try_new(0x400).is_some());
         assert!(FeatureCode::try_new(0xFFFFF).is_some());
         assert!(FeatureCode::try_new(0x100000).is_none());
     }
@@ -493,7 +493,7 @@ mod tests {
 
     #[test]
     fn test_roundtrip() {
-        let original = 0x008E0;
+        let original = 0x8E0;
         let code = FeatureCode::new(original);
         let encoded = code.encode();
         let decoded = FeatureCode::decode(&encoded).unwrap();
@@ -503,12 +503,12 @@ mod tests {
     #[test]
     fn test_constants_values() {
         // Verify some key constants have expected values
-        assert_eq!(FeatureCode::BRIGHTNESS.value(), 0x00400);
-        assert_eq!(FeatureCode::CONTRAST.value(), 0x00410);
-        assert_eq!(FeatureCode::KVM_MODE.value(), 0x008E0);
-        assert_eq!(FeatureCode::FW_VERSION.value(), 0x001C0);
-        assert_eq!(FeatureCode::AI_VISION.value(), 0x002B0);
-        assert_eq!(FeatureCode::PIXEL_SHIFT.value(), 0x00B00);
+        assert_eq!(FeatureCode::BRIGHTNESS.value(), 0x400);
+        assert_eq!(FeatureCode::CONTRAST.value(), 0x410);
+        assert_eq!(FeatureCode::KVM_MODE.value(), 0x8E0);
+        assert_eq!(FeatureCode::FW_VERSION.value(), 0x1C0);
+        assert_eq!(FeatureCode::AI_VISION.value(), 0x2B0);
+        assert_eq!(FeatureCode::PIXEL_SHIFT.value(), 0xB00);
     }
 
     #[test]
@@ -522,7 +522,7 @@ mod tests {
         use std::collections::HashSet;
 
         let code1 = FeatureCode::BRIGHTNESS;
-        let code2 = FeatureCode::new(0x00400);
+        let code2 = FeatureCode::new(0x400);
         let code3 = FeatureCode::CONTRAST;
 
         assert_eq!(code1, code2);
@@ -537,20 +537,20 @@ mod tests {
     #[test]
     fn test_all_hex_digits_encode() {
         // Test encoding all hex digits 0-F
-        assert_eq!(FeatureCode::new(0x01234).encode(), *b"01234");
+        assert_eq!(FeatureCode::new(0x1234).encode(), *b"01234");
         assert_eq!(FeatureCode::new(0x56789).encode(), *b"56789");
         assert_eq!(FeatureCode::new(0xABCDE).encode(), *b":;<=>");
-        assert_eq!(FeatureCode::new(0x0000F).encode(), *b"0000?");
+        assert_eq!(FeatureCode::new(0xF).encode(), *b"0000?");
     }
 
     #[test]
     fn test_encode_special_chars() {
         // 0xA = ':', 0xB = ';', 0xC = '<', 0xD = '=', 0xE = '>', 0xF = '?'
-        assert_eq!(FeatureCode::new(0x00A00).encode(), *b"00:00");
-        assert_eq!(FeatureCode::new(0x00B00).encode(), *b"00;00");
-        assert_eq!(FeatureCode::new(0x00C00).encode(), *b"00<00");
-        assert_eq!(FeatureCode::new(0x00D00).encode(), *b"00=00");
-        assert_eq!(FeatureCode::new(0x00E00).encode(), *b"00>00");
-        assert_eq!(FeatureCode::new(0x00F00).encode(), *b"00?00");
+        assert_eq!(FeatureCode::new(0xA00).encode(), *b"00:00");
+        assert_eq!(FeatureCode::new(0xB00).encode(), *b"00;00");
+        assert_eq!(FeatureCode::new(0xC00).encode(), *b"00<00");
+        assert_eq!(FeatureCode::new(0xD00).encode(), *b"00=00");
+        assert_eq!(FeatureCode::new(0xE00).encode(), *b"00>00");
+        assert_eq!(FeatureCode::new(0xF00).encode(), *b"00?00");
     }
 }
