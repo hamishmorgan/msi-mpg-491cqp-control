@@ -442,7 +442,7 @@ pub fn decode_u32(bytes: &[u8; 8]) -> Result<u32> {
 /// use msi_core::encoding::bcd_ascii;
 ///
 /// assert_eq!(bcd_ascii::encode_u64(0x0000000000000000), *b"0000000000000000");
-/// assert_eq!(bcd_ascii::encode_u64(0x123456789ABCDEF0), *b"123456789:;<=>;0");
+/// assert_eq!(bcd_ascii::encode_u64(0x123456789ABCDEF0), *b"123456789:;<=>?0");
 /// assert_eq!(bcd_ascii::encode_u64(0xFFFFFFFFFFFFFFFF), *b"????????????????");
 /// ```
 #[inline]
@@ -479,7 +479,7 @@ pub const fn encode_u64(value: u64) -> [u8; 16] {
 /// use msi_core::encoding::bcd_ascii;
 ///
 /// assert_eq!(bcd_ascii::decode_u64(b"0000000000000000").unwrap(), 0x0000000000000000);
-/// assert_eq!(bcd_ascii::decode_u64(b"123456789:;<=>;0").unwrap(), 0x123456789ABCDEF0);
+/// assert_eq!(bcd_ascii::decode_u64(b"123456789:;<=>?0").unwrap(), 0x123456789ABCDEF0);
 /// assert_eq!(bcd_ascii::decode_u64(b"????????????????").unwrap(), 0xFFFFFFFFFFFFFFFF);
 /// ```
 #[inline]
@@ -845,7 +845,7 @@ mod tests {
         #[test]
         fn encode_values() {
             assert_eq!(encode_u64(0x0000000000000000), *b"0000000000000000");
-            assert_eq!(encode_u64(0x123456789ABCDEF0), *b"123456789:;<=>;0");
+            assert_eq!(encode_u64(0x123456789ABCDEF0), *b"123456789:;<=>?0");
             assert_eq!(encode_u64(0xDEADBEEFCAFEBABE), *b"=>:=;>>?<:?>;:;>");
             assert_eq!(encode_u64(0xFFFFFFFFFFFFFFFF), *b"????????????????");
         }
@@ -853,7 +853,7 @@ mod tests {
         #[test]
         fn decode_values() {
             assert_eq!(decode_u64(b"0000000000000000").unwrap(), 0x0000000000000000);
-            assert_eq!(decode_u64(b"123456789:;<=>;0").unwrap(), 0x123456789ABCDEF0);
+            assert_eq!(decode_u64(b"123456789:;<=>?0").unwrap(), 0x123456789ABCDEF0);
             assert_eq!(decode_u64(b"=>:=;>>?<:?>;:;>").unwrap(), 0xDEADBEEFCAFEBABE);
             assert_eq!(decode_u64(b"????????????????").unwrap(), 0xFFFFFFFFFFFFFFFF);
         }
