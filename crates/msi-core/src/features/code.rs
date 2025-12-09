@@ -3,9 +3,9 @@
 use crate::encoding::bcd_ascii;
 use crate::error::{MonitorError, Result};
 
-/// Feature code (5-byte ASCII-hex encoded value)
+/// Feature code (5-byte BCD-ASCII encoded value)
 ///
-/// MSI uses a custom ASCII-hex encoding where each hex nibble is represented
+/// MSI uses a custom BCD-ASCII encoding where each hex nibble is represented
 /// as an ASCII character by adding 0x30. See [`crate::encoding::bcd_ascii`]
 /// for details.
 ///
@@ -20,9 +20,31 @@ impl FeatureCode {
     /// Maximum value for a 5-nibble (20-bit) feature code
     pub const MAX_VALUE: u32 = 0xFFFFF;
 
-    /// Create from 5-byte array (const-friendly)
+    /// Create from 5-byte array (const-friendly, no validation)
+    ///
+    /// Use this for compile-time constants or when parsing from trusted sources.
+    /// For validating input, use [`Self::try_from_bytes`] instead.
     pub const fn from_bytes(bytes: [u8; 5]) -> Self {
         Self(bytes)
+    }
+
+    /// Create from 5-byte array with validation
+    ///
+    /// Returns `None` if any byte is not a valid BCD-ASCII nibble (0x30-0x3F).
+    ///
+    /// # Example
+    /// ```
+    /// # use msi_core::features::FeatureCode;
+    /// assert!(FeatureCode::try_from_bytes(*b"00400").is_some());
+    /// assert!(FeatureCode::try_from_bytes(*b"008>0").is_some());
+    /// assert!(FeatureCode::try_from_bytes(*b"ABCDE").is_none()); // 'A'-'E' invalid
+    /// ```
+    pub fn try_from_bytes(bytes: [u8; 5]) -> Option<Self> {
+        if bcd_ascii::is_decodable(&bytes) {
+            Some(Self(bytes))
+        } else {
+            None
+        }
     }
 
     /// Create from hex value (runtime)
@@ -45,18 +67,46 @@ impl FeatureCode {
         Ok(Self(bcd_ascii::encode_n::<5>(hex)))
     }
 
+    /// Check if this feature code contains valid BCD-ASCII bytes
+    ///
+    /// Returns `true` if all bytes are in the valid range (0x30-0x3F).
+    /// Codes created via [`Self::from_hex`] are always valid. Codes created
+    /// via [`Self::from_bytes`] may be invalid if arbitrary bytes were used.
+    ///
+    /// # Example
+    /// ```
+    /// # use msi_core::features::FeatureCode;
+    /// assert!(FeatureCode::BRIGHTNESS.is_valid());
+    /// assert!(FeatureCode::from_bytes(*b"00400").is_valid());
+    /// assert!(!FeatureCode::from_bytes(*b"ABCDE").is_valid());
+    /// ```
+    pub fn is_valid(&self) -> bool {
+        bcd_ascii::is_decodable(&self.0)
+    }
+
     /// Get as byte slice
     pub const fn as_bytes(&self) -> &[u8; 5] {
         &self.0
     }
 
     /// Get as string slice
+    ///
+    /// # Safety Note
+    ///
+    /// This uses unsafe `from_utf8_unchecked` because all possible byte values
+    /// (0x00-0xFF) in this position are valid single-byte UTF-8. However, the
+    /// resulting string may contain non-printable characters if the code was
+    /// created with invalid bytes via [`Self::from_bytes`].
     pub fn as_str(&self) -> &str {
-        // Safety: Bytes are always valid ASCII (0x30-0x3F) from encoding
+        // Safety: All single bytes 0x00-0xFF are valid UTF-8 (as single-byte sequences)
         unsafe { std::str::from_utf8_unchecked(&self.0) }
     }
 
     /// Decode to hex value
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if any byte is not a valid BCD-ASCII nibble.
     ///
     /// # Example
     /// ```
@@ -440,6 +490,42 @@ mod tests {
     fn test_from_bytes() {
         let code = FeatureCode::from_bytes(*b"00400");
         assert_eq!(code, FeatureCode::BRIGHTNESS);
+    }
+
+    #[test]
+    fn test_try_from_bytes() {
+        // Valid BCD-ASCII codes
+        assert!(FeatureCode::try_from_bytes(*b"00400").is_some());
+        assert!(FeatureCode::try_from_bytes(*b"008>0").is_some());
+        assert!(FeatureCode::try_from_bytes(*b"?????").is_some());
+
+        // Invalid - letters are not valid BCD-ASCII
+        assert!(FeatureCode::try_from_bytes(*b"ABCDE").is_none());
+        assert!(FeatureCode::try_from_bytes(*b"00ABC").is_none());
+
+        // Invalid - bytes below 0x30
+        assert!(FeatureCode::try_from_bytes(*b"/////").is_none());
+        assert!(FeatureCode::try_from_bytes([0x00, 0x30, 0x30, 0x30, 0x30]).is_none());
+
+        // Invalid - bytes above 0x3F
+        assert!(FeatureCode::try_from_bytes(*b"@@@@@").is_none());
+    }
+
+    #[test]
+    fn test_is_valid() {
+        // Valid codes (from constants)
+        assert!(FeatureCode::BRIGHTNESS.is_valid());
+        assert!(FeatureCode::KVM_MODE.is_valid());
+        assert!(FeatureCode::AI_VISION.is_valid());
+
+        // Valid from bytes
+        assert!(FeatureCode::from_bytes(*b"00400").is_valid());
+        assert!(FeatureCode::from_bytes(*b"008>0").is_valid());
+
+        // Invalid from bytes
+        assert!(!FeatureCode::from_bytes(*b"ABCDE").is_valid());
+        assert!(!FeatureCode::from_bytes([0x00, 0x30, 0x30, 0x30, 0x30]).is_valid());
+        assert!(!FeatureCode::from_bytes([0x40, 0x30, 0x30, 0x30, 0x30]).is_valid());
     }
 
     #[test]
