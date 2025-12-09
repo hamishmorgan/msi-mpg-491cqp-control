@@ -431,6 +431,69 @@ pub fn decode_u32(bytes: &[u8; 8]) -> Result<u32> {
 }
 
 // ============================================================================
+// 64-bit Operations
+// ============================================================================
+
+/// Encode a `u64` value to 16 BCD-ASCII bytes.
+///
+/// # Examples
+///
+/// ```
+/// use msi_core::encoding::bcd_ascii;
+///
+/// assert_eq!(bcd_ascii::encode_u64(0x0000000000000000), *b"0000000000000000");
+/// assert_eq!(bcd_ascii::encode_u64(0x123456789ABCDEF0), *b"123456789:;<=>;0");
+/// assert_eq!(bcd_ascii::encode_u64(0xFFFFFFFFFFFFFFFF), *b"????????????????");
+/// ```
+#[inline]
+pub const fn encode_u64(value: u64) -> [u8; 16] {
+    [
+        Nibble::from_masked(((value >> 60) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 56) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 52) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 48) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 44) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 40) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 36) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 32) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 28) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 24) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 20) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 16) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 12) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 8) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked(((value >> 4) & 0xF) as u8).to_ascii(),
+        Nibble::from_masked((value & 0xF) as u8).to_ascii(),
+    ]
+}
+
+/// Decode 16 BCD-ASCII bytes to a `u64` value.
+///
+/// # Errors
+///
+/// Returns an error if any byte is outside the valid range (0x30-0x3F).
+///
+/// # Examples
+///
+/// ```
+/// use msi_core::encoding::bcd_ascii;
+///
+/// assert_eq!(bcd_ascii::decode_u64(b"0000000000000000").unwrap(), 0x0000000000000000);
+/// assert_eq!(bcd_ascii::decode_u64(b"123456789:;<=>;0").unwrap(), 0x123456789ABCDEF0);
+/// assert_eq!(bcd_ascii::decode_u64(b"????????????????").unwrap(), 0xFFFFFFFFFFFFFFFF);
+/// ```
+#[inline]
+pub fn decode_u64(bytes: &[u8; 16]) -> Result<u64> {
+    let mut result: u64 = 0;
+    for (i, &byte) in bytes.iter().enumerate() {
+        let nibble = decode_nibble(byte)?;
+        let shift = (15 - i) * 4;
+        result |= (nibble.value() as u64) << shift;
+    }
+    Ok(result)
+}
+
+// ============================================================================
 // Variable-width Operations (for FeatureCode compatibility)
 // ============================================================================
 
@@ -771,6 +834,43 @@ mod tests {
             for &value in &test_values {
                 let encoded = encode_u32(value);
                 let decoded = decode_u32(&encoded).unwrap();
+                assert_eq!(decoded, value);
+            }
+        }
+    }
+
+    mod u64_encoding {
+        use super::*;
+
+        #[test]
+        fn encode_values() {
+            assert_eq!(encode_u64(0x0000000000000000), *b"0000000000000000");
+            assert_eq!(encode_u64(0x123456789ABCDEF0), *b"123456789:;<=>;0");
+            assert_eq!(encode_u64(0xDEADBEEFCAFEBABE), *b"=>:=;>>?<:?>;:;>");
+            assert_eq!(encode_u64(0xFFFFFFFFFFFFFFFF), *b"????????????????");
+        }
+
+        #[test]
+        fn decode_values() {
+            assert_eq!(decode_u64(b"0000000000000000").unwrap(), 0x0000000000000000);
+            assert_eq!(decode_u64(b"123456789:;<=>;0").unwrap(), 0x123456789ABCDEF0);
+            assert_eq!(decode_u64(b"=>:=;>>?<:?>;:;>").unwrap(), 0xDEADBEEFCAFEBABE);
+            assert_eq!(decode_u64(b"????????????????").unwrap(), 0xFFFFFFFFFFFFFFFF);
+        }
+
+        #[test]
+        fn roundtrip_sample() {
+            let test_values: [u64; 6] = [
+                0x0000000000000000,
+                0x0000000000000001,
+                0x123456789ABCDEF0,
+                0xDEADBEEFCAFEBABE,
+                0xFEDCBA9876543210,
+                0xFFFFFFFFFFFFFFFF,
+            ];
+            for &value in &test_values {
+                let encoded = encode_u64(value);
+                let decoded = decode_u64(&encoded).unwrap();
                 assert_eq!(decoded, value);
             }
         }
