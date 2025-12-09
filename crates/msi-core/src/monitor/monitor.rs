@@ -207,6 +207,30 @@ impl Monitor {
         }
     }
 
+    /// Get raw feature response bytes (for debugging/testing)
+    ///
+    /// **WARNING:** This bypasses all parsing and validation. Use only for
+    /// debugging unknown features. The returned bytes include the full USB
+    /// HID response.
+    ///
+    /// # Example
+    /// ```no_run
+    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::features::FeatureCode;
+    /// # use msi_core::types::DeviceIndex;
+    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// let raw = monitor.get_feature_raw(FeatureCode::BRIGHTNESS).unwrap();
+    /// println!("Raw bytes: {:?}", raw);
+    /// ```
+    pub fn get_feature_raw(&self, code: FeatureCode) -> Result<Vec<u8>> {
+        tracing::warn!(feature = %code, "Reading RAW feature bytes (dangerous)");
+        
+        let dev = self.device.lock();
+        let response = dev.get_feature(code)?;
+        
+        Ok(response.to_vec())
+    }
+
     /// Set feature value by code (with validation)
     ///
     /// # Example

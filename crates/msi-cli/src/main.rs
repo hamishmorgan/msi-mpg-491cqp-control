@@ -87,6 +87,23 @@ enum Command {
         #[arg(short = 'r', long)]
         readable: bool,
     },
+
+    /// ⚠️  DANGER: Read raw feature code and show byte response
+    ///
+    /// This reads an arbitrary feature code and returns the raw response
+    /// bytes. Non-printable characters are shown as hex escapes (e.g., \x0d).
+    ///
+    /// WARNING: Reading unknown feature codes may have unexpected side effects.
+    /// Use only for debugging and testing.
+    ///
+    /// Example:
+    ///   msi-monitor dangerously-read-raw-feature 0x2A0
+    ///   msi-monitor dangerously-read-raw-feature 0x8E0
+    #[command(name = "dangerously-read-raw-feature")]
+    DangerouslyReadRawFeature {
+        /// Feature code in hex (e.g., 0x2A0) or decimal (e.g., 672)
+        code: String,
+    },
 }
 
 fn output_features_json(features: &[&msi_core::features::Feature]) -> Result<()> {
@@ -164,6 +181,9 @@ fn main() -> Result<()> {
             writable,
             readable,
         } => cmd_features(category, writable, readable, no_color, json),
+        Command::DangerouslyReadRawFeature { code } => {
+            cmd_dangerous_raw_read(device_index, &code, json)
+        }
     }
 }
 
@@ -517,6 +537,74 @@ fn cmd_features(
     println!("{}", table);
 
     Ok(())
+}
+
+fn cmd_dangerous_raw_read(device_index: DeviceIndex, code_str: &str, json: bool) -> Result<()> {
+    use msi_core::features::FeatureCode;
+
+    // Parse the code (supports 0x prefix for hex, otherwise decimal)
+    let code_value = if let Some(hex_str) = code_str.strip_prefix("0x") {
+        u32::from_str_radix(hex_str, 16)
+    } else if let Some(hex_str) = code_str.strip_prefix("0X") {
+        u32::from_str_radix(hex_str, 16)
+    } else {
+        code_str.parse::<u32>()
+    }
+    .map_err(|e| msi_core::MonitorError::ParseError(format!("Invalid code '{}': {}", code_str, e)))?;
+
+    let feature_code = FeatureCode::try_new(code_value).ok_or_else(|| {
+        msi_core::MonitorError::ParseError(format!(
+            "Code 0x{:X} exceeds maximum value 0x{:X}",
+            code_value,
+            FeatureCode::MAX_VALUE
+        ))
+    })?;
+
+    eprintln!("⚠️  WARNING: Reading raw feature code 0x{:X}", code_value);
+    eprintln!("⚠️  This may have unexpected side effects!");
+    eprintln!();
+
+    let monitor = Monitor::open(device_index)?;
+    let raw_bytes = monitor.get_feature_raw(feature_code)?;
+
+    // Format output - printable chars as-is, non-printable as \xHH
+    let formatted = format_bytes_with_escapes(&raw_bytes);
+
+    if json {
+        use serde_json::json;
+        let hex_bytes: Vec<String> = raw_bytes.iter().map(|b| format!("{:02x}", b)).collect();
+        let value_json = json!({
+            "code": format!("0x{:X}", code_value),
+            "raw_bytes": hex_bytes,
+            "formatted": formatted,
+            "length": raw_bytes.len(),
+        });
+        let json_str = serde_json::to_string_pretty(&value_json)
+            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+        println!("{}", json_str);
+    } else {
+        println!("Code: 0x{:X}", code_value);
+        println!("Length: {} bytes", raw_bytes.len());
+        println!("Raw hex: {}", raw_bytes.iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(" "));
+        println!("Formatted: {}", formatted);
+    }
+
+    Ok(())
+}
+
+/// Format bytes showing printable ASCII as-is and non-printable as \xHH escapes
+fn format_bytes_with_escapes(bytes: &[u8]) -> String {
+    let mut result = String::new();
+    for &byte in bytes {
+        if byte >= 0x20 && byte <= 0x7E {
+            // Printable ASCII
+            result.push(byte as char);
+        } else {
+            // Non-printable - show as \xHH
+            result.push_str(&format!("\\x{:02x}", byte));
+        }
+    }
+    result
 }
 
 /// Display a composite feature group with sub-features
