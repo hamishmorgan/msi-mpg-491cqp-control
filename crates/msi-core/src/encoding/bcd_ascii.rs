@@ -266,11 +266,11 @@ pub const fn encode_nibble(nibble: Nibble) -> u8 {
 #[inline]
 pub fn decode_nibble(byte: u8) -> Result<Nibble> {
     if (MIN_ENCODED..=MAX_ENCODED).contains(&byte) {
-        // Safety: subtraction result is always 0x0-0xF
+        // Invariant: subtraction result is always 0x0-0xF
         Ok(Nibble(byte - ASCII_OFFSET))
     } else {
         Err(MonitorError::ProtocolError(format!(
-            "Invalid ASCII-hex byte: 0x{:02X} (expected 0x30-0x3F)",
+            "Invalid BCD-ASCII byte: 0x{:02X} (expected 0x30-0x3F)",
             byte
         )))
     }
@@ -587,6 +587,8 @@ pub const fn is_decodable_byte(byte: u8) -> bool {
 
 /// Check if all bytes in a slice are decodable BCD-ASCII nibbles.
 ///
+/// Returns `true` for an empty slice (vacuously true).
+///
 /// # Examples
 ///
 /// ```
@@ -594,6 +596,7 @@ pub const fn is_decodable_byte(byte: u8) -> bool {
 ///
 /// assert!(bcd_ascii::is_decodable(b"00400"));
 /// assert!(bcd_ascii::is_decodable(b"008>0"));
+/// assert!(bcd_ascii::is_decodable(b""));  // empty is vacuously true
 /// assert!(!bcd_ascii::is_decodable(b"00ABC"));
 /// ```
 #[inline]
@@ -758,6 +761,18 @@ mod tests {
                 assert_eq!(decoded, i);
             }
         }
+
+        #[test]
+        fn decode_invalid() {
+            // First byte invalid
+            assert!(decode_u8(b"@0").is_err());
+            assert!(decode_u8(b"/0").is_err());
+            // Second byte invalid
+            assert!(decode_u8(b"0@").is_err());
+            assert!(decode_u8(b"0/").is_err());
+            // Both invalid
+            assert!(decode_u8(b"AB").is_err());
+        }
     }
 
     mod u16_encoding {
@@ -800,6 +815,17 @@ mod tests {
             assert_eq!(encode_u16(0x08A0), *b"08:0"); // HDMI CEC
             assert_eq!(encode_u16(0x02B0), *b"02;0"); // AI Vision
         }
+
+        #[test]
+        fn decode_invalid() {
+            // Invalid byte at each position
+            assert!(decode_u16(b"@000").is_err());
+            assert!(decode_u16(b"0@00").is_err());
+            assert!(decode_u16(b"00@0").is_err());
+            assert!(decode_u16(b"000@").is_err());
+            // Letters not valid
+            assert!(decode_u16(b"ABCD").is_err());
+        }
     }
 
     mod u32_encoding {
@@ -837,6 +863,15 @@ mod tests {
                 assert_eq!(decoded, value);
             }
         }
+
+        #[test]
+        fn decode_invalid() {
+            // Invalid byte at first and last positions
+            assert!(decode_u32(b"@0000000").is_err());
+            assert!(decode_u32(b"0000000@").is_err());
+            // Letters not valid
+            assert!(decode_u32(b"DEADBEEF").is_err());
+        }
     }
 
     mod u64_encoding {
@@ -873,6 +908,15 @@ mod tests {
                 let decoded = decode_u64(&encoded).unwrap();
                 assert_eq!(decoded, value);
             }
+        }
+
+        #[test]
+        fn decode_invalid() {
+            // Invalid byte at first and last positions
+            assert!(decode_u64(b"@000000000000000").is_err());
+            assert!(decode_u64(b"000000000000000@").is_err());
+            // Letters not valid
+            assert!(decode_u64(b"DEADBEEFCAFEBABE").is_err());
         }
     }
 
@@ -944,12 +988,29 @@ mod tests {
 
         #[test]
         fn is_decodable_test() {
+            // Valid encodings
             assert!(is_decodable(b"00400"));
             assert!(is_decodable(b"008>0"));
             assert!(is_decodable(b"????"));
 
+            // Empty slice is vacuously true
+            assert!(is_decodable(b""));
+
+            // Invalid: letters
             assert!(!is_decodable(b"00ABC")); // 'A', 'B', 'C' are not decodable
+            assert!(!is_decodable(b"DEADBEEF"));
+
+            // Invalid: null bytes
             assert!(!is_decodable(b"\x00\x00"));
+
+            // Invalid: just below/above the valid range
+            assert!(!is_decodable(b"//")); // 0x2F is just below 0x30
+            assert!(!is_decodable(b"@@")); // 0x40 is just above 0x3F
+
+            // Single valid/invalid bytes
+            assert!(is_decodable(b"0"));
+            assert!(is_decodable(b"?"));
+            assert!(!is_decodable(b"A"));
         }
     }
 }
