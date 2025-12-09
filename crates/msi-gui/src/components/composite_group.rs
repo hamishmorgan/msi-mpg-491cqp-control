@@ -192,7 +192,7 @@ mod tests {
             name,
             display_name: name,
             description: "",
-            parent_code: FeatureCode::from_bytes([0x10, 0x00, 0x00, 0x00, 0x00]),
+            parent_code: FeatureCode::new(0x100), // Arbitrary test value
             value_offset: offset,
             constraint,
             enabled_when: EnableCondition::Always,

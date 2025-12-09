@@ -824,21 +824,9 @@ fn create_feature_list() -> Vec<Feature> {
             read_only: false,
             locked_when: LockCondition::Never,
         },
-        Feature {
-            code: FeatureCode::ASPECT_RATIO,
-            name: "aspect_ratio",
-            display_name: "Aspect Ratio Mode",
-            category: Category::Input,
-            description: "Display scaling and aspect ratio behavior for non-native resolutions",
-            constraint: Constraint::EnumWithDisabled {
-                values: &[0, 1, 2, 3, 6],
-                names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
-                disabled_indices: &[3], // 1:1 (index 3) doesn't work
-            },
-            group: None,
-            read_only: false,
-            locked_when: LockCondition::Never,
-        },
+        // NOTE: ASPECT_RATIO was removed - it was a duplicate of OPTIX_SCOPE
+        // The monitor doesn't have separate screen aspect ratio control.
+        // The "aspect ratio" feature in OptixScope refers to the zoom window shape.
         // ====================================================================
         // Power & Connectivity
         // ====================================================================
@@ -1843,7 +1831,7 @@ mod tests {
     #[test]
     fn test_registry_get_nonexistent() {
         // Create a feature code that doesn't exist
-        let invalid_code = FeatureCode::from_hex(0xFFFFF).unwrap();
+        let invalid_code = FeatureCode::new(0xFFFFF);
         assert!(FEATURE_REGISTRY.get(&invalid_code).is_none());
         assert!(
             FEATURE_REGISTRY

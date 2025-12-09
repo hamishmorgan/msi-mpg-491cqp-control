@@ -1,7 +1,7 @@
 //! Feature code type and constants
 
 use crate::encoding::bcd_ascii;
-use crate::error::{MonitorError, Result};
+use crate::error::Result;
 
 /// Feature code identifier (20-bit value)
 ///
@@ -25,7 +25,7 @@ use crate::error::{MonitorError, Result};
 /// assert_eq!(FeatureCode::BRIGHTNESS.encode(), *b"00400");
 /// assert_eq!(FeatureCode::KVM_MODE.encode(), *b"008>0");
 /// ```
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Copy, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct FeatureCode(u32);
 
 impl FeatureCode {
@@ -185,16 +185,23 @@ impl FeatureCode {
     /// Adaptive Sync / FreeSync (0x280)
     pub const ADAPTIVE_SYNC: Self = Self(0x280);
 
-    /// Aspect Ratio (0x2A0)
-    pub const ASPECT_RATIO: Self = Self(0x2A0);
-
     /// Night Vision / AI Vision (0x2B0)
     /// Modes: 0=off, 1=normal, 2=strong, 3=strongest, 4=ai
     pub const AI_VISION: Self = Self(0x2B0);
 
     /// OptixScope - Aiming scope overlay (0x2A0)
-    /// Note: Same code as ASPECT_RATIO - may be mode-dependent
+    ///
+    /// Magnified zoom window with configurable size (Small/Medium/Large) and
+    /// aspect ratio (16:9, 4:3, 1:1) for precision aiming. The "aspect ratio"
+    /// values control the zoom window shape, not screen display scaling.
+    ///
+    /// Note: Previously incorrectly duplicated as ASPECT_RATIO. The monitor
+    /// does not appear to have a separate screen aspect ratio control feature.
     pub const OPTIX_SCOPE: Self = Self(0x2A0);
+
+    // REMOVED: ASPECT_RATIO was a duplicate of OPTIX_SCOPE
+    // The "aspect ratio" in OptixScope refers to the zoom window, not screen scaling
+    // If you need ASPECT_RATIO, use OPTIX_SCOPE instead
 
     // ========================================================================
     // Professional Color & Display Settings (0x300-0x3F0)
@@ -381,67 +388,21 @@ impl FeatureCode {
     pub const TASKBAR_DETECTION: Self = Self(0xB90);
 }
 
+impl std::fmt::Debug for FeatureCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "FeatureCode(0x{:05X})", self.0)
+    }
+}
+
 impl std::fmt::Display for FeatureCode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "0x{:05X}", self.0)
     }
 }
 
-// Legacy API compatibility - these will be removed after migration
-impl FeatureCode {
-    /// Decode from BCD-ASCII bytes (legacy name)
-    #[doc(hidden)]
-    #[deprecated(since = "0.2.0", note = "use `decode` instead")]
-    pub fn from_bytes(bytes: [u8; 5]) -> Self {
-        Self::decode(&bytes).expect("invalid BCD-ASCII bytes")
-    }
-
-    /// Decode from BCD-ASCII bytes with validation (legacy name)
-    #[doc(hidden)]
-    #[deprecated(since = "0.2.0", note = "use `decode` instead")]
-    pub fn try_from_bytes(bytes: [u8; 5]) -> Option<Self> {
-        Self::decode(&bytes).ok()
-    }
-
-    /// Create from hex value (legacy name)
-    #[doc(hidden)]
-    #[deprecated(since = "0.2.0", note = "use `new` or `try_new` instead")]
-    pub fn from_hex(hex: u32) -> Result<Self> {
-        Self::try_new(hex).ok_or_else(|| {
-            MonitorError::ProtocolError(format!(
-                "Feature code out of range: 0x{:X} (max 0x{:X})",
-                hex,
-                Self::MAX_VALUE
-            ))
-        })
-    }
-
-    /// Get hex value (legacy name)
-    #[doc(hidden)]
-    #[deprecated(since = "0.2.0", note = "use `value` instead")]
-    pub fn to_hex(&self) -> Result<u32> {
-        Ok(self.0)
-    }
-
-    /// Encode to bytes (legacy name)
-    #[doc(hidden)]
-    #[deprecated(since = "0.2.0", note = "use `encode` instead")]
-    pub fn as_bytes(&self) -> [u8; 5] {
-        self.encode()
-    }
-
-    /// Get as string (legacy - now allocates)
-    #[doc(hidden)]
-    #[deprecated(since = "0.2.0", note = "use `as_encoded_str` instead")]
-    pub fn as_str(&self) -> String {
-        self.as_encoded_str()
-    }
-
-    /// Always valid now (legacy)
-    #[doc(hidden)]
-    #[deprecated(since = "0.2.0", note = "no longer needed - all FeatureCodes are valid")]
-    pub fn is_valid(&self) -> bool {
-        true
+impl From<FeatureCode> for u32 {
+    fn from(code: FeatureCode) -> u32 {
+        code.0
     }
 }
 
@@ -552,5 +513,36 @@ mod tests {
         assert_eq!(FeatureCode::new(0xD00).encode(), *b"00=00");
         assert_eq!(FeatureCode::new(0xE00).encode(), *b"00>00");
         assert_eq!(FeatureCode::new(0xF00).encode(), *b"00?00");
+    }
+
+    #[test]
+    fn test_debug_format() {
+        assert_eq!(format!("{:?}", FeatureCode::BRIGHTNESS), "FeatureCode(0x00400)");
+        assert_eq!(format!("{:?}", FeatureCode::KVM_MODE), "FeatureCode(0x008E0)");
+    }
+
+    #[test]
+    fn test_ord() {
+        assert!(FeatureCode::BRIGHTNESS < FeatureCode::CONTRAST);
+        assert!(FeatureCode::new(0x100) < FeatureCode::new(0x200));
+
+        let mut codes = vec![
+            FeatureCode::KVM_MODE,
+            FeatureCode::BRIGHTNESS,
+            FeatureCode::CONTRAST,
+        ];
+        codes.sort();
+        assert_eq!(codes, vec![
+            FeatureCode::BRIGHTNESS,
+            FeatureCode::CONTRAST,
+            FeatureCode::KVM_MODE,
+        ]);
+    }
+
+    #[test]
+    fn test_from_trait() {
+        let code = FeatureCode::BRIGHTNESS;
+        let value: u32 = code.into();
+        assert_eq!(value, 0x400);
     }
 }
