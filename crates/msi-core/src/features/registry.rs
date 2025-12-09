@@ -628,7 +628,7 @@ fn create_feature_list() -> Vec<Feature> {
             name: "aspect_ratio",
             display_name: "Aspect Ratio",
             category: Category::Input,
-            description: "Display scaling and aspect ratio behavior for non-native resolutions",
+            description: "Display scaling and aspect ratio behavior for non-native resolutions (confirmed working, not OptixScope - that uses a different unknown code)",
             constraint: Constraint::Enum {
                 values: &[0, 1, 2, 3, 6],
                 names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
