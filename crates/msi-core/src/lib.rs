@@ -28,6 +28,7 @@
 //! ```
 
 pub mod device;
+pub mod encoding;
 pub mod error;
 pub mod features;
 pub mod logging;

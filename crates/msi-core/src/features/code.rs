@@ -1,10 +1,14 @@
 //! Feature code type and constants
 
+use crate::encoding::ascii_hex;
 use crate::error::{MonitorError, Result};
 
-/// Feature code (5-byte ASCII-encoded hex)
+/// Feature code (5-byte ASCII-hex encoded value)
 ///
-/// MSI uses a custom encoding where hex digits are represented as ASCII:
+/// MSI uses a custom ASCII-hex encoding where each hex nibble is represented
+/// as an ASCII character by adding 0x30. See [`crate::encoding::ascii_hex`]
+/// for details.
+///
 /// - 0x0-0x9 → '0'-'9' (0x30-0x39)
 /// - 0xA-0xF → ':;<=>?' (0x3A-0x3F)
 ///
@@ -13,6 +17,9 @@ use crate::error::{MonitorError, Result};
 pub struct FeatureCode([u8; 5]);
 
 impl FeatureCode {
+    /// Maximum value for a 5-nibble (20-bit) feature code
+    pub const MAX_VALUE: u32 = 0xFFFFF;
+
     /// Create from 5-byte array (const-friendly)
     pub const fn from_bytes(bytes: [u8; 5]) -> Self {
         Self(bytes)
@@ -27,21 +34,15 @@ impl FeatureCode {
     /// assert_eq!(code.as_str(), "00400");
     /// ```
     pub fn from_hex(hex: u32) -> Result<Self> {
-        if hex > 0xFFFFF {
+        if hex > Self::MAX_VALUE {
             return Err(MonitorError::ProtocolError(format!(
-                "Feature code out of range: 0x{:X}",
-                hex
+                "Feature code out of range: 0x{:X} (max 0x{:X})",
+                hex,
+                Self::MAX_VALUE
             )));
         }
 
-        let mut bytes = [0u8; 5];
-        for (i, byte) in bytes.iter_mut().enumerate() {
-            let shift = (4 - i) * 4;
-            let digit = ((hex >> shift) & 0xF) as u8;
-            *byte = encode_hex_digit(digit);
-        }
-
-        Ok(Self(bytes))
+        Ok(Self(ascii_hex::encode_n::<5>(hex)))
     }
 
     /// Get as byte slice
@@ -51,7 +52,7 @@ impl FeatureCode {
 
     /// Get as string slice
     pub fn as_str(&self) -> &str {
-        // Safety: Bytes are always valid ASCII from encoding
+        // Safety: Bytes are always valid ASCII (0x30-0x3F) from encoding
         unsafe { std::str::from_utf8_unchecked(&self.0) }
     }
 
@@ -64,13 +65,7 @@ impl FeatureCode {
     /// assert_eq!(code.to_hex().unwrap(), 0x00400);
     /// ```
     pub fn to_hex(&self) -> Result<u32> {
-        let mut result = 0u32;
-        for (i, &byte) in self.0.iter().enumerate() {
-            let digit = decode_hex_digit(byte)?;
-            let shift = (4 - i) * 4;
-            result |= (digit as u32) << shift;
-        }
-        Ok(result)
+        ascii_hex::decode_n::<5>(&self.0)
     }
 
     // ========================================================================
@@ -361,26 +356,6 @@ impl FeatureCode {
 impl std::fmt::Display for FeatureCode {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.as_str())
-    }
-}
-
-// Helper functions for hex encoding/decoding
-
-/// Encode hex digit to MSI ASCII (hex + 0x30)
-const fn encode_hex_digit(digit: u8) -> u8 {
-    debug_assert!(digit <= 0xF);
-    digit + 0x30
-}
-
-/// Decode MSI ASCII to hex digit
-fn decode_hex_digit(ascii: u8) -> Result<u8> {
-    if (0x30..=0x3F).contains(&ascii) {
-        Ok(ascii - 0x30)
-    } else {
-        Err(MonitorError::ProtocolError(format!(
-            "Invalid hex digit: 0x{:02X}",
-            ascii
-        )))
     }
 }
 
