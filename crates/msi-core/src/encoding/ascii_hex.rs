@@ -34,7 +34,7 @@
 //! use msi_core::encoding::ascii_hex::{self, Nibble};
 //!
 //! // Encode a single nibble (type-safe)
-//! let nibble = Nibble::new(0xE).unwrap();
+//! let nibble = Nibble::try_new(0xE).unwrap();
 //! assert_eq!(ascii_hex::encode_nibble(nibble), b'>');
 //!
 //! // Encode a u16 value
@@ -84,11 +84,11 @@ const MAX_ENCODED: u8 = 0x3F;
 /// use msi_core::encoding::ascii_hex::Nibble;
 ///
 /// // Create from a value (validates range)
-/// let n = Nibble::new(0xA).unwrap();
+/// let n = Nibble::try_new(0xA).unwrap();
 /// assert_eq!(n.value(), 0xA);
 ///
 /// // Invalid values return None
-/// assert!(Nibble::new(0x10).is_none());
+/// assert!(Nibble::try_new(0x10).is_none());
 ///
 /// // Extract low nibble from a byte
 /// let low = Nibble::low(0xAB);
@@ -108,7 +108,7 @@ impl Nibble {
     /// Maximum nibble value (15)
     pub const MAX: u8 = 0xF;
 
-    /// Create a new `Nibble` from a value.
+    /// Try to create a new `Nibble` from a value.
     ///
     /// Returns `None` if the value is greater than 0xF.
     ///
@@ -117,12 +117,12 @@ impl Nibble {
     /// ```
     /// use msi_core::encoding::ascii_hex::Nibble;
     ///
-    /// assert!(Nibble::new(0x0).is_some());
-    /// assert!(Nibble::new(0xF).is_some());
-    /// assert!(Nibble::new(0x10).is_none());
+    /// assert!(Nibble::try_new(0x0).is_some());
+    /// assert!(Nibble::try_new(0xF).is_some());
+    /// assert!(Nibble::try_new(0x10).is_none());
     /// ```
     #[inline]
-    pub const fn new(value: u8) -> Option<Self> {
+    pub const fn try_new(value: u8) -> Option<Self> {
         if value <= Self::MAX {
             Some(Self(value))
         } else {
@@ -209,7 +209,7 @@ impl TryFrom<u8> for Nibble {
     type Error = MonitorError;
 
     fn try_from(value: u8) -> Result<Self> {
-        Self::new(value).ok_or_else(|| {
+        Self::try_new(value).ok_or_else(|| {
             MonitorError::ProtocolError(format!(
                 "Invalid nibble value: 0x{:02X} (expected 0x00-0x0F)",
                 value
@@ -229,11 +229,11 @@ impl TryFrom<u8> for Nibble {
 /// ```
 /// use msi_core::encoding::ascii_hex::{self, Nibble};
 ///
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::new(0x0).unwrap()), b'0');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::new(0x9).unwrap()), b'9');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::new(0xA).unwrap()), b':');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::new(0xE).unwrap()), b'>');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::new(0xF).unwrap()), b'?');
+/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0x0).unwrap()), b'0');
+/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0x9).unwrap()), b'9');
+/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0xA).unwrap()), b':');
+/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0xE).unwrap()), b'>');
+/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0xF).unwrap()), b'?');
 /// ```
 #[inline]
 pub const fn encode_nibble(nibble: Nibble) -> u8 {
@@ -550,7 +550,7 @@ mod tests {
         #[test]
         fn new_valid() {
             for i in 0..=0xF {
-                let n = Nibble::new(i);
+                let n = Nibble::try_new(i);
                 assert!(n.is_some());
                 assert_eq!(n.unwrap().value(), i);
             }
@@ -558,8 +558,8 @@ mod tests {
 
         #[test]
         fn new_invalid() {
-            assert!(Nibble::new(0x10).is_none());
-            assert!(Nibble::new(0xFF).is_none());
+            assert!(Nibble::try_new(0x10).is_none());
+            assert!(Nibble::try_new(0xFF).is_none());
         }
 
         #[test]
@@ -580,17 +580,17 @@ mod tests {
 
         #[test]
         fn to_ascii() {
-            assert_eq!(Nibble::new(0x0).unwrap().to_ascii(), b'0');
-            assert_eq!(Nibble::new(0x9).unwrap().to_ascii(), b'9');
-            assert_eq!(Nibble::new(0xA).unwrap().to_ascii(), b':');
-            assert_eq!(Nibble::new(0xF).unwrap().to_ascii(), b'?');
+            assert_eq!(Nibble::try_new(0x0).unwrap().to_ascii(), b'0');
+            assert_eq!(Nibble::try_new(0x9).unwrap().to_ascii(), b'9');
+            assert_eq!(Nibble::try_new(0xA).unwrap().to_ascii(), b':');
+            assert_eq!(Nibble::try_new(0xF).unwrap().to_ascii(), b'?');
         }
 
         #[test]
         fn display() {
-            assert_eq!(format!("{}", Nibble::new(0x0).unwrap()), "0");
-            assert_eq!(format!("{}", Nibble::new(0xA).unwrap()), "A");
-            assert_eq!(format!("{}", Nibble::new(0xF).unwrap()), "F");
+            assert_eq!(format!("{}", Nibble::try_new(0x0).unwrap()), "0");
+            assert_eq!(format!("{}", Nibble::try_new(0xA).unwrap()), "A");
+            assert_eq!(format!("{}", Nibble::try_new(0xF).unwrap()), "F");
         }
 
         #[test]
@@ -602,8 +602,8 @@ mod tests {
 
         #[test]
         fn ordering() {
-            let a = Nibble::new(0x5).unwrap();
-            let b = Nibble::new(0xA).unwrap();
+            let a = Nibble::try_new(0x5).unwrap();
+            let b = Nibble::try_new(0xA).unwrap();
             assert!(a < b);
             assert!(b > a);
         }
@@ -616,16 +616,16 @@ mod tests {
         fn encode_all_values() {
             // 0-9 → '0'-'9'
             for i in 0..=9 {
-                let n = Nibble::new(i).unwrap();
+                let n = Nibble::try_new(i).unwrap();
                 assert_eq!(encode_nibble(n), b'0' + i);
             }
             // A-F → ':;<=>?'
-            assert_eq!(encode_nibble(Nibble::new(0xA).unwrap()), b':');
-            assert_eq!(encode_nibble(Nibble::new(0xB).unwrap()), b';');
-            assert_eq!(encode_nibble(Nibble::new(0xC).unwrap()), b'<');
-            assert_eq!(encode_nibble(Nibble::new(0xD).unwrap()), b'=');
-            assert_eq!(encode_nibble(Nibble::new(0xE).unwrap()), b'>');
-            assert_eq!(encode_nibble(Nibble::new(0xF).unwrap()), b'?');
+            assert_eq!(encode_nibble(Nibble::try_new(0xA).unwrap()), b':');
+            assert_eq!(encode_nibble(Nibble::try_new(0xB).unwrap()), b';');
+            assert_eq!(encode_nibble(Nibble::try_new(0xC).unwrap()), b'<');
+            assert_eq!(encode_nibble(Nibble::try_new(0xD).unwrap()), b'=');
+            assert_eq!(encode_nibble(Nibble::try_new(0xE).unwrap()), b'>');
+            assert_eq!(encode_nibble(Nibble::try_new(0xF).unwrap()), b'?');
         }
 
         #[test]
@@ -658,7 +658,7 @@ mod tests {
         #[test]
         fn roundtrip() {
             for i in 0..=0xF {
-                let n = Nibble::new(i).unwrap();
+                let n = Nibble::try_new(i).unwrap();
                 let encoded = encode_nibble(n);
                 let decoded = decode_nibble(encoded).unwrap();
                 assert_eq!(decoded.value(), i);
