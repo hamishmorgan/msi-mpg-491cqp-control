@@ -564,41 +564,41 @@ pub fn decode_n<const N: usize>(bytes: &[u8; N]) -> Result<u32> {
 // Utility Functions
 // ============================================================================
 
-/// Check if a byte is a valid ASCII-hex encoded nibble.
+/// Check if a byte is a decodable BCD-ASCII nibble (0x30-0x3F).
 ///
 /// # Examples
 ///
 /// ```
 /// use msi_core::encoding::bcd_ascii;
 ///
-/// assert!(bcd_ascii::is_valid_byte(b'0'));
-/// assert!(bcd_ascii::is_valid_byte(b'9'));
-/// assert!(bcd_ascii::is_valid_byte(b':'));
-/// assert!(bcd_ascii::is_valid_byte(b'?'));
+/// assert!(bcd_ascii::is_decodable_byte(b'0'));
+/// assert!(bcd_ascii::is_decodable_byte(b'9'));
+/// assert!(bcd_ascii::is_decodable_byte(b':'));
+/// assert!(bcd_ascii::is_decodable_byte(b'?'));
 ///
-/// assert!(!bcd_ascii::is_valid_byte(b'A'));
-/// assert!(!bcd_ascii::is_valid_byte(b'a'));
-/// assert!(!bcd_ascii::is_valid_byte(0x00));
+/// assert!(!bcd_ascii::is_decodable_byte(b'A'));
+/// assert!(!bcd_ascii::is_decodable_byte(b'a'));
+/// assert!(!bcd_ascii::is_decodable_byte(0x00));
 /// ```
 #[inline]
-pub const fn is_valid_byte(byte: u8) -> bool {
+pub const fn is_decodable_byte(byte: u8) -> bool {
     byte >= MIN_ENCODED && byte <= MAX_ENCODED
 }
 
-/// Check if all bytes in a slice are valid ASCII-hex encoded nibbles.
+/// Check if all bytes in a slice are decodable BCD-ASCII nibbles.
 ///
 /// # Examples
 ///
 /// ```
 /// use msi_core::encoding::bcd_ascii;
 ///
-/// assert!(bcd_ascii::is_valid_bytes(b"00400"));
-/// assert!(bcd_ascii::is_valid_bytes(b"008>0"));
-/// assert!(!bcd_ascii::is_valid_bytes(b"00ABC"));
+/// assert!(bcd_ascii::is_decodable(b"00400"));
+/// assert!(bcd_ascii::is_decodable(b"008>0"));
+/// assert!(!bcd_ascii::is_decodable(b"00ABC"));
 /// ```
 #[inline]
-pub fn is_valid_bytes(bytes: &[u8]) -> bool {
-    bytes.iter().all(|&b| is_valid_byte(b))
+pub fn is_decodable(bytes: &[u8]) -> bool {
+    bytes.iter().all(|&b| is_decodable_byte(b))
 }
 
 // ============================================================================
@@ -925,31 +925,31 @@ mod tests {
         use super::*;
 
         #[test]
-        fn is_valid_byte_test() {
-            // Valid range
+        fn is_decodable_byte_test() {
+            // Decodable range (0x30-0x3F)
             for b in 0x30..=0x3F {
-                assert!(is_valid_byte(b), "0x{:02X} should be valid", b);
+                assert!(is_decodable_byte(b), "0x{:02X} should be decodable", b);
             }
 
-            // Invalid below
+            // Not decodable below
             for b in 0x00..0x30 {
-                assert!(!is_valid_byte(b), "0x{:02X} should be invalid", b);
+                assert!(!is_decodable_byte(b), "0x{:02X} should not be decodable", b);
             }
 
-            // Invalid above
+            // Not decodable above
             for b in 0x40..=0xFF {
-                assert!(!is_valid_byte(b), "0x{:02X} should be invalid", b);
+                assert!(!is_decodable_byte(b), "0x{:02X} should not be decodable", b);
             }
         }
 
         #[test]
-        fn is_valid_bytes_test() {
-            assert!(is_valid_bytes(b"00400"));
-            assert!(is_valid_bytes(b"008>0"));
-            assert!(is_valid_bytes(b"????"));
+        fn is_decodable_test() {
+            assert!(is_decodable(b"00400"));
+            assert!(is_decodable(b"008>0"));
+            assert!(is_decodable(b"????"));
 
-            assert!(!is_valid_bytes(b"00ABC")); // 'A', 'B', 'C' are invalid
-            assert!(!is_valid_bytes(b"\x00\x00"));
+            assert!(!is_decodable(b"00ABC")); // 'A', 'B', 'C' are not decodable
+            assert!(!is_decodable(b"\x00\x00"));
         }
     }
 }
