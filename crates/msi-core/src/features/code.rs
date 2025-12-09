@@ -185,17 +185,42 @@ impl FeatureCode {
     /// Adaptive Sync / FreeSync (0x280)
     pub const ADAPTIVE_SYNC: Self = Self(0x280);
 
+    /// Unknown Gaming Feature (0x290)
+    /// Discovered via USB HID testing, purpose unknown
+    /// Observed value: 0 (consistent across tests)
+    pub const UNKNOWN_GAMING_290: Self = Self(0x290);
+
     /// Aspect Ratio (0x2A0)
-    /// Display scaling and aspect ratio behavior
+    /// Display scaling and aspect ratio behavior for non-native resolutions
+    /// Values: 0=Auto, 1=4:3, 2=16:9, 3=1:1, 6=32:9
+    /// Confirmed working via USB HID testing (value=6 observed for 32:9 mode)
     pub const ASPECT_RATIO: Self = Self(0x2A0);
 
     /// Night Vision / AI Vision (0x2B0)
     /// Modes: 0=off, 1=normal, 2=strong, 3=strongest, 4=ai
+    /// Confirmed working via USB HID testing (value=0 observed for OFF)
     pub const AI_VISION: Self = Self(0x2B0);
 
-    // NOTE: OptixScope was documented as 0x2A0 but appears to be the same as ASPECT_RATIO
-    // ASPECT_RATIO is confirmed working in the app, so using that.
-    // pub const OPTIX_SCOPE: Self = Self(0x2A0);
+    // TODO: OPTIX_SCOPE - Feature Code Unknown
+    //
+    // OptixScope (magnifying zoom overlay for gaming) exists and IS controllable
+    // via USB HID (Windows MSI Gaming Intelligence software can control it), but
+    // the feature code has not been identified yet.
+    //
+    // Testing ruled out (MPG 491CQP, 2024-12-09):
+    // - NOT 0x2A0: ASPECT_RATIO is at this code, doesn't change when OptixScope toggles
+    // - NOT 0x2A1: Returns error 56006 (not supported)
+    // - NOT 0x2A2: Returns error 56006 (not supported)
+    // - NOT 0x290: Valid code (value=0) but doesn't correlate with OptixScope state
+    // - NOT 0x2C0: Returns error 56006 (not supported)
+    // - NOT 0x2D0: Returns error 56006 (not supported)
+    //
+    // Documentation claimed 0x2A0 with values 0-1 (on/off), 1000-1002 (size),
+    // 2000-2002 (aspect ratio), but testing disproved this. The actual code
+    // remains to be discovered through systematic scanning or Windows software
+    // USB capture analysis.
+    //
+    // pub const OPTIX_SCOPE: Self = Self(0x???);  // Code TBD
 
     // ========================================================================
     // Professional Color & Display Settings (0x300-0x3F0)
