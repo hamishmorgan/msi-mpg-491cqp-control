@@ -42,8 +42,8 @@ pub fn build_get_command(feature: FeatureCode) -> [u8; HID_REPORT_SIZE] {
     report[pos..pos + GET_PREFIX.len()].copy_from_slice(GET_PREFIX);
     pos += GET_PREFIX.len();
 
-    // Add feature code
-    report[pos..pos + 5].copy_from_slice(feature.as_bytes());
+    // Add feature code (encode to BCD-ASCII)
+    report[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add terminator
@@ -88,8 +88,8 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
     report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
     pos += SET_PREFIX.len();
 
-    // Add feature code
-    report[pos..pos + 5].copy_from_slice(feature.as_bytes());
+    // Add feature code (encode to BCD-ASCII)
+    report[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add value (3 or 4 digits depending on value size)

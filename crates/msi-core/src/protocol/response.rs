@@ -96,7 +96,7 @@ impl Response {
         let feature_bytes: [u8; 5] = s.as_bytes()[2..7]
             .try_into()
             .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
-        let feature = FeatureCode::from_bytes(feature_bytes);
+        let feature = FeatureCode::decode(&feature_bytes)?;
 
         // Extract value (everything after feature code, trimming \r and \0 if present)
         let value_str = s[7..].trim_end_matches('\r').trim_end_matches('\0');
