@@ -185,23 +185,17 @@ impl FeatureCode {
     /// Adaptive Sync / FreeSync (0x280)
     pub const ADAPTIVE_SYNC: Self = Self(0x280);
 
+    /// Aspect Ratio (0x2A0)
+    /// Display scaling and aspect ratio behavior
+    pub const ASPECT_RATIO: Self = Self(0x2A0);
+
     /// Night Vision / AI Vision (0x2B0)
     /// Modes: 0=off, 1=normal, 2=strong, 3=strongest, 4=ai
     pub const AI_VISION: Self = Self(0x2B0);
 
-    /// OptixScope - Aiming scope overlay (0x2A0)
-    ///
-    /// Magnified zoom window with configurable size (Small/Medium/Large) and
-    /// aspect ratio (16:9, 4:3, 1:1) for precision aiming. The "aspect ratio"
-    /// values control the zoom window shape, not screen display scaling.
-    ///
-    /// Note: Previously incorrectly duplicated as ASPECT_RATIO. The monitor
-    /// does not appear to have a separate screen aspect ratio control feature.
-    pub const OPTIX_SCOPE: Self = Self(0x2A0);
-
-    // REMOVED: ASPECT_RATIO was a duplicate of OPTIX_SCOPE
-    // The "aspect ratio" in OptixScope refers to the zoom window, not screen scaling
-    // If you need ASPECT_RATIO, use OPTIX_SCOPE instead
+    // NOTE: OptixScope was documented as 0x2A0 but appears to be the same as ASPECT_RATIO
+    // ASPECT_RATIO is confirmed working in the app, so using that.
+    // pub const OPTIX_SCOPE: Self = Self(0x2A0);
 
     // ========================================================================
     // Professional Color & Display Settings (0x300-0x3F0)

@@ -211,22 +211,25 @@ mod tests {
             assert_eq!(decode_ui_value("fps_counter_group_enabled", 0), 0);
         }
 
-        #[test]
-        fn sub_feature_with_offset_subtracts_offset() {
-            // optix_scope has sub-feature "size" with offset 1000
-            // HID value 1001 should decode to UI value 1
-            assert_eq!(decode_ui_value("optix_scope_size", 1000), 0);
-            assert_eq!(decode_ui_value("optix_scope_size", 1001), 1);
-            assert_eq!(decode_ui_value("optix_scope_size", 1002), 2);
-        }
+        // NOTE: Tests below commented out because OptixScope composite feature was removed
+        // ASPECT_RATIO is used instead (simpler, non-composite feature)
 
-        #[test]
-        fn sub_feature_value_below_offset_returns_zero() {
-            // optix_scope "size" has offset 1000
-            // If HID value is somehow below offset, return 0 (underflow protection)
-            assert_eq!(decode_ui_value("optix_scope_size", 500), 0);
-            assert_eq!(decode_ui_value("optix_scope_size", 0), 0);
-        }
+        // #[test]
+        // fn sub_feature_with_offset_subtracts_offset() {
+        //     // optix_scope has sub-feature "size" with offset 1000
+        //     // HID value 1001 should decode to UI value 1
+        //     assert_eq!(decode_ui_value("optix_scope_size", 1000), 0);
+        //     assert_eq!(decode_ui_value("optix_scope_size", 1001), 1);
+        //     assert_eq!(decode_ui_value("optix_scope_size", 1002), 2);
+        // }
+
+        // #[test]
+        // fn sub_feature_value_below_offset_returns_zero() {
+        //     // optix_scope "size" has offset 1000
+        //     // If HID value is somehow below offset, return 0 (underflow protection)
+        //     assert_eq!(decode_ui_value("optix_scope_size", 500), 0);
+        //     assert_eq!(decode_ui_value("optix_scope_size", 0), 0);
+        // }
 
         #[test]
         fn sub_feature_with_large_offset() {

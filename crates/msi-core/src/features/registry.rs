@@ -624,18 +624,16 @@ fn create_feature_list() -> Vec<Feature> {
             locked_when: LockCondition::Never,
         },
         Feature {
-            code: FeatureCode::OPTIX_SCOPE,
-            name: "optix_scope",
-            display_name: "Optix Scope",
-            category: Category::Gaming,
-            description: "Magnified zoom window overlay for precision aiming in sniper scenarios with configurable size and aspect ratio (acts like a picture-in-picture zoom for center screen area)",
+            code: FeatureCode::ASPECT_RATIO,
+            name: "aspect_ratio",
+            display_name: "Aspect Ratio",
+            category: Category::Input,
+            description: "Display scaling and aspect ratio behavior for non-native resolutions",
             constraint: Constraint::Enum {
-                values: &[0, 1, 1000, 1001, 1002, 2000, 2001, 2002],
-                names: &[
-                    "Off", "On", "Small", "Medium", "Large", "16:9", "4:3", "1:1",
-                ],
+                values: &[0, 1, 2, 3, 6],
+                names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
             },
-            group: Some(FeatureGroupId::OptixScope),
+            group: None,
             read_only: false,
             locked_when: LockCondition::Never,
         },
@@ -824,9 +822,6 @@ fn create_feature_list() -> Vec<Feature> {
             read_only: false,
             locked_when: LockCondition::Never,
         },
-        // NOTE: ASPECT_RATIO was removed - it was a duplicate of OPTIX_SCOPE
-        // The monitor doesn't have separate screen aspect ratio control.
-        // The "aspect ratio" feature in OptixScope refers to the zoom window shape.
         // ====================================================================
         // Power & Connectivity
         // ====================================================================
@@ -1441,50 +1436,53 @@ fn create_feature_groups() -> Vec<FeatureGroup> {
             ],
         },
         // ====================================================================
-        // Optix Scope Group (Composite Feature)
+        // Optix Scope Group (Composite Feature) - COMMENTED OUT
         // ====================================================================
-        FeatureGroup {
-            id: FeatureGroupId::OptixScope,
-            name: "optix_scope",
-            display_name: "Optix Scope",
-            description: "Magnified zoom window for precision aiming",
-            category: Category::Gaming,
-            sub_features: vec![
-                SubFeature {
-                    name: "enabled",
-                    display_name: "Enable Scope",
-                    description: "Toggle zoom scope overlay on or off",
-                    parent_code: FeatureCode::OPTIX_SCOPE,
-                    value_offset: 0, // 0=Off, 1=On
-                    constraint: Constraint::Boolean,
-                    enabled_when: EnableCondition::Always,
-                },
-                SubFeature {
-                    name: "size",
-                    display_name: "Zoom Window Size",
-                    description: "Size of the magnified zoom window",
-                    parent_code: FeatureCode::OPTIX_SCOPE,
-                    value_offset: 1000, // 1000-1002 for sizes
-                    constraint: Constraint::Enum {
-                        values: &[0, 1, 2],
-                        names: &["Small", "Medium", "Large"],
-                    },
-                    enabled_when: EnableCondition::WhenGroupEnabled,
-                },
-                SubFeature {
-                    name: "aspect_ratio",
-                    display_name: "Aspect Ratio",
-                    description: "Aspect ratio of the zoom window",
-                    parent_code: FeatureCode::OPTIX_SCOPE,
-                    value_offset: 2000, // 2000-2002 for ratios
-                    constraint: Constraint::Enum {
-                        values: &[0, 1, 2],
-                        names: &["16:9", "4:3", "1:1"],
-                    },
-                    enabled_when: EnableCondition::WhenGroupEnabled,
-                },
-            ],
-        },
+        // NOTE: OptixScope (0x2A0) appears to be same as ASPECT_RATIO
+        // ASPECT_RATIO is confirmed working, so using that instead
+        // Optix scope composite feature with size/ratio sub-features may not be accurate
+        // FeatureGroup {
+        //     id: FeatureGroupId::OptixScope,
+        //     name: "optix_scope",
+        //     display_name: "Optix Scope",
+        //     description: "Magnified zoom window for precision aiming",
+        //     category: Category::Gaming,
+        //     sub_features: vec![
+        //         SubFeature {
+        //             name: "enabled",
+        //             display_name: "Enable Scope",
+        //             description: "Toggle zoom scope overlay on or off",
+        //             parent_code: FeatureCode::OPTIX_SCOPE,
+        //             value_offset: 0, // 0=Off, 1=On
+        //             constraint: Constraint::Boolean,
+        //             enabled_when: EnableCondition::Always,
+        //         },
+        //         SubFeature {
+        //             name: "size",
+        //             display_name: "Zoom Window Size",
+        //             description: "Size of the magnified zoom window",
+        //             parent_code: FeatureCode::OPTIX_SCOPE,
+        //             value_offset: 1000, // 1000-1002 for sizes
+        //             constraint: Constraint::Enum {
+        //                 values: &[0, 1, 2],
+        //                 names: &["Small", "Medium", "Large"],
+        //             },
+        //             enabled_when: EnableCondition::WhenGroupEnabled,
+        //         },
+        //         SubFeature {
+        //             name: "aspect_ratio",
+        //             display_name: "Aspect Ratio",
+        //             description: "Aspect ratio of the zoom window",
+        //             parent_code: FeatureCode::OPTIX_SCOPE,
+        //             value_offset: 2000, // 2000-2002 for ratios
+        //             constraint: Constraint::Enum {
+        //                 values: &[0, 1, 2],
+        //                 names: &["16:9", "4:3", "1:1"],
+        //             },
+        //             enabled_when: EnableCondition::WhenGroupEnabled,
+        //         },
+        //     ],
+        // },
         // ====================================================================
         // Multi-Input (PIP/PBP) Configuration Group
         // ====================================================================
