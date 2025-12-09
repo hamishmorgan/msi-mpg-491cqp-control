@@ -1,7 +1,10 @@
-//! ASCII-Hex Encoding for MSI Monitor Protocol
+//! BCD-to-ASCII Encoding for MSI Monitor Protocol
 //!
-//! MSI monitors use a custom encoding where each hex nibble (0x0-0xF) is
-//! converted to an ASCII character by adding 0x30:
+//! This module implements **BCD-to-ASCII** encoding, a standard technique where
+//! each nibble (4-bit value) is converted to an ASCII character by adding 0x30.
+//!
+//! Standard BCD-to-ASCII covers digits 0-9. MSI extends this to cover all hex
+//! digits (0-F) by continuing into the ASCII punctuation range:
 //!
 //! | Nibble | ASCII | Char |
 //! |--------|-------|------|
@@ -24,38 +27,37 @@
 //! decode: nibble = ascii - 0x30
 //! ```
 //!
-//! This is similar to BCD-to-ASCII conversion (standard in embedded systems),
-//! but extended to cover hex digits A-F using punctuation characters instead
-//! of letters.
-//!
 //! # Examples
 //!
 //! ```
-//! use msi_core::encoding::ascii_hex::{self, Nibble};
+//! use msi_core::encoding::bcd_ascii::{self, Nibble};
 //!
 //! // Encode a single nibble (type-safe)
 //! let nibble = Nibble::try_new(0xE).unwrap();
-//! assert_eq!(ascii_hex::encode_nibble(nibble), b'>');
+//! assert_eq!(bcd_ascii::encode_nibble(nibble), b'>');
 //!
 //! // Encode a u16 value
-//! let encoded = ascii_hex::encode_u16(0x08E0);
+//! let encoded = bcd_ascii::encode_u16(0x08E0);
 //! assert_eq!(&encoded, b"08>0");
 //!
 //! // Decode back
-//! let decoded = ascii_hex::decode_u16(&encoded).unwrap();
+//! let decoded = bcd_ascii::decode_u16(&encoded).unwrap();
 //! assert_eq!(decoded, 0x08E0);
 //! ```
 //!
 //! # Background
 //!
-//! This encoding is related to:
-//! - **BCD (Binary Coded Decimal)**: Standard embedded technique where decimal
-//!   digits 0-9 are encoded as `digit + 0x30` to get ASCII '0'-'9'
-//! - **EBCDIC Zoned Decimal**: IBM mainframes use a similar scheme with `digit + 0xF0`
+//! **BCD-to-ASCII** is a standard technique in embedded systems where each
+//! decimal digit (0-9) is encoded as `digit + 0x30` to produce ASCII '0'-'9'.
+//! This is also known as "unpacked BCD" or "zoned decimal" encoding.
 //!
-//! MSI extends the BCD pattern to cover all hex digits (0-F) by continuing
-//! into the ASCII punctuation range (`:;<=>?`). This appears to be an
-//! optimization for simple firmware parsers.
+//! Related encodings:
+//! - **EBCDIC Zoned Decimal**: IBM mainframes use `digit + 0xF0`
+//! - **ASCII hex**: Uses 'A'-'F' (0x41-0x46) for digits 10-15 (non-contiguous)
+//!
+//! MSI's variant extends BCD-to-ASCII to cover all hex digits by using the
+//! contiguous ASCII range 0x30-0x3F, mapping 0xA-0xF to `:;<=>?` instead of
+//! letters. This enables simple branchless conversion in firmware.
 
 use crate::error::{MonitorError, Result};
 
@@ -81,7 +83,7 @@ const MAX_ENCODED: u8 = 0x3F;
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex::Nibble;
+/// use msi_core::encoding::bcd_ascii::Nibble;
 ///
 /// // Create from a value (validates range)
 /// let n = Nibble::try_new(0xA).unwrap();
@@ -115,7 +117,7 @@ impl Nibble {
     /// # Examples
     ///
     /// ```
-    /// use msi_core::encoding::ascii_hex::Nibble;
+    /// use msi_core::encoding::bcd_ascii::Nibble;
     ///
     /// assert!(Nibble::try_new(0x0).is_some());
     /// assert!(Nibble::try_new(0xF).is_some());
@@ -137,7 +139,7 @@ impl Nibble {
     /// # Examples
     ///
     /// ```
-    /// use msi_core::encoding::ascii_hex::Nibble;
+    /// use msi_core::encoding::bcd_ascii::Nibble;
     ///
     /// let n = Nibble::from_masked(0xFF);
     /// assert_eq!(n.value(), 0xF);
@@ -152,7 +154,7 @@ impl Nibble {
     /// # Examples
     ///
     /// ```
-    /// use msi_core::encoding::ascii_hex::Nibble;
+    /// use msi_core::encoding::bcd_ascii::Nibble;
     ///
     /// let n = Nibble::low(0xAB);
     /// assert_eq!(n.value(), 0xB);
@@ -167,7 +169,7 @@ impl Nibble {
     /// # Examples
     ///
     /// ```
-    /// use msi_core::encoding::ascii_hex::Nibble;
+    /// use msi_core::encoding::bcd_ascii::Nibble;
     ///
     /// let n = Nibble::high(0xAB);
     /// assert_eq!(n.value(), 0xA);
@@ -227,13 +229,13 @@ impl TryFrom<u8> for Nibble {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex::{self, Nibble};
+/// use msi_core::encoding::bcd_ascii::{self, Nibble};
 ///
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0x0).unwrap()), b'0');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0x9).unwrap()), b'9');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0xA).unwrap()), b':');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0xE).unwrap()), b'>');
-/// assert_eq!(ascii_hex::encode_nibble(Nibble::try_new(0xF).unwrap()), b'?');
+/// assert_eq!(bcd_ascii::encode_nibble(Nibble::try_new(0x0).unwrap()), b'0');
+/// assert_eq!(bcd_ascii::encode_nibble(Nibble::try_new(0x9).unwrap()), b'9');
+/// assert_eq!(bcd_ascii::encode_nibble(Nibble::try_new(0xA).unwrap()), b':');
+/// assert_eq!(bcd_ascii::encode_nibble(Nibble::try_new(0xE).unwrap()), b'>');
+/// assert_eq!(bcd_ascii::encode_nibble(Nibble::try_new(0xF).unwrap()), b'?');
 /// ```
 #[inline]
 pub const fn encode_nibble(nibble: Nibble) -> u8 {
@@ -249,17 +251,17 @@ pub const fn encode_nibble(nibble: Nibble) -> u8 {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert_eq!(ascii_hex::decode_nibble(b'0').unwrap().value(), 0x0);
-/// assert_eq!(ascii_hex::decode_nibble(b'9').unwrap().value(), 0x9);
-/// assert_eq!(ascii_hex::decode_nibble(b':').unwrap().value(), 0xA);
-/// assert_eq!(ascii_hex::decode_nibble(b'>').unwrap().value(), 0xE);
-/// assert_eq!(ascii_hex::decode_nibble(b'?').unwrap().value(), 0xF);
+/// assert_eq!(bcd_ascii::decode_nibble(b'0').unwrap().value(), 0x0);
+/// assert_eq!(bcd_ascii::decode_nibble(b'9').unwrap().value(), 0x9);
+/// assert_eq!(bcd_ascii::decode_nibble(b':').unwrap().value(), 0xA);
+/// assert_eq!(bcd_ascii::decode_nibble(b'>').unwrap().value(), 0xE);
+/// assert_eq!(bcd_ascii::decode_nibble(b'?').unwrap().value(), 0xF);
 ///
 /// // Invalid bytes return an error
-/// assert!(ascii_hex::decode_nibble(b'A').is_err());
-/// assert!(ascii_hex::decode_nibble(0x00).is_err());
+/// assert!(bcd_ascii::decode_nibble(b'A').is_err());
+/// assert!(bcd_ascii::decode_nibble(0x00).is_err());
 /// ```
 #[inline]
 pub fn decode_nibble(byte: u8) -> Result<Nibble> {
@@ -283,12 +285,12 @@ pub fn decode_nibble(byte: u8) -> Result<Nibble> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert_eq!(ascii_hex::encode_u8(0x00), *b"00");
-/// assert_eq!(ascii_hex::encode_u8(0x42), *b"42");
-/// assert_eq!(ascii_hex::encode_u8(0xAB), *b":;");
-/// assert_eq!(ascii_hex::encode_u8(0xFF), *b"??");
+/// assert_eq!(bcd_ascii::encode_u8(0x00), *b"00");
+/// assert_eq!(bcd_ascii::encode_u8(0x42), *b"42");
+/// assert_eq!(bcd_ascii::encode_u8(0xAB), *b":;");
+/// assert_eq!(bcd_ascii::encode_u8(0xFF), *b"??");
 /// ```
 #[inline]
 pub const fn encode_u8(value: u8) -> [u8; 2] {
@@ -304,12 +306,12 @@ pub const fn encode_u8(value: u8) -> [u8; 2] {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert_eq!(ascii_hex::decode_u8(b"00").unwrap(), 0x00);
-/// assert_eq!(ascii_hex::decode_u8(b"42").unwrap(), 0x42);
-/// assert_eq!(ascii_hex::decode_u8(b":;").unwrap(), 0xAB);
-/// assert_eq!(ascii_hex::decode_u8(b"??").unwrap(), 0xFF);
+/// assert_eq!(bcd_ascii::decode_u8(b"00").unwrap(), 0x00);
+/// assert_eq!(bcd_ascii::decode_u8(b"42").unwrap(), 0x42);
+/// assert_eq!(bcd_ascii::decode_u8(b":;").unwrap(), 0xAB);
+/// assert_eq!(bcd_ascii::decode_u8(b"??").unwrap(), 0xFF);
 /// ```
 #[inline]
 pub fn decode_u8(bytes: &[u8; 2]) -> Result<u8> {
@@ -327,13 +329,13 @@ pub fn decode_u8(bytes: &[u8; 2]) -> Result<u8> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert_eq!(ascii_hex::encode_u16(0x0000), *b"0000");
-/// assert_eq!(ascii_hex::encode_u16(0x0400), *b"0400");  // Brightness
-/// assert_eq!(ascii_hex::encode_u16(0x08E0), *b"08>0");  // KVM mode
-/// assert_eq!(ascii_hex::encode_u16(0xABCD), *b":;<=");
-/// assert_eq!(ascii_hex::encode_u16(0xFFFF), *b"????");
+/// assert_eq!(bcd_ascii::encode_u16(0x0000), *b"0000");
+/// assert_eq!(bcd_ascii::encode_u16(0x0400), *b"0400");  // Brightness
+/// assert_eq!(bcd_ascii::encode_u16(0x08E0), *b"08>0");  // KVM mode
+/// assert_eq!(bcd_ascii::encode_u16(0xABCD), *b":;<=");
+/// assert_eq!(bcd_ascii::encode_u16(0xFFFF), *b"????");
 /// ```
 #[inline]
 pub const fn encode_u16(value: u16) -> [u8; 4] {
@@ -354,13 +356,13 @@ pub const fn encode_u16(value: u16) -> [u8; 4] {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert_eq!(ascii_hex::decode_u16(b"0000").unwrap(), 0x0000);
-/// assert_eq!(ascii_hex::decode_u16(b"0400").unwrap(), 0x0400);
-/// assert_eq!(ascii_hex::decode_u16(b"08>0").unwrap(), 0x08E0);
-/// assert_eq!(ascii_hex::decode_u16(b":;<=").unwrap(), 0xABCD);
-/// assert_eq!(ascii_hex::decode_u16(b"????").unwrap(), 0xFFFF);
+/// assert_eq!(bcd_ascii::decode_u16(b"0000").unwrap(), 0x0000);
+/// assert_eq!(bcd_ascii::decode_u16(b"0400").unwrap(), 0x0400);
+/// assert_eq!(bcd_ascii::decode_u16(b"08>0").unwrap(), 0x08E0);
+/// assert_eq!(bcd_ascii::decode_u16(b":;<=").unwrap(), 0xABCD);
+/// assert_eq!(bcd_ascii::decode_u16(b"????").unwrap(), 0xFFFF);
 /// ```
 #[inline]
 pub fn decode_u16(bytes: &[u8; 4]) -> Result<u16> {
@@ -382,11 +384,11 @@ pub fn decode_u16(bytes: &[u8; 4]) -> Result<u16> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert_eq!(ascii_hex::encode_u32(0x00000000), *b"00000000");
-/// assert_eq!(ascii_hex::encode_u32(0x12345678), *b"12345678");
-/// assert_eq!(ascii_hex::encode_u32(0xDEADBEEF), *b"=>:=;>>?");
+/// assert_eq!(bcd_ascii::encode_u32(0x00000000), *b"00000000");
+/// assert_eq!(bcd_ascii::encode_u32(0x12345678), *b"12345678");
+/// assert_eq!(bcd_ascii::encode_u32(0xDEADBEEF), *b"=>:=;>>?");
 /// ```
 #[inline]
 pub const fn encode_u32(value: u32) -> [u8; 8] {
@@ -411,11 +413,11 @@ pub const fn encode_u32(value: u32) -> [u8; 8] {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert_eq!(ascii_hex::decode_u32(b"00000000").unwrap(), 0x00000000);
-/// assert_eq!(ascii_hex::decode_u32(b"12345678").unwrap(), 0x12345678);
-/// assert_eq!(ascii_hex::decode_u32(b"=>:=;>>?").unwrap(), 0xDEADBEEF);
+/// assert_eq!(bcd_ascii::decode_u32(b"00000000").unwrap(), 0x00000000);
+/// assert_eq!(bcd_ascii::decode_u32(b"12345678").unwrap(), 0x12345678);
+/// assert_eq!(bcd_ascii::decode_u32(b"=>:=;>>?").unwrap(), 0xDEADBEEF);
 /// ```
 #[inline]
 pub fn decode_u32(bytes: &[u8; 8]) -> Result<u32> {
@@ -444,13 +446,13 @@ pub fn decode_u32(bytes: &[u8; 8]) -> Result<u32> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
 /// // 5-nibble encoding for feature codes (20 bits)
-/// let encoded: [u8; 5] = ascii_hex::encode_n(0x00400_u32);
+/// let encoded: [u8; 5] = bcd_ascii::encode_n(0x00400_u32);
 /// assert_eq!(&encoded, b"00400");
 ///
-/// let encoded: [u8; 5] = ascii_hex::encode_n(0x008E0_u32);
+/// let encoded: [u8; 5] = bcd_ascii::encode_n(0x008E0_u32);
 /// assert_eq!(&encoded, b"008>0");
 /// ```
 #[inline]
@@ -475,14 +477,14 @@ pub const fn encode_n<const N: usize>(value: u32) -> [u8; N] {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
 /// // 5-nibble decoding for feature codes
-/// assert_eq!(ascii_hex::decode_n::<5>(b"00400").unwrap(), 0x00400);
-/// assert_eq!(ascii_hex::decode_n::<5>(b"008>0").unwrap(), 0x008E0);
+/// assert_eq!(bcd_ascii::decode_n::<5>(b"00400").unwrap(), 0x00400);
+/// assert_eq!(bcd_ascii::decode_n::<5>(b"008>0").unwrap(), 0x008E0);
 ///
 /// // 3-nibble decoding
-/// assert_eq!(ascii_hex::decode_n::<3>(b"123").unwrap(), 0x123);
+/// assert_eq!(bcd_ascii::decode_n::<3>(b"123").unwrap(), 0x123);
 /// ```
 #[inline]
 pub fn decode_n<const N: usize>(bytes: &[u8; N]) -> Result<u32> {
@@ -504,16 +506,16 @@ pub fn decode_n<const N: usize>(bytes: &[u8; N]) -> Result<u32> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert!(ascii_hex::is_valid_byte(b'0'));
-/// assert!(ascii_hex::is_valid_byte(b'9'));
-/// assert!(ascii_hex::is_valid_byte(b':'));
-/// assert!(ascii_hex::is_valid_byte(b'?'));
+/// assert!(bcd_ascii::is_valid_byte(b'0'));
+/// assert!(bcd_ascii::is_valid_byte(b'9'));
+/// assert!(bcd_ascii::is_valid_byte(b':'));
+/// assert!(bcd_ascii::is_valid_byte(b'?'));
 ///
-/// assert!(!ascii_hex::is_valid_byte(b'A'));
-/// assert!(!ascii_hex::is_valid_byte(b'a'));
-/// assert!(!ascii_hex::is_valid_byte(0x00));
+/// assert!(!bcd_ascii::is_valid_byte(b'A'));
+/// assert!(!bcd_ascii::is_valid_byte(b'a'));
+/// assert!(!bcd_ascii::is_valid_byte(0x00));
 /// ```
 #[inline]
 pub const fn is_valid_byte(byte: u8) -> bool {
@@ -525,11 +527,11 @@ pub const fn is_valid_byte(byte: u8) -> bool {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::ascii_hex;
+/// use msi_core::encoding::bcd_ascii;
 ///
-/// assert!(ascii_hex::is_valid_bytes(b"00400"));
-/// assert!(ascii_hex::is_valid_bytes(b"008>0"));
-/// assert!(!ascii_hex::is_valid_bytes(b"00ABC"));
+/// assert!(bcd_ascii::is_valid_bytes(b"00400"));
+/// assert!(bcd_ascii::is_valid_bytes(b"008>0"));
+/// assert!(!bcd_ascii::is_valid_bytes(b"00ABC"));
 /// ```
 #[inline]
 pub fn is_valid_bytes(bytes: &[u8]) -> bool {
