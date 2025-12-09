@@ -1,12 +1,12 @@
 //! Feature code type and constants
 
-use crate::encoding::ascii_hex;
+use crate::encoding::bcd_ascii;
 use crate::error::{MonitorError, Result};
 
 /// Feature code (5-byte ASCII-hex encoded value)
 ///
 /// MSI uses a custom ASCII-hex encoding where each hex nibble is represented
-/// as an ASCII character by adding 0x30. See [`crate::encoding::ascii_hex`]
+/// as an ASCII character by adding 0x30. See [`crate::encoding::bcd_ascii`]
 /// for details.
 ///
 /// - 0x0-0x9 → '0'-'9' (0x30-0x39)
@@ -42,7 +42,7 @@ impl FeatureCode {
             )));
         }
 
-        Ok(Self(ascii_hex::encode_n::<5>(hex)))
+        Ok(Self(bcd_ascii::encode_n::<5>(hex)))
     }
 
     /// Get as byte slice
@@ -65,7 +65,7 @@ impl FeatureCode {
     /// assert_eq!(code.to_hex().unwrap(), 0x00400);
     /// ```
     pub fn to_hex(&self) -> Result<u32> {
-        ascii_hex::decode_n::<5>(&self.0)
+        bcd_ascii::decode_n::<5>(&self.0)
     }
 
     // ========================================================================
