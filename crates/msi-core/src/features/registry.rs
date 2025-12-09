@@ -1802,8 +1802,8 @@ mod tests {
     #[test]
     fn test_category_all() {
         let categories = Category::all();
-        // Should have all 9 categories
-        assert_eq!(categories.len(), 9);
+        // Should have all 10 categories
+        assert_eq!(categories.len(), 10);
         // Should include all expected variants
         assert!(categories.contains(&Category::Display));
         assert!(categories.contains(&Category::Input));
@@ -1813,6 +1813,7 @@ mod tests {
         assert!(categories.contains(&Category::OLED));
         assert!(categories.contains(&Category::Audio));
         assert!(categories.contains(&Category::Power));
+        assert!(categories.contains(&Category::OSD));
         assert!(categories.contains(&Category::System));
     }
 
@@ -1827,6 +1828,7 @@ mod tests {
         assert_eq!(Category::OLED.as_str(), "OLED");
         assert_eq!(Category::Audio.as_str(), "Audio");
         assert_eq!(Category::Power.as_str(), "Power");
+        assert_eq!(Category::OSD.as_str(), "OSD");
         assert_eq!(Category::System.as_str(), "System");
     }
 
