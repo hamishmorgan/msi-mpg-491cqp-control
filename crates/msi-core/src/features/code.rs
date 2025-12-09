@@ -406,6 +406,12 @@ impl From<FeatureCode> for u32 {
     }
 }
 
+impl AsRef<u32> for FeatureCode {
+    fn as_ref(&self) -> &u32 {
+        &self.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -544,5 +550,18 @@ mod tests {
         let code = FeatureCode::BRIGHTNESS;
         let value: u32 = code.into();
         assert_eq!(value, 0x400);
+    }
+
+    #[test]
+    fn test_as_ref() {
+        let code = FeatureCode::BRIGHTNESS;
+        let value_ref: &u32 = code.as_ref();
+        assert_eq!(*value_ref, 0x400);
+
+        // Works with generic code expecting AsRef<u32>
+        fn accepts_as_ref(x: impl AsRef<u32>) -> u32 {
+            *x.as_ref()
+        }
+        assert_eq!(accepts_as_ref(FeatureCode::KVM_MODE), 0x8E0);
     }
 }
