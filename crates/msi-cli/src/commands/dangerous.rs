@@ -215,22 +215,54 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
     println!("📝 Full Content: {}", content_display);
     println!();
 
-    // Show hex dump of first 16 bytes
-    println!("🔍 Hex Dump (first 16 bytes):");
-    print!("   ");
-    for i in 0..16.min(raw.len()) {
-        print!("{:02x} ", raw[i]);
+    // Show hex dump in table format
+    print_hex_dump_table(raw);
+}
+
+/// Print hex dump as a formatted table
+fn print_hex_dump_table(raw: &[u8]) {
+    let mut dump_table = Table::new();
+    dump_table.set_content_arrangement(ContentArrangement::Dynamic);
+    dump_table.load_preset(comfy_table::presets::NOTHING);
+
+    dump_table.set_header(vec![
+        Cell::new("Offset").add_attribute(Attribute::Bold),
+        Cell::new("Hex Bytes").add_attribute(Attribute::Bold),
+        Cell::new("ASCII").add_attribute(Attribute::Bold),
+    ]);
+
+    // Process in 16-byte chunks
+    for chunk_start in (0..raw.len()).step_by(16) {
+        let chunk_end = (chunk_start + 16).min(raw.len());
+        let chunk = &raw[chunk_start..chunk_end];
+
+        // Build hex string with spacing
+        let hex_str: String = chunk
+            .iter()
+            .map(|b| format!("{:02x}", b))
+            .collect::<Vec<_>>()
+            .join(" ");
+
+        // Build ASCII representation
+        let ascii_str: String = chunk
+            .iter()
+            .map(|&b| {
+                if b >= 0x20 && b <= 0x7E {
+                    b as char
+                } else {
+                    '.'
+                }
+            })
+            .collect();
+
+        dump_table.add_row(vec![
+            &format!("{:04x}", chunk_start),
+            &hex_str,
+            &ascii_str,
+        ]);
     }
-    println!();
-    print!("   ");
-    for i in 0..16.min(raw.len()) {
-        let byte = raw[i];
-        if byte >= 0x20 && byte <= 0x7E {
-            print!(" {}  ", byte as char);
-        } else {
-            print!(" .  ");
-        }
-    }
-    println!();
+
+    println!("🔍 Hex Dump:");
+    println!("{}", dump_table);
 }
 
