@@ -101,11 +101,15 @@ enum Command {
     ///
     /// Example:
     ///   msi-cli dangerously-read-raw-feature 0x2A0
-    ///   msi-cli dangerously-read-raw-feature 0x8E0
+    ///   msi-cli dangerously-read-raw-feature 0x8E0 --compact
     #[command(name = "dangerously-read-raw-feature")]
     DangerouslyReadRawFeature {
         /// Feature code in hex (e.g., 0x2A0) or decimal (e.g., 672)
         code: String,
+
+        /// Compact single-line output (useful for scanning)
+        #[arg(long)]
+        compact: bool,
     },
 }
 
@@ -135,8 +139,8 @@ fn main() -> Result<()> {
             writable,
             readable,
         } => cmd_features(category, writable, readable, no_color, json),
-        Command::DangerouslyReadRawFeature { code } => {
-            cmd_dangerous_raw_read(device_index, &code, json)
+        Command::DangerouslyReadRawFeature { code, compact } => {
+            cmd_dangerous_raw_read(device_index, &code, json, compact)
         }
     }
 }
