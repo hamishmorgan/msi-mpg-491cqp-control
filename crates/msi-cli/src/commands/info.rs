@@ -134,11 +134,26 @@ fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
         Cell::new("USB Hardware").add_attribute(Attribute::Bold),
         Cell::new(""),
     ]);
-    table.add_row(vec!["  Vendor ID", &info.usb_vid]);
-    table.add_row(vec!["  Product ID", &info.usb_pid]);
-    table.add_row(vec!["  Manufacturer", &info.manufacturer]);
-    table.add_row(vec!["  Product", &info.product]);
-    table.add_row(vec!["  Serial Number", &info.serial_number]);
+    table.add_row(vec![
+        Cell::new("  Vendor ID").add_attribute(Attribute::Bold),
+        Cell::new(&info.usb_vid),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Product ID").add_attribute(Attribute::Bold),
+        Cell::new(&info.usb_pid),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Manufacturer").add_attribute(Attribute::Bold),
+        Cell::new(&info.manufacturer),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Product").add_attribute(Attribute::Bold),
+        Cell::new(&info.product),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Serial Number").add_attribute(Attribute::Bold),
+        Cell::new(&info.serial_number),
+    ]);
 
     // Monitor identity section
     table.add_row(vec!["", ""]);
@@ -146,12 +161,27 @@ fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
         Cell::new("Monitor Identity").add_attribute(Attribute::Bold),
         Cell::new(""),
     ]);
-    table.add_row(vec!["  Model", &info.model_name]);
-    table.add_row(vec!["  Model ID", &info.model_id]);
-    table.add_row(vec!["  Firmware", &info.firmware_version]);
-    table.add_row(vec!["  UART Version", &info.uart_version]);
+    table.add_row(vec![
+        Cell::new("  Model").add_attribute(Attribute::Bold),
+        Cell::new(&info.model_name),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Model ID").add_attribute(Attribute::Bold),
+        Cell::new(&info.model_id),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Firmware").add_attribute(Attribute::Bold),
+        Cell::new(&info.firmware_version),
+    ]);
+    table.add_row(vec![
+        Cell::new("  UART Version").add_attribute(Attribute::Bold),
+        Cell::new(&info.uart_version),
+    ]);
     if let Some(ref controller_id) = info.display_controller_id {
-        table.add_row(vec!["  Display Controller", controller_id.as_str()]);
+        table.add_row(vec![
+            Cell::new("  Display Controller").add_attribute(Attribute::Bold),
+            Cell::new(controller_id.as_str()),
+        ]);
     }
 
     // Feature support section
@@ -166,10 +196,22 @@ fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
     let readonly_str = info.readonly_features.to_string();
     let categories_str = info.categories.join(", ");
 
-    table.add_row(vec!["  Total Features", &total_str]);
-    table.add_row(vec!["  Writable", &writable_str]);
-    table.add_row(vec!["  Read-only", &readonly_str]);
-    table.add_row(vec!["  Categories", &categories_str]);
+    table.add_row(vec![
+        Cell::new("  Total Features").add_attribute(Attribute::Bold),
+        Cell::new(&total_str),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Writable").add_attribute(Attribute::Bold),
+        Cell::new(&writable_str),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Read-only").add_attribute(Attribute::Bold),
+        Cell::new(&readonly_str),
+    ]);
+    table.add_row(vec![
+        Cell::new("  Categories").add_attribute(Attribute::Bold),
+        Cell::new(&categories_str),
+    ]);
 
     println!("{}", table);
     Ok(())
