@@ -60,21 +60,18 @@ fn parse_raw_response(raw: &[u8]) -> serde_json::Value {
 
     let report_id = raw[0];
 
-    // Find the ASCII content (between report ID and first null/non-ASCII)
-    let mut ascii_end = 1;
-    for i in 1..raw.len() {
-        if raw[i] == 0 || raw[i] > 0x7E {
-            ascii_end = i;
-            break;
-        }
-    }
+    // Find the terminator (\r) in the raw data
+    let terminator_pos = raw[1..]
+        .iter()
+        .position(|&b| b == b'\r')
+        .map(|p| p + 1) // Adjust for skipping report_id
+        .unwrap_or(raw.len() - 1);
 
-    let ascii_content = &raw[1..ascii_end];
-    let ascii_str = String::from_utf8_lossy(ascii_content);
-
+    let content = &raw[1..terminator_pos];
+    
     // Parse protocol structure
-    let response_type = if ascii_content.len() >= 2 {
-        match &ascii_content[0..2] {
+    let response_type = if content.len() >= 2 {
+        match &content[0..2] {
             b"5b" => "value",
             b"56" => "error",
             b"58" => "echo",
@@ -84,30 +81,36 @@ fn parse_raw_response(raw: &[u8]) -> serde_json::Value {
         "malformed"
     };
 
-    // Extract feature code (bytes 2-7 in ASCII section, if present)
-    let feature_code_str = if ascii_content.len() >= 7 {
-        String::from_utf8_lossy(&ascii_content[2..7]).to_string()
+    // Extract feature code (bytes 2-7, if present)
+    let feature_code_str = if content.len() >= 7 {
+        String::from_utf8_lossy(&content[2..7]).to_string()
     } else {
         "N/A".to_string()
     };
 
-    // Extract value/payload (after feature code until \r)
-    let payload = if ascii_content.len() > 7 {
-        let end = ascii_content
-            .iter()
-            .position(|&b| b == b'\r')
-            .unwrap_or(ascii_content.len());
-        String::from_utf8_lossy(&ascii_content[7..end]).to_string()
+    // Extract payload (everything after feature code, may contain non-ASCII)
+    let (payload, payload_hex) = if content.len() > 7 {
+        let payload_bytes = &content[7..];
+        let payload_str = String::from_utf8_lossy(payload_bytes).to_string();
+        let payload_hex: Vec<String> = payload_bytes.iter().map(|b| format!("{:02x}", b)).collect();
+        (payload_str, payload_hex.join(" "))
     } else {
-        "N/A".to_string()
+        ("N/A".to_string(), "N/A".to_string())
     };
+
+    // Get printable ASCII content for display
+    let ascii_content: String = content
+        .iter()
+        .map(|&b| if b >= 0x20 && b <= 0x7E { b as char } else { '.' })
+        .collect();
 
     json!({
         "report_id": report_id,
         "response_type": response_type,
-        "ascii_content": ascii_str.to_string(),
+        "ascii_content": ascii_content,
         "feature_code": feature_code_str,
         "payload": payload,
+        "payload_hex": payload_hex,
     })
 }
 
@@ -137,21 +140,18 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
         "HID Report ID",
     ]);
 
-    // Find ASCII section
-    let mut ascii_end = 1;
-    for i in 1..raw.len() {
-        if raw[i] == 0 || raw[i] > 0x7E {
-            ascii_end = i;
-            break;
-        }
-    }
+    // Find the terminator (\r) in raw data
+    let terminator_pos = raw[1..]
+        .iter()
+        .position(|&b| b == b'\r')
+        .map(|p| p + 1)
+        .unwrap_or(raw.len() - 1);
 
-    let ascii_section = &raw[1..ascii_end];
-    let ascii_str = String::from_utf8_lossy(ascii_section);
+    let content = &raw[1..terminator_pos];
 
     // Parse protocol fields
-    if ascii_section.len() >= 2 {
-        let response_type = &ascii_section[0..2];
+    if content.len() >= 2 {
+        let response_type = &content[0..2];
         let type_str = String::from_utf8_lossy(response_type);
         let interpretation = match response_type {
             b"5b" => "Value Response (success)",
@@ -162,8 +162,8 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
         table.add_row(vec!["Response Type", &type_str, interpretation]);
     }
 
-    if ascii_section.len() >= 7 {
-        let feature_code_bcd = &ascii_section[2..7];
+    if content.len() >= 7 {
+        let feature_code_bcd = &content[2..7];
         let code_str = String::from_utf8_lossy(feature_code_bcd);
 
         // Try to decode the BCD-ASCII feature code
@@ -182,36 +182,37 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
         table.add_row(vec!["Feature Code", &code_str, &decoded]);
     }
 
-    // Extract payload (value or error code)
-    if ascii_section.len() > 7 {
-        let payload_start = 7;
-        let payload_end = ascii_section
-            .iter()
-            .skip(payload_start)
-            .position(|&b| b == b'\r')
-            .map(|p| p + payload_start)
-            .unwrap_or(ascii_section.len());
+    // Extract payload (everything after feature code until \r, may contain non-ASCII)
+    if content.len() > 7 {
+        let payload_bytes = &content[7..];
+        let payload_hex: Vec<String> = payload_bytes.iter().map(|b| format!("{:02x}", b)).collect();
+        let payload_str = String::from_utf8_lossy(payload_bytes);
 
-        if payload_start < payload_end {
-            let payload = &ascii_section[payload_start..payload_end];
-            let payload_str = String::from_utf8_lossy(payload);
+        // Try to parse as decimal value (might fail if non-ASCII)
+        let interpretation = if let Ok(val) = payload_str.parse::<u16>() {
+            format!("Decimal: {} | Hex: {}", val, payload_hex.join(" "))
+        } else {
+            format!("Non-ASCII | Hex: {}", payload_hex.join(" "))
+        };
 
-            // Try to parse as decimal value
-            let interpretation = if let Ok(val) = payload_str.parse::<u16>() {
-                format!("Decimal: {}", val)
-            } else {
-                "Non-numeric".to_string()
-            };
-
-            table.add_row(vec!["Payload", &payload_str, &interpretation]);
-        }
+        table.add_row(vec!["Payload", &payload_str, &interpretation]);
     }
 
     println!("{}", table);
     println!();
 
-    // Show full ASCII content
-    println!("📝 Full ASCII Content: {}", ascii_str);
+    // Show full content (ASCII + non-ASCII visualized)
+    let content_display: String = content
+        .iter()
+        .map(|&b| {
+            if b >= 0x20 && b <= 0x7E {
+                format!("{}", b as char)
+            } else {
+                format!("\\x{:02x}", b)
+            }
+        })
+        .collect();
+    println!("📝 Full Content: {}", content_display);
     println!();
 
     // Show hex dump of first 16 bytes
