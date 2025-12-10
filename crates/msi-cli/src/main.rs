@@ -103,10 +103,12 @@ enum Command {
     ///   msi-cli dangerously-read-raw-feature 0x2A0
     ///   msi-cli dangerously-read-raw-feature 0x8E0 --compact
     ///   msi-cli dangerously-read-raw-feature '0x2??' --compact --timeout 100
+    ///   msi-cli dangerously-read-raw-feature 0x1000..0xFFFF --compact --timeout 100
     #[command(name = "dangerously-read-raw-feature")]
     DangerouslyReadRawFeature {
         /// Feature code in hex (e.g., 0x2A0) or decimal (e.g., 672)
         /// Supports wildcards: 0x14? scans 0x140-0x14F
+        /// Supports ranges: 0x1000..0xFFFF scans inclusive range
         code: String,
 
         /// Compact single-line output (useful for scanning)

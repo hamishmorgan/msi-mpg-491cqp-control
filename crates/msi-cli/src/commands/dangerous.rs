@@ -17,6 +17,11 @@ pub fn cmd_dangerous_raw_read(
 ) -> Result<()> {
     let timeout = Duration::from_millis(timeout_ms as u64);
 
+    // Check if this is a range (contains '..')
+    if code_str.contains("..") {
+        return scan_range(device_index, code_str, json, compact, timeout);
+    }
+
     // Check if this is a pattern (contains '?')
     if code_str.contains('?') {
         return scan_pattern(device_index, code_str, json, compact, timeout);
@@ -65,6 +70,106 @@ pub fn cmd_dangerous_raw_read(
         println!("{}", json_str);
     } else {
         print_raw_response_human(&raw_bytes, code_value);
+    }
+
+    Ok(())
+}
+
+/// Parse a hex or decimal value
+fn parse_code_value(s: &str) -> std::result::Result<u32, String> {
+    let s = s.trim();
+    if let Some(hex_str) = s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
+        u32::from_str_radix(hex_str, 16)
+            .map_err(|e| format!("Invalid hex '{}': {}", s, e))
+    } else {
+        s.parse::<u32>()
+            .map_err(|e| format!("Invalid number '{}': {}", s, e))
+    }
+}
+
+/// Scan a range like "0x1000..0xFFFF" (inclusive)
+fn scan_range(
+    device_index: DeviceIndex,
+    range_str: &str,
+    json: bool,
+    _compact: bool,
+    timeout: Duration,
+) -> Result<()> {
+    // Parse range: "start..end" (inclusive)
+    let parts: Vec<&str> = range_str.split("..").collect();
+    if parts.len() != 2 {
+        return Err(msi_core::MonitorError::ParseError(
+            "Range must be 'start..end' (e.g., 0x1000..0xFFFF)".to_string(),
+        ));
+    }
+
+    let start = parse_code_value(parts[0])
+        .map_err(|e| msi_core::MonitorError::ParseError(e))?;
+    let end = parse_code_value(parts[1])
+        .map_err(|e| msi_core::MonitorError::ParseError(e))?;
+
+    if start > end {
+        return Err(msi_core::MonitorError::ParseError(
+            format!("Start (0x{:X}) must be <= end (0x{:X})", start, end),
+        ));
+    }
+
+    if end > FeatureCode::MAX_VALUE {
+        return Err(msi_core::MonitorError::ParseError(
+            format!("End 0x{:X} exceeds maximum 0x{:X}", end, FeatureCode::MAX_VALUE),
+        ));
+    }
+
+    let count = end - start + 1;
+
+    if !json {
+        eprintln!(
+            "⚠️  WARNING: Scanning {} codes from 0x{:X} to 0x{:X} (timeout: {}ms)",
+            count, start, end, timeout.as_millis()
+        );
+        eprintln!();
+    }
+
+    let monitor = Monitor::open(device_index)?;
+
+    // Known dangerous codes to skip
+    const DANGEROUS_CODES: &[u32] = &[
+        0x40A,  // Causes device to stop responding (requires monitor reboot)
+        0x960,  // Causes USB disconnect
+    ];
+
+    for code_value in start..=end {
+        // Skip dangerous codes
+        if DANGEROUS_CODES.contains(&code_value) {
+            if !json {
+                println!("0x{:05X}   (skipped - known to cause issues)", code_value);
+            }
+            continue;
+        }
+
+        // Validate code
+        let Some(feature_code) = FeatureCode::try_new(code_value) else {
+            continue;
+        };
+
+        // Read and display (always compact for scanning)
+        match monitor.get_feature_raw_with_timeout(feature_code, timeout) {
+            Ok(raw_bytes) => {
+                if json {
+                    // TODO: JSON array output
+                } else {
+                    print_compact_response(&raw_bytes, code_value);
+                }
+            }
+            Err(e) => {
+                if !json {
+                    println!("0x{:05X}   (error: {})", code_value, e);
+                }
+            }
+        }
+
+        // Small delay to avoid overwhelming the monitor
+        std::thread::sleep(std::time::Duration::from_millis(10));
     }
 
     Ok(())
