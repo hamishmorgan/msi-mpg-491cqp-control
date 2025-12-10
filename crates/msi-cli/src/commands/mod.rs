@@ -7,7 +7,7 @@ pub mod info;
 pub mod list;
 pub mod set;
 
-pub use dangerous::cmd_dangerous_raw_read;
+pub use dangerous::{cmd_dangerous_raw_read, cmd_hid_debug};
 pub use features::cmd_features;
 pub use get::cmd_get;
 pub use info::cmd_info;
