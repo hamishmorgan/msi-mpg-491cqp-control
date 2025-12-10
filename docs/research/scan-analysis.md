@@ -19,7 +19,7 @@
 |------|---------|---------|-------|
 | 0x100 | `30 30 31` | 1 | Unknown |
 | 0x110 | `30 30 30` | 0 | Unknown |
-| 0x130 | `46 41 38 54...` | "FA8T034100037" | Serial number |
+| 0x130 | `46 41 38 54...` | "FA8T034100037" | **Serial number** ✅ CONFIRMED |
 | 0x131 | `46 41 38 54... d5` | Serial + extra byte | Serial variant |
 | 0x1B0 | `30 30 3f` | 15 | Unknown |
 

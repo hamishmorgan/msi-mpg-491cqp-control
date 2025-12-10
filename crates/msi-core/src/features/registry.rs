@@ -304,6 +304,17 @@ fn create_feature_list() -> Vec<Feature> {
             locked_when: LockCondition::Never,
         },
         Feature {
+            code: FeatureCode::SERIAL_NUMBER,
+            name: "serial_number",
+            display_name: "Serial Number",
+            category: Category::System,
+            description: "Device serial number (matches label on back of monitor)",
+            constraint: Constraint::Any,
+            group: None,
+            read_only: true,
+            locked_when: LockCondition::Never,
+        },
+        Feature {
             code: FeatureCode::UART_VERSION,
             name: "uart_version",
             display_name: "UART Version (p140)",
