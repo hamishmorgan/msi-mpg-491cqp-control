@@ -7,7 +7,7 @@
 - **Locked features**: Contrast, Color Temperature
 - **Not locked**: Brightness (still adjustable)
 - **Behavior**: Commands return success (5600+) but have no visible effect
-- **Solution**: Switch to "User" mode (`msi-monitor set professional_mode 0`) for full control
+- **Solution**: Switch to "User" mode (`msi-cli set professional_mode 0`) for full control
 
 ## Features Not Working
 

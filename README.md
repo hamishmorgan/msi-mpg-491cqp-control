@@ -33,47 +33,47 @@ msi-gui
 
 ```bash
 # List detected monitors
-cargo run --bin msi-monitor -- list
+cargo run --bin msi-cli -- list
 
 # Get monitor information
-cargo run --bin msi-monitor -- info
+cargo run --bin msi-cli -- info
 
 # Get current brightness
-cargo run --bin msi-monitor -- get brightness
+cargo run --bin msi-cli -- get brightness
 
 # Set brightness to 75%
-cargo run --bin msi-monitor -- set brightness 75
+cargo run --bin msi-cli -- set brightness 75
 
 # List all available features
-cargo run --bin msi-monitor -- features
+cargo run --bin msi-cli -- features
 
 # Filter by category
-cargo run --bin msi-monitor -- features --category gaming
+cargo run --bin msi-cli -- features --category gaming
 
 # Show only writable features
-cargo run --bin msi-monitor -- features --writable
+cargo run --bin msi-cli -- features --writable
 
 # JSON output for scripting
-cargo run --bin msi-monitor -- --json get brightness
-cargo run --bin msi-monitor -- --json features
+cargo run --bin msi-cli -- --json get brightness
+cargo run --bin msi-cli -- --json features
 ```
 
 ### KVM Control Examples
 
 ```bash
 # Switch to HDMI-1
-cargo run --bin msi-monitor -- set video_source 4  # HDMI-1
+cargo run --bin msi-cli -- set video_source 4  # HDMI-1
 
 # Switch to DisplayPort-1
-cargo run --bin msi-monitor -- set video_source 1  # DP-1
+cargo run --bin msi-cli -- set video_source 1  # DP-1
 
 # Enable KVM Auto mode (USB follows video input)
-cargo run --bin msi-monitor -- set kvm_mode 0  # Auto
+cargo run --bin msi-cli -- set kvm_mode 0  # Auto
 
 # Gaming mode profiles
-cargo run --bin msi-monitor -- set gaming_mode 1   # FPS
-cargo run --bin msi-monitor -- set gaming_mode 4   # RPG
-cargo run --bin msi-monitor -- set fps_counter on
+cargo run --bin msi-cli -- set gaming_mode 1   # FPS
+cargo run --bin msi-cli -- set gaming_mode 4   # RPG
+cargo run --bin msi-cli -- set fps_counter on
 ```
 
 ## Installation
@@ -116,7 +116,7 @@ cd msi-mpg-491cqp-control
 cargo build --release
 
 # Binaries will be in target/release/
-# - msi-monitor (CLI)
+# - msi-cli (CLI)
 # - msi-gui (GUI)
 ```
 
@@ -197,7 +197,7 @@ sudo usermod -a -G plugdev $USER
 
 **Total: 66 features** across 8 categories
 
-See `cargo run --bin msi-monitor -- features` for the complete list with current values.
+See `cargo run --bin msi-cli -- features` for the complete list with current values.
 
 ## Architecture
 
@@ -209,7 +209,7 @@ See `cargo run --bin msi-monitor -- features` for the complete list with current
 └──────────────┬──────────────────────────┘
                │
 ┌──────────────┴──────────────────────────┐
-│      msi-monitor (CLI Tool)             │
+│      msi-cli (CLI Tool)                  │
 │   Command-line interface with JSON      │
 └──────────────┬──────────────────────────┘
                │

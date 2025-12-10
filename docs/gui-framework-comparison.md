@@ -57,7 +57,7 @@ Release builds (Linux x86_64, not stripped):
 
 | Binary | Size | Notes |
 |--------|------|-------|
-| CLI (msi-monitor) | 3.8 MB | Baseline - no GUI |
+| CLI (msi-cli) | 3.8 MB | Baseline - no GUI |
 | Dioxus | 12 MB | WebView-based, smallest GUI |
 | Tauri | 12 MB | WebView-based, uses system WebView |
 | egui | 13 MB | OpenGL renderer (glow) |

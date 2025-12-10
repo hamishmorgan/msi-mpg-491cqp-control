@@ -2,7 +2,7 @@
 
 **Rust library for controlling MSI monitors via USB HID protocol.**
 
-This is the core library that powers the `msi-monitor` CLI and `msi-gui` applications. It provides a type-safe, high-level API for monitor control.
+This is the core library that powers the `msi-cli` CLI and `msi-gui` applications. It provides a type-safe, high-level API for monitor control.
 
 ## Features
 
