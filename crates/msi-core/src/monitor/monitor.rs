@@ -224,10 +224,10 @@ impl Monitor {
     /// ```
     pub fn get_feature_raw(&self, code: FeatureCode) -> Result<Vec<u8>> {
         tracing::debug!(feature = %code, "Reading RAW feature bytes");
-        
+
         let dev = self.device.lock();
         let response = dev.get_feature(code)?;
-        
+
         Ok(response.to_vec())
     }
 
