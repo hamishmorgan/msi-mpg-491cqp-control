@@ -116,6 +116,23 @@ fn output_info_json(info: &MonitorInfoDisplay) -> Result<()> {
     Ok(())
 }
 
+/// Add a section header row
+fn add_section_header(table: &mut Table, title: &str) {
+    table.add_row(vec!["", ""]);
+    table.add_row(vec![
+        Cell::new(title).add_attribute(Attribute::Bold),
+        Cell::new(""),
+    ]);
+}
+
+/// Add an indented info row (label in bold, value in normal text)
+fn add_info_row(table: &mut Table, label: &str, value: &str) {
+    table.add_row(vec![
+        Cell::new(format!("  {}", label)).add_attribute(Attribute::Bold),
+        Cell::new(value),
+    ]);
+}
+
 /// Output info as formatted table
 fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
     let mut table = Table::new();
@@ -129,89 +146,29 @@ fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
     ]);
 
     // Hardware section
-    table.add_row(vec!["", ""]);
-    table.add_row(vec![
-        Cell::new("USB Hardware").add_attribute(Attribute::Bold),
-        Cell::new(""),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Vendor ID").add_attribute(Attribute::Bold),
-        Cell::new(&info.usb_vid),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Product ID").add_attribute(Attribute::Bold),
-        Cell::new(&info.usb_pid),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Manufacturer").add_attribute(Attribute::Bold),
-        Cell::new(&info.manufacturer),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Product").add_attribute(Attribute::Bold),
-        Cell::new(&info.product),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Serial Number").add_attribute(Attribute::Bold),
-        Cell::new(&info.serial_number),
-    ]);
+    add_section_header(&mut table, "USB Hardware");
+    add_info_row(&mut table, "Vendor ID", &info.usb_vid);
+    add_info_row(&mut table, "Product ID", &info.usb_pid);
+    add_info_row(&mut table, "Manufacturer", &info.manufacturer);
+    add_info_row(&mut table, "Product", &info.product);
+    add_info_row(&mut table, "Serial Number", &info.serial_number);
 
     // Monitor identity section
-    table.add_row(vec!["", ""]);
-    table.add_row(vec![
-        Cell::new("Monitor Identity").add_attribute(Attribute::Bold),
-        Cell::new(""),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Model").add_attribute(Attribute::Bold),
-        Cell::new(&info.model_name),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Model ID").add_attribute(Attribute::Bold),
-        Cell::new(&info.model_id),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Firmware").add_attribute(Attribute::Bold),
-        Cell::new(&info.firmware_version),
-    ]);
-    table.add_row(vec![
-        Cell::new("  UART Version").add_attribute(Attribute::Bold),
-        Cell::new(&info.uart_version),
-    ]);
+    add_section_header(&mut table, "Monitor Identity");
+    add_info_row(&mut table, "Model", &info.model_name);
+    add_info_row(&mut table, "Model ID", &info.model_id);
+    add_info_row(&mut table, "Firmware", &info.firmware_version);
+    add_info_row(&mut table, "UART Version", &info.uart_version);
     if let Some(ref controller_id) = info.display_controller_id {
-        table.add_row(vec![
-            Cell::new("  Display Controller").add_attribute(Attribute::Bold),
-            Cell::new(controller_id.as_str()),
-        ]);
+        add_info_row(&mut table, "Display Controller", controller_id);
     }
 
     // Feature support section
-    table.add_row(vec!["", ""]);
-    table.add_row(vec![
-        Cell::new("Feature Support").add_attribute(Attribute::Bold),
-        Cell::new(""),
-    ]);
-
-    let total_str = info.total_features.to_string();
-    let writable_str = info.writable_features.to_string();
-    let readonly_str = info.readonly_features.to_string();
-    let categories_str = info.categories.join(", ");
-
-    table.add_row(vec![
-        Cell::new("  Total Features").add_attribute(Attribute::Bold),
-        Cell::new(&total_str),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Writable").add_attribute(Attribute::Bold),
-        Cell::new(&writable_str),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Read-only").add_attribute(Attribute::Bold),
-        Cell::new(&readonly_str),
-    ]);
-    table.add_row(vec![
-        Cell::new("  Categories").add_attribute(Attribute::Bold),
-        Cell::new(&categories_str),
-    ]);
+    add_section_header(&mut table, "Feature Support");
+    add_info_row(&mut table, "Total Features", &info.total_features.to_string());
+    add_info_row(&mut table, "Writable", &info.writable_features.to_string());
+    add_info_row(&mut table, "Read-only", &info.readonly_features.to_string());
+    add_info_row(&mut table, "Categories", &info.categories.join(", "));
 
     println!("{}", table);
     Ok(())
