@@ -109,12 +109,23 @@ These are model-specific features not present on the MPG 491CQP:
 2. **0x1F0** - Panel model: `SDC QMC490EE01_D01` (Samsung panel)
 3. **0x150** - UART version: `V59`
 
-### Potential OptixScope Candidates
+### OptixScope Investigation - CONCLUSIVE
 
-The scan did NOT reveal any obvious OptixScope code. It may:
-- Share a code with another feature (toggleable via different values)
-- Only be accessible in certain modes
-- Be controlled via a SET command without a corresponding GET
+**OptixScope is NOT accessible via USB HID protocol.**
+
+Three scans were performed:
+1. Factory reset (OptixScope off)
+2. OptixScope enabled (medium size)
+3. OptixScope enabled (large size)
+
+**Result:** All three scans are identical. No feature code changes when OptixScope
+is toggled or resized. This confirms:
+- OptixScope has no readable GET state in 0x000-0xFFF
+- Size changes are not reflected in any code
+- The feature is likely handled entirely by the display controller firmware
+- May only be accessible via DDC/CI or OSD-internal registers
+
+**Status:** Cannot be controlled via this tool. Feature is OSD-only.
 
 ### RGB/Lighting
 
