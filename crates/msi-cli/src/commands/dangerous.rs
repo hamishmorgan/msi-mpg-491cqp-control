@@ -6,16 +6,20 @@ use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use msi_core::Result;
 use serde_json::json;
+use std::time::Duration;
 
 pub fn cmd_dangerous_raw_read(
     device_index: DeviceIndex,
     code_str: &str,
     json: bool,
     compact: bool,
+    timeout_ms: u32,
 ) -> Result<()> {
+    let timeout = Duration::from_millis(timeout_ms as u64);
+
     // Check if this is a pattern (contains '?')
     if code_str.contains('?') {
-        return scan_pattern(device_index, code_str, json, compact);
+        return scan_pattern(device_index, code_str, json, compact, timeout);
     }
 
     // Parse single code (supports 0x prefix for hex, otherwise decimal)
@@ -43,7 +47,7 @@ pub fn cmd_dangerous_raw_read(
     }
 
     let monitor = Monitor::open(device_index)?;
-    let raw_bytes = monitor.get_feature_raw(feature_code)?;
+    let raw_bytes = monitor.get_feature_raw_with_timeout(feature_code, timeout)?;
 
     if compact {
         print_compact_response(&raw_bytes, code_value);
@@ -72,6 +76,7 @@ fn scan_pattern(
     pattern: &str,
     json: bool,
     _compact: bool,
+    timeout: Duration,
 ) -> Result<()> {
     // Parse pattern - must be 0x prefix with hex digits and ?
     let hex_pattern = pattern
@@ -99,8 +104,13 @@ fn scan_pattern(
     }
 
     if !json {
-        eprintln!("⚠️  WARNING: Scanning {} codes matching pattern '{}'", codes.len(), pattern);
-        eprintln!("⚠️  This will take ~{} seconds", codes.len() / 2);
+        let timeout_ms = timeout.as_millis() as u64;
+        // Estimate: timeout applies to each read (for failures), plus ~10ms delay
+        let max_time_secs = (codes.len() as u64 * (timeout_ms + 10)) / 1000;
+        eprintln!("⚠️  WARNING: Scanning {} codes matching pattern '{}' (timeout: {}ms)", 
+                  codes.len(), pattern, timeout_ms);
+        eprintln!("⚠️  Estimated time: {}s (max: {}s if all timeout)", 
+                  codes.len() / 10, max_time_secs);
         eprintln!();
     }
 
@@ -124,7 +134,7 @@ fn scan_pattern(
         };
 
         // Read and display (always compact for scanning)
-        match monitor.get_feature_raw(feature_code) {
+        match monitor.get_feature_raw_with_timeout(feature_code, timeout) {
             Ok(raw_bytes) => {
                 if json {
                     // TODO: JSON array output
@@ -149,7 +159,7 @@ fn scan_pattern(
 /// Expand a hex pattern with wildcards into all matching codes
 fn expand_pattern(pattern: &str) -> Result<Vec<u32>> {
     let mut codes = Vec::new();
-    
+
     // Find wildcard positions
     let wildcard_positions: Vec<usize> = pattern
         .chars()
@@ -169,18 +179,18 @@ fn expand_pattern(pattern: &str) -> Result<Vec<u32>> {
 
     for combo in 0..combinations {
         let mut result = pattern.to_string();
-        
+
         // Replace each ? with a hex digit
         for (wildcard_idx, &pos) in wildcard_positions.iter().enumerate() {
             let digit = (combo >> (4 * (num_wildcards - 1 - wildcard_idx))) & 0xF;
             let hex_char = format!("{:X}", digit);
-            
+
             // Replace the ? at this position
             let mut chars: Vec<char> = result.chars().collect();
             chars[pos] = hex_char.chars().next().unwrap();
             result = chars.into_iter().collect();
         }
-        
+
         // Parse the resulting hex string
         if let Ok(value) = u32::from_str_radix(&result, 16) {
             if value <= FeatureCode::MAX_VALUE {
@@ -408,7 +418,7 @@ fn print_compact_response(raw: &[u8], requested_code: u32) {
 
     // Extract meaningful data (report_id to \r inclusive)
     let meaningful = &raw[..terminator_pos];
-    
+
     if meaningful.len() < 3 {
         println!("0x{:05X}   (malformed)", requested_code);
         return;
@@ -417,21 +427,21 @@ fn print_compact_response(raw: &[u8], requested_code: u32) {
     // Just format all bytes as hex, with spacing after logical groups
     // Format: reportID   respType   feature(if present)   payload...
     let mut parts = Vec::new();
-    
+
     // Report ID (1 byte)
     parts.push(format!("{:02x}", meaningful[0]));
-    
+
     // Response type (2 bytes)
     if meaningful.len() >= 3 {
         parts.push(format!("{:02x} {:02x}", meaningful[1], meaningful[2]));
     }
-    
+
     // Feature code (5 bytes for 5b responses, or rest for 56 errors)
     if meaningful.len() >= 8 && &meaningful[1..3] == b"5b" {
         // Value response - has feature code
         let feature_hex: Vec<String> = meaningful[3..8].iter().map(|b| format!("{:02x}", b)).collect();
         parts.push(feature_hex.join(" "));
-        
+
         // Payload (rest until end)
         if meaningful.len() > 8 {
             let payload_hex: Vec<String> = meaningful[8..].iter().map(|b| format!("{:02x}", b)).collect();

@@ -102,14 +102,20 @@ enum Command {
     /// Example:
     ///   msi-cli dangerously-read-raw-feature 0x2A0
     ///   msi-cli dangerously-read-raw-feature 0x8E0 --compact
+    ///   msi-cli dangerously-read-raw-feature '0x2??' --compact --timeout 100
     #[command(name = "dangerously-read-raw-feature")]
     DangerouslyReadRawFeature {
         /// Feature code in hex (e.g., 0x2A0) or decimal (e.g., 672)
+        /// Supports wildcards: 0x14? scans 0x140-0x14F
         code: String,
 
         /// Compact single-line output (useful for scanning)
         #[arg(long)]
         compact: bool,
+
+        /// Read timeout in milliseconds (default: 1000)
+        #[arg(long, default_value = "1000")]
+        timeout: u32,
     },
 }
 
@@ -139,8 +145,8 @@ fn main() -> Result<()> {
             writable,
             readable,
         } => cmd_features(category, writable, readable, no_color, json),
-        Command::DangerouslyReadRawFeature { code, compact } => {
-            cmd_dangerous_raw_read(device_index, &code, json, compact)
+        Command::DangerouslyReadRawFeature { code, compact, timeout } => {
+            cmd_dangerous_raw_read(device_index, &code, json, compact, timeout)
         }
     }
 }
