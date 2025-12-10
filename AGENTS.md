@@ -96,7 +96,7 @@ cargo build --release
 cargo test --lib
 
 # Run CLI
-cargo run --bin msi-monitor -- --help
+cargo run --bin msi-cli -- --help
 
 # Run GUI
 cargo run --bin msi-gui
@@ -108,19 +108,19 @@ cargo clippy
 ### CLI Usage
 ```bash
 # List monitors
-cargo run --bin msi-monitor -- list
+cargo run --bin msi-cli -- list
 
 # Get feature value
-cargo run --bin msi-monitor -- get brightness
+cargo run --bin msi-cli -- get brightness
 
 # Set feature value
-cargo run --bin msi-monitor -- set brightness 75
+cargo run --bin msi-cli -- set brightness 75
 
 # List all features
-cargo run --bin msi-monitor -- features
+cargo run --bin msi-cli -- features
 
 # JSON output
-cargo run --bin msi-monitor -- --json get brightness
+cargo run --bin msi-cli -- --json get brightness
 ```
 
 ## USB HID Protocol - Critical Details

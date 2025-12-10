@@ -1,5 +1,5 @@
 [package]
-name = "msi-monitor"
+name = "msi-cli"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -8,7 +8,7 @@ repository.workspace = true
 description = "CLI tool for controlling MSI monitors via USB HID"
 
 [[bin]]
-name = "msi-monitor"
+name = "msi-cli"
 path = "src/main.rs"
 
 [dependencies]

@@ -7,7 +7,7 @@ use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 
 #[derive(Parser)]
-#[command(name = "msi-monitor")]
+#[command(name = "msi-cli")]
 #[command(about = "Control MSI monitors via USB HID")]
 #[command(version)]
 struct Cli {
@@ -60,10 +60,10 @@ enum Command {
         gaming_mode, black_equalizer, fps_counter, motion_blur_free,\n  \
         kvm_mode, audio_select, audio_volume, mystic_light\n\n\
         Examples:\n  \
-        msi-monitor set brightness 75\n  \
-        msi-monitor set brightness 75%\n  \
-        msi-monitor set fps_counter on\n  \
-        msi-monitor set kvm_mode 1\n\n\
+        msi-cli set brightness 75\n  \
+        msi-cli set brightness 75%\n  \
+        msi-cli set fps_counter on\n  \
+        msi-cli set kvm_mode 1\n\n\
         Use 'features' command for full details with valid values and ranges.")]
     Set {
         /// Feature name
@@ -97,8 +97,8 @@ enum Command {
     /// Use only for debugging and testing.
     ///
     /// Example:
-    ///   msi-monitor dangerously-read-raw-feature 0x2A0
-    ///   msi-monitor dangerously-read-raw-feature 0x8E0
+    ///   msi-cli dangerously-read-raw-feature 0x2A0
+    ///   msi-cli dangerously-read-raw-feature 0x8E0
     #[command(name = "dangerously-read-raw-feature")]
     DangerouslyReadRawFeature {
         /// Feature code in hex (e.g., 0x2A0) or decimal (e.g., 672)
