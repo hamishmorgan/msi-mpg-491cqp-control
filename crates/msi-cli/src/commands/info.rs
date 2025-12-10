@@ -1,35 +1,176 @@
 //! Monitor info command
 
+use comfy_table::{Attribute, Cell, ContentArrangement, Table, TableComponent};
+use msi_core::features::{FeatureCode, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use msi_core::Result;
 
+/// Structured monitor information for display
+struct MonitorInfoDisplay {
+    // USB Hardware
+    usb_vid: String,
+    usb_pid: String,
+    manufacturer: String,
+    product: String,
+    serial_number: String,
+
+    // Monitor Identity
+    model_name: String,
+    model_id: String,
+    firmware_version: String,
+    uart_version: String,
+    display_controller_id: Option<String>,
+
+    // Feature Statistics
+    total_features: usize,
+    writable_features: usize,
+    readonly_features: usize,
+    categories: Vec<String>,
+}
+
 pub fn cmd_info(device_index: DeviceIndex, json: bool) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
-    let info = monitor.info();
+    let display_info = gather_info(&monitor)?;
 
     if json {
-        use serde_json::json;
-        let info_json = json!({
-            "device": format!("{}", info),
-            "model_name": monitor.config().name,
-            "model_id": format!("{}", info.model_id),
-            "firmware_version": format!("{}", info.firmware_version),
-            "uart_version": info.uart_version,
-            "serial_number": format!("{}", info.serial_number),
-        });
-        let json_str = serde_json::to_string_pretty(&info_json)
-            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
-        println!("{}", json_str);
+        output_info_json(&display_info)
     } else {
-        println!("Monitor Information:");
-        println!("  Device: {}", info);
-        println!("  Model: {} ({})", monitor.config().name, info.model_id);
-        println!("  Firmware: {}", info.firmware_version);
-        println!("  UART: {}", info.uart_version);
-        println!("  Serial: {}", info.serial_number);
+        output_info_table(&display_info)
+    }
+}
+
+/// Gather all monitor information
+fn gather_info(monitor: &Monitor) -> Result<MonitorInfoDisplay> {
+    let info = monitor.info();
+
+    // Try to read display controller ID (may not be available on all monitors)
+    let display_controller_id = monitor
+        .get_feature(FeatureCode::DISPLAY_CONTROLLER_ID)
+        .ok()
+        .map(|v| format!("V{}", v));
+
+    // Gather feature statistics from registry
+    let all_features = FEATURE_REGISTRY.all();
+    let writable = all_features.iter().filter(|f| !f.read_only).count();
+    let readonly = all_features.iter().filter(|f| f.read_only).count();
+
+    // Get unique categories
+    let mut categories: Vec<String> = all_features
+        .iter()
+        .map(|f| f.category.as_str().to_string())
+        .collect::<std::collections::HashSet<_>>()
+        .into_iter()
+        .collect();
+    categories.sort();
+
+    Ok(MonitorInfoDisplay {
+        usb_vid: format!("0x{:04X}", info.usb_vid.value()),
+        usb_pid: format!("0x{:04X}", info.usb_pid.value()),
+        manufacturer: info.manufacturer.to_string(),
+        product: info.product.to_string(),
+        serial_number: info.serial_number.to_string(),
+        model_name: monitor.config().name.clone(),
+        model_id: format!("{}", info.model_id),
+        firmware_version: format!("{}", info.firmware_version),
+        uart_version: info.uart_version.clone(),
+        display_controller_id,
+        total_features: all_features.len(),
+        writable_features: writable,
+        readonly_features: readonly,
+        categories,
+    })
+}
+
+/// Output info as JSON
+fn output_info_json(info: &MonitorInfoDisplay) -> Result<()> {
+    use serde_json::json;
+
+    let info_json = json!({
+        "hardware": {
+            "usb_vid": info.usb_vid,
+            "usb_pid": info.usb_pid,
+            "manufacturer": info.manufacturer,
+            "product": info.product,
+            "serial_number": info.serial_number,
+        },
+        "monitor": {
+            "model_name": info.model_name,
+            "model_id": info.model_id,
+            "firmware_version": info.firmware_version,
+            "uart_version": info.uart_version,
+            "display_controller_id": info.display_controller_id,
+        },
+        "features": {
+            "total": info.total_features,
+            "writable": info.writable_features,
+            "readonly": info.readonly_features,
+            "categories": info.categories,
+        }
+    });
+
+    let json_str = serde_json::to_string_pretty(&info_json)
+        .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+    println!("{}", json_str);
+    Ok(())
+}
+
+/// Output info as formatted table
+fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
+    let mut table = Table::new();
+    table.set_content_arrangement(ContentArrangement::Dynamic);
+    table.load_preset(comfy_table::presets::NOTHING);
+    table.set_style(TableComponent::HeaderLines, '─');
+
+    table.set_header(vec![
+        Cell::new("Monitor Information").add_attribute(Attribute::Bold),
+        Cell::new("").add_attribute(Attribute::Bold),
+    ]);
+
+    // Hardware section
+    table.add_row(vec!["", ""]);
+    table.add_row(vec![
+        Cell::new("USB Hardware").add_attribute(Attribute::Bold),
+        Cell::new(""),
+    ]);
+    table.add_row(vec!["  Vendor ID", &info.usb_vid]);
+    table.add_row(vec!["  Product ID", &info.usb_pid]);
+    table.add_row(vec!["  Manufacturer", &info.manufacturer]);
+    table.add_row(vec!["  Product", &info.product]);
+    table.add_row(vec!["  Serial Number", &info.serial_number]);
+
+    // Monitor identity section
+    table.add_row(vec!["", ""]);
+    table.add_row(vec![
+        Cell::new("Monitor Identity").add_attribute(Attribute::Bold),
+        Cell::new(""),
+    ]);
+    table.add_row(vec!["  Model", &info.model_name]);
+    table.add_row(vec!["  Model ID", &info.model_id]);
+    table.add_row(vec!["  Firmware", &info.firmware_version]);
+    table.add_row(vec!["  UART Version", &info.uart_version]);
+    if let Some(ref controller_id) = info.display_controller_id {
+        table.add_row(vec!["  Display Controller", controller_id.as_str()]);
     }
 
+    // Feature support section
+    table.add_row(vec!["", ""]);
+    table.add_row(vec![
+        Cell::new("Feature Support").add_attribute(Attribute::Bold),
+        Cell::new(""),
+    ]);
+
+    let total_str = info.total_features.to_string();
+    let writable_str = info.writable_features.to_string();
+    let readonly_str = info.readonly_features.to_string();
+    let categories_str = info.categories.join(", ");
+
+    table.add_row(vec!["  Total Features", &total_str]);
+    table.add_row(vec!["  Writable", &writable_str]);
+    table.add_row(vec!["  Read-only", &readonly_str]);
+    table.add_row(vec!["  Categories", &categories_str]);
+
+    println!("{}", table);
     Ok(())
 }
 
