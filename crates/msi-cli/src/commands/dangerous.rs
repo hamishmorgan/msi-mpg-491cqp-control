@@ -124,7 +124,7 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
     table.set_content_arrangement(ContentArrangement::Dynamic);
     table.load_preset(comfy_table::presets::NOTHING);
     table.set_style(comfy_table::TableComponent::HeaderLines, '─');
-    
+
     table.set_header(vec![
         Cell::new("Field").add_attribute(Attribute::Bold),
         Cell::new("Value").add_attribute(Attribute::Bold),
@@ -191,11 +191,40 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
         let payload_hex: Vec<String> = payload_bytes.iter().map(|b| format!("{:02x}", b)).collect();
         let payload_str = String::from_utf8_lossy(payload_bytes);
 
-        // Try to parse as decimal value (might fail if non-ASCII)
+        // Try multiple decoding strategies
         let interpretation = if let Ok(val) = payload_str.parse::<u16>() {
+            // Pure ASCII numeric
             format!("Decimal: {} | Hex: {}", val, payload_hex.join(" "))
         } else {
-            format!("Non-ASCII | Hex: {}", payload_hex.join(" "))
+            // Try BCD-ASCII decoding (each byte - 0x30 = nibble)
+            let decoded_result: Option<u32> = if let Ok(array) = <&[u8; 2]>::try_from(payload_bytes) {
+                msi_core::encoding::bcd_ascii::decode_u8(array).ok().map(|v| v as u32)
+            } else if let Ok(array) = <&[u8; 4]>::try_from(payload_bytes) {
+                msi_core::encoding::bcd_ascii::decode_u16(array).ok().map(|v| v as u32)
+            } else if let Ok(array) = <&[u8; 8]>::try_from(payload_bytes) {
+                msi_core::encoding::bcd_ascii::decode_u32(array).ok()
+            } else {
+                // Variable length - decode manually (allow extended bytes like 0x9B)
+                let mut result = 0u32;
+                let mut all_valid = true;
+                for &byte in payload_bytes {
+                    // MSI protocol may use bytes outside standard BCD-ASCII range (0x30-0x3F)
+                    // We still subtract 0x30 to get the value
+                    if byte < 0x30 {
+                        all_valid = false;
+                        break;
+                    }
+                    let val = byte.wrapping_sub(0x30);
+                    result = (result << 8) | (val as u32); // Use byte shifts, not nibbles
+                }
+                if all_valid { Some(result) } else { None }
+            };
+
+            if let Some(decoded) = decoded_result {
+                format!("BCD-ASCII decoded: {} (0x{:X}) | Raw hex: {}", decoded, decoded, payload_hex.join(" "))
+            } else {
+                format!("Non-decodable | Hex: {}", payload_hex.join(" "))
+            }
         };
 
         table.add_row(vec!["Payload", &payload_str, &interpretation]);
