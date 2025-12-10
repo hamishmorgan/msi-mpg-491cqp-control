@@ -282,38 +282,52 @@ fn print_compact_response(raw: &[u8], requested_code: u32) {
         return;
     }
 
-    // Format as: report_id | response_type | feature_code | payload+terminator
-    let report_id = format!("{:02x}", meaningful[0]);
-    
-    let response_type = if meaningful.len() >= 3 {
-        format!("{:02x} {:02x}", meaningful[1], meaningful[2])
-    } else {
-        "??".to_string()
+    // Helper to format bytes as hex
+    let fmt_hex = |bytes: &[u8]| -> String {
+        bytes.iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(" ")
     };
     
-    let feature_code = if meaningful.len() >= 8 {
-        meaningful[3..8]
-            .iter()
-            .map(|b| format!("{:02x}", b))
-            .collect::<Vec<_>>()
-            .join(" ")
-    } else {
-        "??".to_string()
-    };
-    
-    let payload = if meaningful.len() > 8 {
-        meaningful[8..]
-            .iter()
-            .map(|b| format!("{:02x}", b))
-            .collect::<Vec<_>>()
-            .join(" ")
-    } else {
-        "".to_string()
+    // Helper to format bytes as ASCII (. for non-printable)
+    let fmt_ascii = |bytes: &[u8]| -> String {
+        bytes.iter().map(|&b| {
+            if b >= 0x20 && b <= 0x7E { b as char } else { '.' }
+        }).collect()
     };
 
+    // Format as: report_id | response_type | feature_code | payload+terminator
+    let report_id_hex = fmt_hex(&meaningful[0..1]);
+    let report_id_ascii = fmt_ascii(&meaningful[0..1]);
+    
+    let (resp_type_hex, resp_type_ascii, feature_hex, feature_ascii, payload_hex, payload_ascii) = 
+        if meaningful.len() >= 8 {
+            (
+                fmt_hex(&meaningful[1..3]),
+                fmt_ascii(&meaningful[1..3]),
+                fmt_hex(&meaningful[3..8]),
+                fmt_ascii(&meaningful[3..8]),
+                if meaningful.len() > 8 { fmt_hex(&meaningful[8..]) } else { String::new() },
+                if meaningful.len() > 8 { fmt_ascii(&meaningful[8..]) } else { String::new() },
+            )
+        } else if meaningful.len() >= 3 {
+            // Error response (shorter)
+            (
+                fmt_hex(&meaningful[1..3]),
+                fmt_ascii(&meaningful[1..3]),
+                "??".to_string(),
+                "?".to_string(),
+                if meaningful.len() > 3 { fmt_hex(&meaningful[3..]) } else { String::new() },
+                if meaningful.len() > 3 { fmt_ascii(&meaningful[3..]) } else { String::new() },
+            )
+        } else {
+            ("??".to_string(), "?".to_string(), "??".to_string(), "?".to_string(), String::new(), String::new())
+        };
+
+    // Print: CODE  hex_bytes | ascii_chars
     println!(
-        "0x{:05X}  {} | {} | {} | {}",
-        requested_code, report_id, response_type, feature_code, payload
+        "0x{:05X}  {} | {} | {} | {}      {} | {} | {} | {}",
+        requested_code,
+        report_id_hex, resp_type_hex, feature_hex, payload_hex,
+        report_id_ascii, resp_type_ascii, feature_ascii, payload_ascii
     );
 }
 
