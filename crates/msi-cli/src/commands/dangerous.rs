@@ -13,7 +13,12 @@ pub fn cmd_dangerous_raw_read(
     json: bool,
     compact: bool,
 ) -> Result<()> {
-    // Parse the code (supports 0x prefix for hex, otherwise decimal)
+    // Check if this is a pattern (contains '?')
+    if code_str.contains('?') {
+        return scan_pattern(device_index, code_str, json, compact);
+    }
+
+    // Parse single code (supports 0x prefix for hex, otherwise decimal)
     let code_value = if let Some(hex_str) = code_str.strip_prefix("0x") {
         u32::from_str_radix(hex_str, 16)
     } else if let Some(hex_str) = code_str.strip_prefix("0X") {
@@ -59,6 +64,133 @@ pub fn cmd_dangerous_raw_read(
     }
 
     Ok(())
+}
+
+/// Scan a pattern like "0x14?" or "0x2?0"
+fn scan_pattern(
+    device_index: DeviceIndex,
+    pattern: &str,
+    json: bool,
+    _compact: bool,
+) -> Result<()> {
+    // Parse pattern - must be 0x prefix with hex digits and ?
+    let hex_pattern = pattern
+        .strip_prefix("0x")
+        .or_else(|| pattern.strip_prefix("0X"))
+        .ok_or_else(|| {
+            msi_core::MonitorError::ParseError(
+                "Pattern must start with 0x (e.g., 0x14?, 0x2?0)".to_string()
+            )
+        })?;
+
+    if hex_pattern.is_empty() || hex_pattern.len() > 5 {
+        return Err(msi_core::MonitorError::ParseError(
+            "Pattern must be 1-5 hex digits/wildcards".to_string(),
+        ));
+    }
+
+    // Generate all codes matching the pattern
+    let codes = expand_pattern(hex_pattern)?;
+
+    if codes.is_empty() {
+        return Err(msi_core::MonitorError::ParseError(
+            "Pattern matched no codes".to_string(),
+        ));
+    }
+
+    if !json {
+        eprintln!("⚠️  WARNING: Scanning {} codes matching pattern '{}'", codes.len(), pattern);
+        eprintln!("⚠️  This will take ~{} seconds", codes.len() / 2);
+        eprintln!();
+    }
+
+    let monitor = Monitor::open(device_index)?;
+
+    // Known dangerous codes to skip
+    const DANGEROUS_CODES: &[u32] = &[0x960]; // Causes USB disconnect
+
+    for code_value in codes {
+        // Skip dangerous codes
+        if DANGEROUS_CODES.contains(&code_value) {
+            if !json {
+                println!("0x{:05X}   (skipped - known to cause issues)", code_value);
+            }
+            continue;
+        }
+
+        // Validate code
+        let Some(feature_code) = FeatureCode::try_new(code_value) else {
+            continue;
+        };
+
+        // Read and display (always compact for scanning)
+        match monitor.get_feature_raw(feature_code) {
+            Ok(raw_bytes) => {
+                if json {
+                    // TODO: JSON array output
+                } else {
+                    print_compact_response(&raw_bytes, code_value);
+                }
+            }
+            Err(e) => {
+                if !json {
+                    println!("0x{:05X}   (error: {})", code_value, e);
+                }
+            }
+        }
+
+        // Small delay to avoid overwhelming the monitor
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+
+    Ok(())
+}
+
+/// Expand a hex pattern with wildcards into all matching codes
+fn expand_pattern(pattern: &str) -> Result<Vec<u32>> {
+    let mut codes = Vec::new();
+    
+    // Find wildcard positions
+    let wildcard_positions: Vec<usize> = pattern
+        .chars()
+        .enumerate()
+        .filter_map(|(i, c)| if c == '?' { Some(i) } else { None })
+        .collect();
+
+    if wildcard_positions.is_empty() {
+        return Err(msi_core::MonitorError::ParseError(
+            "Pattern must contain at least one '?' wildcard".to_string(),
+        ));
+    }
+
+    // Generate all combinations
+    let num_wildcards = wildcard_positions.len();
+    let combinations = 16_u32.pow(num_wildcards as u32);
+
+    for combo in 0..combinations {
+        let mut result = pattern.to_string();
+        
+        // Replace each ? with a hex digit
+        for (wildcard_idx, &pos) in wildcard_positions.iter().enumerate() {
+            let digit = (combo >> (4 * (num_wildcards - 1 - wildcard_idx))) & 0xF;
+            let hex_char = format!("{:X}", digit);
+            
+            // Replace the ? at this position
+            let mut chars: Vec<char> = result.chars().collect();
+            chars[pos] = hex_char.chars().next().unwrap();
+            result = chars.into_iter().collect();
+        }
+        
+        // Parse the resulting hex string
+        if let Ok(value) = u32::from_str_radix(&result, 16) {
+            if value <= FeatureCode::MAX_VALUE {
+                codes.push(value);
+            }
+        }
+    }
+
+    codes.sort_unstable();
+    Ok(codes)
 }
 
 /// Parse raw HID response into structured format
@@ -263,7 +395,7 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
 /// Print compact single-line response (for scanning)
 fn print_compact_response(raw: &[u8], requested_code: u32) {
     if raw.is_empty() {
-        println!("0x{:05X}  ❌ Empty", requested_code);
+        println!("0x{:05X}   (empty)", requested_code);
         return;
     }
 
@@ -278,70 +410,40 @@ fn print_compact_response(raw: &[u8], requested_code: u32) {
     let meaningful = &raw[..terminator_pos];
     
     if meaningful.len() < 3 {
-        println!("0x{:05X}  ❌ Malformed", requested_code);
+        println!("0x{:05X}   (malformed)", requested_code);
         return;
     }
 
-    // Helper to format bytes as hex
-    let fmt_hex = |bytes: &[u8]| -> String {
-        bytes.iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(" ")
-    };
+    // Just format all bytes as hex, with spacing after logical groups
+    // Format: reportID   respType   feature(if present)   payload...
+    let mut parts = Vec::new();
     
-    // Helper to format bytes as ASCII (. for non-printable)
-    let fmt_ascii = |bytes: &[u8]| -> String {
-        bytes.iter().map(|&b| {
-            if b >= 0x20 && b <= 0x7E { b as char } else { '.' }
-        }).collect()
-    };
-
-    // Format as: report_id | response_type | feature_code | payload+terminator
-    let report_id_hex = fmt_hex(&meaningful[0..1]);
-    let report_id_ascii = fmt_ascii(&meaningful[0..1]);
+    // Report ID (1 byte)
+    parts.push(format!("{:02x}", meaningful[0]));
     
-    let (resp_type_hex, resp_type_ascii, feature_hex, feature_ascii, payload_hex, payload_ascii) = 
-        if meaningful.len() >= 8 {
-            (
-                fmt_hex(&meaningful[1..3]),
-                fmt_ascii(&meaningful[1..3]),
-                fmt_hex(&meaningful[3..8]),
-                fmt_ascii(&meaningful[3..8]),
-                if meaningful.len() > 8 { fmt_hex(&meaningful[8..]) } else { String::new() },
-                if meaningful.len() > 8 { fmt_ascii(&meaningful[8..]) } else { String::new() },
-            )
-        } else if meaningful.len() >= 3 {
-            // Error response (shorter)
-            (
-                fmt_hex(&meaningful[1..3]),
-                fmt_ascii(&meaningful[1..3]),
-                "??".to_string(),
-                "?".to_string(),
-                if meaningful.len() > 3 { fmt_hex(&meaningful[3..]) } else { String::new() },
-                if meaningful.len() > 3 { fmt_ascii(&meaningful[3..]) } else { String::new() },
-            )
-        } else {
-            ("??".to_string(), "?".to_string(), "??".to_string(), "?".to_string(), String::new(), String::new())
-        };
-
-    // Print: CODE  hex_bytes | ascii_chars
-    println!(
-        "0x{:05X}  {} | {} | {} | {}      {} | {} | {} | {}",
-        requested_code,
-        report_id_hex, resp_type_hex, feature_hex, payload_hex,
-        report_id_ascii, resp_type_ascii, feature_ascii, payload_ascii
-    );
-}
-
-/// Decode extended BCD-ASCII (handles bytes > 0x3F)
-fn decode_extended_bcd_ascii(bytes: &[u8]) -> Option<u32> {
-    let mut result = 0u32;
-    for &byte in bytes {
-        if byte < 0x30 {
-            return None;
-        }
-        let val = byte.wrapping_sub(0x30);
-        result = (result << 8) | (val as u32);
+    // Response type (2 bytes)
+    if meaningful.len() >= 3 {
+        parts.push(format!("{:02x} {:02x}", meaningful[1], meaningful[2]));
     }
-    Some(result)
+    
+    // Feature code (5 bytes for 5b responses, or rest for 56 errors)
+    if meaningful.len() >= 8 && &meaningful[1..3] == b"5b" {
+        // Value response - has feature code
+        let feature_hex: Vec<String> = meaningful[3..8].iter().map(|b| format!("{:02x}", b)).collect();
+        parts.push(feature_hex.join(" "));
+        
+        // Payload (rest until end)
+        if meaningful.len() > 8 {
+            let payload_hex: Vec<String> = meaningful[8..].iter().map(|b| format!("{:02x}", b)).collect();
+            parts.push(payload_hex.join(" "));
+        }
+    } else if meaningful.len() > 3 {
+        // Error response or other - just show rest as one group
+        let rest_hex: Vec<String> = meaningful[3..].iter().map(|b| format!("{:02x}", b)).collect();
+        parts.push(rest_hex.join(" "));
+    }
+
+    println!("0x{:05X}   {}", requested_code, parts.join("   "));
 }
 
 /// Print hex dump as a formatted table
