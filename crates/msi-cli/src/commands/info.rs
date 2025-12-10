@@ -7,6 +7,7 @@ use msi_core::types::DeviceIndex;
 use msi_core::Result;
 
 /// Structured monitor information for display
+#[derive(Debug, Clone)]
 struct MonitorInfoDisplay {
     // USB Hardware
     usb_vid: String,
@@ -71,8 +72,8 @@ fn gather_info(monitor: &Monitor) -> Result<MonitorInfoDisplay> {
         product: info.product.to_string(),
         serial_number: info.serial_number.to_string(),
         model_name: monitor.config().name.clone(),
-        model_id: format!("{}", info.model_id),
-        firmware_version: format!("{}", info.firmware_version),
+        model_id: info.model_id.to_string(),
+        firmware_version: info.firmware_version.to_string(),
         uart_version: info.uart_version.clone(),
         display_controller_id,
         total_features: all_features.len(),
