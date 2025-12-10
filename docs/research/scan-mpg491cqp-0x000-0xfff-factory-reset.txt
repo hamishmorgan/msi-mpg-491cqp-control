@@ -382,7 +382,7 @@
 0x0017D   01   35 36   30 30 36 0d
 0x0017E   01   35 36   30 30 36 0d
 0x0017F   01   35 36   30 30 36 0d
-0x00180   (error: Read timeout after 100ms - no response from device)
+0x00180   (error: Read timeout after 1s - no response from device)
 0x00181   01   35 36   30 30 36 0d
 0x00182   01   35 36   30 30 36 0d
 0x00183   01   35 36   30 30 36 0d
@@ -846,7 +846,7 @@
 0x0034D   01   35 36   30 30 36 0d
 0x0034E   01   35 36   30 30 36 0d
 0x0034F   01   35 36   30 30 36 0d
-0x00350   (error: Read timeout after 100ms - no response from device)
+0x00350   (error: Read timeout after 1s - no response from device)
 0x00351   01   35 36   30 30 36 0d
 0x00352   01   35 36   30 30 36 0d
 0x00353   01   35 36   30 30 36 0d
@@ -1026,7 +1026,7 @@
 0x00401   01   35 36   30 30 36 0d
 0x00402   01   35 36   30 30 36 0d
 0x00403   01   35 36   30 30 36 0d
-0x00404   (error: Read timeout after 100ms - no response from device)
+0x00404   (error: Read timeout after 1s - no response from device)
 0x00405   01   35 36   30 30 36 0d
 0x00406   01   35 36   30 30 36 0d
 0x00407   01   35 36   30 30 36 0d
@@ -1042,9 +1042,9 @@
 0x00411   01   35 36   30 30 36 0d
 0x00412   01   35 36   30 30 36 0d
 0x00413   01   35 36   30 30 36 0d
-0x00414   (error: Read timeout after 100ms - no response from device)
+0x00414   (error: Read timeout after 1s - no response from device)
 0x00415   01   35 62   30 30 34 31 35   30 30 31 0d
-0x00416   (error: Read timeout after 100ms - no response from device)
+0x00416   (error: Read timeout after 1s - no response from device)
 0x00417   01   35 36   30 30 36 0d
 0x00418   01   35 36   30 30 36 0d
 0x00419   01   35 36   30 30 36 0d
@@ -1075,7 +1075,7 @@
 0x00432   01   35 62   30 30 34 33 32   30 35 30 0d
 0x00433   01   35 62   30 30 34 33 33   30 35 30 0d
 0x00434   01   35 62   30 30 34 33 34   62 62 62 0d
-0x00435   (error: Read timeout after 100ms - no response from device)
+0x00435   (error: Read timeout after 1s - no response from device)
 0x00436   01   35 36   30 30 36 0d
 0x00437   01   35 36   30 30 36 0d
 0x00438   01   35 36   30 30 36 0d
@@ -1118,7 +1118,7 @@
 0x0045D   01   35 36   30 30 36 0d
 0x0045E   01   35 36   30 30 36 0d
 0x0045F   01   35 36   30 30 36 0d
-0x00460   (error: Read timeout after 100ms - no response from device)
+0x00460   (error: Read timeout after 1s - no response from device)
 0x00461   01   35 36   30 30 36 0d
 0x00462   01   35 36   30 30 36 0d
 0x00463   01   35 36   30 30 36 0d
@@ -1150,7 +1150,7 @@
 0x0047D   01   35 36   30 30 36 0d
 0x0047E   01   35 36   30 30 36 0d
 0x0047F   01   35 36   30 30 36 0d
-0x00480   (error: Read timeout after 100ms - no response from device)
+0x00480   (error: Read timeout after 1s - no response from device)
 0x00481   01   35 36   30 30 36 0d
 0x00482   01   35 36   30 30 36 0d
 0x00483   01   35 36   30 30 36 0d
@@ -1198,8 +1198,8 @@
 0x004AD   01   35 36   30 30 36 0d
 0x004AE   01   35 36   30 30 36 0d
 0x004AF   01   35 36   30 30 36 0d
-0x004B0   (error: Read timeout after 100ms - no response from device)
-0x004B1   (error: Read timeout after 100ms - no response from device)
+0x004B0   (error: Read timeout after 1s - no response from device)
+0x004B1   (error: Read timeout after 1s - no response from device)
 0x004B2   01   35 36   30 30 36 0d
 0x004B3   01   35 36   30 30 36 0d
 0x004B4   01   35 36   30 30 36 0d
@@ -1214,8 +1214,8 @@
 0x004BD   01   35 36   30 30 36 0d
 0x004BE   01   35 36   30 30 36 0d
 0x004BF   01   35 36   30 30 36 0d
-0x004C0   (error: Read timeout after 100ms - no response from device)
-0x004C1   (error: Read timeout after 100ms - no response from device)
+0x004C0   (error: Read timeout after 1s - no response from device)
+0x004C1   (error: Read timeout after 1s - no response from device)
 0x004C2   01   35 36   30 30 36 0d
 0x004C3   01   35 36   30 30 36 0d
 0x004C4   01   35 36   30 30 36 0d
@@ -1230,8 +1230,8 @@
 0x004CD   01   35 36   30 30 36 0d
 0x004CE   01   35 36   30 30 36 0d
 0x004CF   01   35 36   30 30 36 0d
-0x004D0   (error: Read timeout after 100ms - no response from device)
-0x004D1   (error: Read timeout after 100ms - no response from device)
+0x004D0   (error: Read timeout after 1s - no response from device)
+0x004D1   (error: Read timeout after 1s - no response from device)
 0x004D2   01   35 36   30 30 36 0d
 0x004D3   01   35 36   30 30 36 0d
 0x004D4   01   35 36   30 30 36 0d
@@ -1246,7 +1246,7 @@
 0x004DD   01   35 36   30 30 36 0d
 0x004DE   01   35 36   30 30 36 0d
 0x004DF   01   35 36   30 30 36 0d
-0x004E0   (error: Read timeout after 100ms - no response from device)
+0x004E0   (error: Read timeout after 1s - no response from device)
 0x004E1   01   35 36   30 30 36 0d
 0x004E2   01   35 36   30 30 36 0d
 0x004E3   01   35 36   30 30 36 0d
@@ -1854,7 +1854,7 @@
 0x0073D   01   35 36   30 30 36 0d
 0x0073E   01   35 36   30 30 36 0d
 0x0073F   01   35 36   30 30 36 0d
-0x00740   (error: Read timeout after 100ms - no response from device)
+0x00740   (error: Read timeout after 1s - no response from device)
 0x00741   01   35 36   30 30 36 0d
 0x00742   01   35 36   30 30 36 0d
 0x00743   01   35 36   30 30 36 0d
@@ -2158,7 +2158,7 @@
 0x0086D   01   35 36   30 30 36 0d
 0x0086E   01   35 36   30 30 36 0d
 0x0086F   01   35 36   30 30 36 0d
-0x00870   (error: Read timeout after 100ms - no response from device)
+0x00870   (error: Read timeout after 1s - no response from device)
 0x00871   01   35 36   30 30 36 0d
 0x00872   01   35 36   30 30 36 0d
 0x00873   01   35 36   30 30 36 0d
@@ -2190,7 +2190,7 @@
 0x0088D   01   35 36   30 30 36 0d
 0x0088E   01   35 36   30 30 36 0d
 0x0088F   01   35 36   30 30 36 0d
-0x00890   (error: Read timeout after 100ms - no response from device)
+0x00890   (error: Read timeout after 1s - no response from device)
 0x00891   01   35 36   30 30 36 0d
 0x00892   01   35 36   30 30 36 0d
 0x00893   01   35 36   30 30 36 0d
@@ -2222,7 +2222,7 @@
 0x008AD   01   35 36   30 30 36 0d
 0x008AE   01   35 36   30 30 36 0d
 0x008AF   01   35 36   30 30 36 0d
-0x008B0   (error: Read timeout after 100ms - no response from device)
+0x008B0   (error: Read timeout after 1s - no response from device)
 0x008B1   01   35 36   30 30 36 0d
 0x008B2   01   35 36   30 30 36 0d
 0x008B3   01   35 36   30 30 36 0d
@@ -2238,10 +2238,10 @@
 0x008BD   01   35 36   30 30 36 0d
 0x008BE   01   35 36   30 30 36 0d
 0x008BF   01   35 36   30 30 36 0d
-0x008C0   (error: Read timeout after 100ms - no response from device)
-0x008C1   (error: Read timeout after 100ms - no response from device)
-0x008C2   (error: Read timeout after 100ms - no response from device)
-0x008C3   (error: Read timeout after 100ms - no response from device)
+0x008C0   (error: Read timeout after 1s - no response from device)
+0x008C1   (error: Read timeout after 1s - no response from device)
+0x008C2   (error: Read timeout after 1s - no response from device)
+0x008C3   (error: Read timeout after 1s - no response from device)
 0x008C4   01   35 36   30 30 36 0d
 0x008C5   01   35 36   30 30 36 0d
 0x008C6   01   35 36   30 30 36 0d
@@ -2254,7 +2254,7 @@
 0x008CD   01   35 36   30 30 36 0d
 0x008CE   01   35 36   30 30 36 0d
 0x008CF   01   35 36   30 30 36 0d
-0x008D0   (error: Read timeout after 100ms - no response from device)
+0x008D0   (error: Read timeout after 1s - no response from device)
 0x008D1   01   35 36   30 30 36 0d
 0x008D2   01   35 36   30 30 36 0d
 0x008D3   01   35 36   30 30 36 0d
@@ -2366,7 +2366,7 @@
 0x0093D   01   35 36   30 30 36 0d
 0x0093E   01   35 36   30 30 36 0d
 0x0093F   01   35 36   30 30 36 0d
-0x00940   (error: Read timeout after 100ms - no response from device)
+0x00940   (error: Read timeout after 1s - no response from device)
 0x00941   01   35 36   30 30 36 0d
 0x00942   01   35 36   30 30 36 0d
 0x00943   01   35 36   30 30 36 0d
@@ -2382,7 +2382,7 @@
 0x0094D   01   35 36   30 30 36 0d
 0x0094E   01   35 36   30 30 36 0d
 0x0094F   01   35 36   30 30 36 0d
-0x00950   (error: Read timeout after 100ms - no response from device)
+0x00950   (error: Read timeout after 1s - no response from device)
 0x00951   01   35 36   30 30 36 0d
 0x00952   01   35 36   30 30 36 0d
 0x00953   01   35 36   30 30 36 0d
@@ -2414,7 +2414,7 @@
 0x0096D   01   35 36   30 30 36 0d
 0x0096E   01   35 36   30 30 36 0d
 0x0096F   01   35 36   30 30 36 0d
-0x00970   (error: Read timeout after 100ms - no response from device)
+0x00970   (error: Read timeout after 1s - no response from device)
 0x00971   01   35 36   30 30 36 0d
 0x00972   01   35 36   30 30 36 0d
 0x00973   01   35 36   30 30 36 0d
@@ -2878,9 +2878,9 @@
 0x00B3D   01   35 36   30 30 36 0d
 0x00B3E   01   35 36   30 30 36 0d
 0x00B3F   01   35 36   30 30 36 0d
-0x00B40   (error: Read timeout after 100ms - no response from device)
-0x00B41   (error: Read timeout after 100ms - no response from device)
-0x00B42   (error: Read timeout after 100ms - no response from device)
+0x00B40   (error: Read timeout after 1s - no response from device)
+0x00B41   (error: Read timeout after 1s - no response from device)
+0x00B42   (error: Read timeout after 1s - no response from device)
 0x00B43   01   35 36   30 30 36 0d
 0x00B44   01   35 36   30 30 36 0d
 0x00B45   01   35 36   30 30 36 0d
