@@ -104,13 +104,8 @@ fn scan_pattern(
     }
 
     if !json {
-        let timeout_ms = timeout.as_millis() as u64;
-        // Estimate: timeout applies to each read (for failures), plus ~10ms delay
-        let max_time_secs = (codes.len() as u64 * (timeout_ms + 10)) / 1000;
         eprintln!("⚠️  WARNING: Scanning {} codes matching pattern '{}' (timeout: {}ms)", 
-                  codes.len(), pattern, timeout_ms);
-        eprintln!("⚠️  Estimated time: {}s (max: {}s if all timeout)", 
-                  codes.len() / 10, max_time_secs);
+                  codes.len(), pattern, timeout.as_millis());
         eprintln!();
     }
 
