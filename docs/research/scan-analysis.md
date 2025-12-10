@@ -67,14 +67,14 @@
 
 ## CODES IN REGISTRY BUT NO RESPONSE
 
-These may be model-specific or require specific conditions to activate:
+These are model-specific features not present on the MPG 491CQP:
 
-- **Gaming:** 0x2C0, 0x2D0, 0x2F0
-- **Image:** 0x3F0, 0x4F0
-- **Input:** 0x650, 0x660, 0x6E0, 0x6F0
-- **PIP:** 0x870, 0x8B0, 0x8C0
-- **KVM:** 0x8E1, 0x8E2, 0x8E3
-- **RGB/Lighting:** 0xA00, 0xC00, 0xD00, 0xE00, 0xF00
+- **Gaming:** 0x2C0, 0x2D0, 0x2F0 (other MSI gaming monitors)
+- **Image:** 0x3F0, 0x4F0 (other models)
+- **Input:** 0x650, 0x660, 0x6E0, 0x6F0 (other models)
+- **PIP:** 0x870, 0x8B0, 0x8C0 (other models)
+- **KVM:** 0x8E1, 0x8E2, 0x8E3 (other models)
+- **RGB/Lighting:** 0xA00, 0xC00, 0xD00, 0xE00, 0xF00 (no RGB on this model)
 
 ## DANGEROUS CODES
 
@@ -98,12 +98,10 @@ The scan did NOT reveal any obvious OptixScope code. It may:
 - Only be accessible in certain modes
 - Be controlled via a SET command without a corresponding GET
 
-### RGB/Lighting Mystery
+### RGB/Lighting
 
-Codes 0xA00-0xF00 (RGB lighting) did not respond. This suggests:
-- RGB may require specific enable sequence
-- RGB uses a different communication protocol
-- Model may not have RGB controller accessible via this interface
+Codes 0xA00-0xF00 (RGB lighting) did not respond.  
+**Reason:** MSI MPG 491CQP does not have RGB lighting - this is a feature on other MSI monitors.
 
 ## All Responding Codes (84 total)
 
