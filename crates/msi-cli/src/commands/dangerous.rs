@@ -7,7 +7,12 @@ use msi_core::types::DeviceIndex;
 use msi_core::Result;
 use serde_json::json;
 
-pub fn cmd_dangerous_raw_read(device_index: DeviceIndex, code_str: &str, json: bool) -> Result<()> {
+pub fn cmd_dangerous_raw_read(
+    device_index: DeviceIndex,
+    code_str: &str,
+    json: bool,
+    compact: bool,
+) -> Result<()> {
     // Parse the code (supports 0x prefix for hex, otherwise decimal)
     let code_value = if let Some(hex_str) = code_str.strip_prefix("0x") {
         u32::from_str_radix(hex_str, 16)
@@ -26,14 +31,18 @@ pub fn cmd_dangerous_raw_read(device_index: DeviceIndex, code_str: &str, json: b
         ))
     })?;
 
-    eprintln!("⚠️  WARNING: Reading raw feature code 0x{:X}", code_value);
-    eprintln!("⚠️  This may have unexpected side effects!");
-    eprintln!();
+    if !compact {
+        eprintln!("⚠️  WARNING: Reading raw feature code 0x{:X}", code_value);
+        eprintln!("⚠️  This may have unexpected side effects!");
+        eprintln!();
+    }
 
     let monitor = Monitor::open(device_index)?;
     let raw_bytes = monitor.get_feature_raw(feature_code)?;
 
-    if json {
+    if compact {
+        print_compact_response(&raw_bytes, code_value);
+    } else if json {
         let hex_bytes: Vec<String> = raw_bytes.iter().map(|b| format!("{:02x}", b)).collect();
         let parsed = parse_raw_response(&raw_bytes);
         let value_json = json!({
@@ -249,6 +258,80 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
 
     // Show hex dump in table format
     print_hex_dump_table(raw);
+}
+
+/// Print compact single-line response (for scanning)
+fn print_compact_response(raw: &[u8], requested_code: u32) {
+    if raw.is_empty() {
+        println!("0x{:05X}  ❌ Empty response", requested_code);
+        return;
+    }
+
+    // Find terminator
+    let terminator_pos = raw[1..]
+        .iter()
+        .position(|&b| b == b'\r')
+        .map(|p| p + 1)
+        .unwrap_or(raw.len() - 1);
+
+    let content = &raw[1..terminator_pos];
+
+    // Check response type
+    if content.len() < 2 {
+        println!("0x{:05X}  ❌ Malformed", requested_code);
+        return;
+    }
+
+    match &content[0..2] {
+        b"5b" => {
+            // Value response - extract payload
+            if content.len() > 7 {
+                let payload_bytes = &content[7..];
+                
+                // Try to decode payload
+                if let Ok(val) = String::from_utf8_lossy(payload_bytes).parse::<u16>() {
+                    // Pure ASCII numeric
+                    println!("0x{:05X}  ✓ Value: {}", requested_code, val);
+                } else {
+                    // Try extended BCD-ASCII decode
+                    let decoded = decode_extended_bcd_ascii(payload_bytes);
+                    if let Some(val) = decoded {
+                        println!("0x{:05X}  ✓ Value: {} (BCD)", requested_code, val);
+                    } else {
+                        let hex: Vec<String> = payload_bytes.iter().map(|b| format!("{:02x}", b)).collect();
+                        println!("0x{:05X}  ✓ Raw: {}", requested_code, hex.join(" "));
+                    }
+                }
+            } else {
+                println!("0x{:05X}  ✓ (no payload)", requested_code);
+            }
+        }
+        b"56" => {
+            // Error response
+            let error_code = if content.len() > 2 {
+                String::from_utf8_lossy(&content[2..]).to_string()
+            } else {
+                "unknown".to_string()
+            };
+            println!("0x{:05X}  ✗ Error: {}", requested_code, error_code);
+        }
+        _ => {
+            println!("0x{:05X}  ? Unknown response type", requested_code);
+        }
+    }
+}
+
+/// Decode extended BCD-ASCII (handles bytes > 0x3F)
+fn decode_extended_bcd_ascii(bytes: &[u8]) -> Option<u32> {
+    let mut result = 0u32;
+    for &byte in bytes {
+        if byte < 0x30 {
+            return None;
+        }
+        let val = byte.wrapping_sub(0x30);
+        result = (result << 8) | (val as u32);
+    }
+    Some(result)
 }
 
 /// Print hex dump as a formatted table
