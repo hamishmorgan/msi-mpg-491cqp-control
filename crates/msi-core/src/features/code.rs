@@ -122,6 +122,12 @@ impl FeatureCode {
     /// Model ID (0x100) - Read-only
     pub const MODEL_ID: Self = Self(0x100);
 
+    /// Serial Number (0x130) - Read-only
+    ///
+    /// Returns the device serial number as an ASCII string (e.g., "FA8T034100037").
+    /// This matches the serial number printed on the back of the monitor.
+    pub const SERIAL_NUMBER: Self = Self(0x130);
+
     /// UART Controller Version (0x140) - Read-only, Device Identifier (p140)
     ///
     /// Returns UART firmware identifier. Used with DISPLAY_CONTROLLER_ID (0x150)
