@@ -287,7 +287,7 @@ fn print_compact_response(raw: &[u8], requested_code: u32) {
             // Value response - extract payload
             if content.len() > 7 {
                 let payload_bytes = &content[7..];
-                
+
                 // Try to decode payload
                 if let Ok(val) = String::from_utf8_lossy(payload_bytes).parse::<u16>() {
                     // Pure ASCII numeric
