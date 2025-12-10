@@ -20,8 +20,26 @@
 | 0x100 | `30 30 31` | 1 | Unknown |
 | 0x110 | `30 30 30` | 0 | Unknown |
 | 0x130 | `46 41 38 54...` | "FA8T034100037" | **Serial number** ✅ CONFIRMED |
-| 0x131 | `46 41 38 54... d5` | Serial + extra byte | Serial variant |
+| 0x131 | `46 41 38 54... d5` | Serial + 0xD5 | Serial with checksum (see below) |
 | 0x1B0 | `30 30 3f` | 15 | Unknown |
+
+#### Serial Number Checksum Analysis
+
+**0x131** returns the serial number with an appended checksum byte:
+- Serial: `FA8T034100037`
+- Checksum: `0xD5` (213 decimal)
+- Algorithm: **Sum of ASCII bytes mod 256**
+  ```
+  F(70) + A(65) + 8(56) + T(84) + 0(48) + 3(51) + 4(52) + 1(49) + 
+  0(48) + 0(48) + 0(48) + 3(51) + 7(55) = 725
+  725 mod 256 = 213 = 0xD5 ✅
+  ```
+
+**Open Question:** The physical label shows `Chk: G3p` next to the serial. The relationship
+between "G3p" and 0xD5 is unclear - it may use a different encoding or algorithm:
+- Not base36/base62 encoding of 213
+- Not XOR checksum (that would be 0x59 = 89)
+- Possibly a proprietary human-readable checksum format
 
 ### Display Settings (0x2xx)
 
