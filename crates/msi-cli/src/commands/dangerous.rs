@@ -104,15 +104,18 @@ fn scan_pattern(
     }
 
     if !json {
-        eprintln!("⚠️  WARNING: Scanning {} codes matching pattern '{}' (timeout: {}ms)", 
+        eprintln!("⚠️  WARNING: Scanning {} codes matching pattern '{}' (timeout: {}ms)",
                   codes.len(), pattern, timeout.as_millis());
         eprintln!();
     }
 
     let monitor = Monitor::open(device_index)?;
 
-    // Known dangerous codes to skip
-    const DANGEROUS_CODES: &[u32] = &[0x960]; // Causes USB disconnect
+    // Known dangerous codes to skip (cause device to become unresponsive)
+    const DANGEROUS_CODES: &[u32] = &[
+        0x40A,  // Causes device to stop responding (requires monitor reboot)
+        0x960,  // Causes USB disconnect
+    ];
 
     for code_value in codes {
         // Skip dangerous codes
