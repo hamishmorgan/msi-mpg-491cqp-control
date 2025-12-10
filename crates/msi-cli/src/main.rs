@@ -118,6 +118,10 @@ enum Command {
         /// Read timeout in milliseconds (default: 1000)
         #[arg(long, default_value = "1000")]
         timeout: u32,
+
+        /// Show error responses (protocol errors like "56"). Hidden by default.
+        #[arg(long)]
+        show_errors: bool,
     },
 }
 
@@ -147,8 +151,8 @@ fn main() -> Result<()> {
             writable,
             readable,
         } => cmd_features(category, writable, readable, no_color, json),
-        Command::DangerouslyReadRawFeature { code, compact, timeout } => {
-            cmd_dangerous_raw_read(device_index, &code, json, compact, timeout)
+        Command::DangerouslyReadRawFeature { code, compact, timeout, show_errors } => {
+            cmd_dangerous_raw_read(device_index, &code, json, compact, timeout, show_errors)
         }
     }
 }

@@ -14,17 +14,18 @@ pub fn cmd_dangerous_raw_read(
     json: bool,
     compact: bool,
     timeout_ms: u32,
+    show_errors: bool,
 ) -> Result<()> {
     let timeout = Duration::from_millis(timeout_ms as u64);
 
     // Check if this is a range (contains '..')
     if code_str.contains("..") {
-        return scan_range(device_index, code_str, json, compact, timeout);
+        return scan_range(device_index, code_str, json, compact, timeout, show_errors);
     }
 
     // Check if this is a pattern (contains '?')
     if code_str.contains('?') {
-        return scan_pattern(device_index, code_str, json, compact, timeout);
+        return scan_pattern(device_index, code_str, json, compact, timeout, show_errors);
     }
 
     // Parse single code (supports 0x prefix for hex, otherwise decimal)
@@ -94,6 +95,7 @@ fn scan_range(
     json: bool,
     _compact: bool,
     timeout: Duration,
+    show_errors: bool,
 ) -> Result<()> {
     // Parse range: "start..end" (inclusive)
     let parts: Vec<&str> = range_str.split("..").collect();
@@ -155,6 +157,10 @@ fn scan_range(
         // Read and display (always compact for scanning)
         match monitor.get_feature_raw_with_timeout(feature_code, timeout) {
             Ok(raw_bytes) => {
+                // Skip error responses unless show_errors is enabled
+                if !show_errors && is_error_response(&raw_bytes) {
+                    continue;
+                }
                 if json {
                     // TODO: JSON array output
                 } else {
@@ -162,6 +168,7 @@ fn scan_range(
                 }
             }
             Err(e) => {
+                // Always show timeouts (they're different from protocol errors)
                 if !json {
                     println!("0x{:05X}   (error: {})", code_value, e);
                 }
@@ -182,6 +189,7 @@ fn scan_pattern(
     json: bool,
     _compact: bool,
     timeout: Duration,
+    show_errors: bool,
 ) -> Result<()> {
     // Parse pattern - must be 0x prefix with hex digits and ?
     let hex_pattern = pattern
@@ -239,6 +247,10 @@ fn scan_pattern(
         // Read and display (always compact for scanning)
         match monitor.get_feature_raw_with_timeout(feature_code, timeout) {
             Ok(raw_bytes) => {
+                // Skip error responses unless show_errors is enabled
+                if !show_errors && is_error_response(&raw_bytes) {
+                    continue;
+                }
                 if json {
                     // TODO: JSON array output
                 } else {
@@ -246,6 +258,7 @@ fn scan_pattern(
                 }
             }
             Err(e) => {
+                // Always show timeouts (they're different from protocol errors)
                 if !json {
                     println!("0x{:05X}   (error: {})", code_value, e);
                 }
@@ -503,6 +516,13 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
 
     // Show hex dump in table format
     print_hex_dump_table(raw);
+}
+
+/// Check if a response is a protocol error (prefix "56" = error)
+fn is_error_response(raw: &[u8]) -> bool {
+    // Error responses have prefix "56" at bytes 1-2 (after report ID)
+    // Success responses have prefix "5b" (91 = 0x5B)
+    raw.len() >= 3 && raw[1] == 0x35 && raw[2] == 0x36  // "56"
 }
 
 /// Print compact single-line response (for scanning)
