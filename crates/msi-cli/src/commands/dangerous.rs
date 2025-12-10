@@ -263,7 +263,7 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
 /// Print compact single-line response (for scanning)
 fn print_compact_response(raw: &[u8], requested_code: u32) {
     if raw.is_empty() {
-        println!("0x{:05X}  ❌ Empty response", requested_code);
+        println!("0x{:05X}  ❌ Empty", requested_code);
         return;
     }
 
@@ -271,54 +271,50 @@ fn print_compact_response(raw: &[u8], requested_code: u32) {
     let terminator_pos = raw[1..]
         .iter()
         .position(|&b| b == b'\r')
-        .map(|p| p + 1)
-        .unwrap_or(raw.len() - 1);
+        .map(|p| p + 1 + 1) // +1 for skipped report_id, +1 to include \r
+        .unwrap_or(raw.len());
 
-    let content = &raw[1..terminator_pos];
-
-    // Check response type
-    if content.len() < 2 {
+    // Extract meaningful data (report_id to \r inclusive)
+    let meaningful = &raw[..terminator_pos];
+    
+    if meaningful.len() < 3 {
         println!("0x{:05X}  ❌ Malformed", requested_code);
         return;
     }
 
-    match &content[0..2] {
-        b"5b" => {
-            // Value response - extract payload
-            if content.len() > 7 {
-                let payload_bytes = &content[7..];
+    // Format as: report_id | response_type | feature_code | payload+terminator
+    let report_id = format!("{:02x}", meaningful[0]);
+    
+    let response_type = if meaningful.len() >= 3 {
+        format!("{:02x} {:02x}", meaningful[1], meaningful[2])
+    } else {
+        "??".to_string()
+    };
+    
+    let feature_code = if meaningful.len() >= 8 {
+        meaningful[3..8]
+            .iter()
+            .map(|b| format!("{:02x}", b))
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        "??".to_string()
+    };
+    
+    let payload = if meaningful.len() > 8 {
+        meaningful[8..]
+            .iter()
+            .map(|b| format!("{:02x}", b))
+            .collect::<Vec<_>>()
+            .join(" ")
+    } else {
+        "".to_string()
+    };
 
-                // Try to decode payload
-                if let Ok(val) = String::from_utf8_lossy(payload_bytes).parse::<u16>() {
-                    // Pure ASCII numeric
-                    println!("0x{:05X}  ✓ Value: {}", requested_code, val);
-                } else {
-                    // Try extended BCD-ASCII decode
-                    let decoded = decode_extended_bcd_ascii(payload_bytes);
-                    if let Some(val) = decoded {
-                        println!("0x{:05X}  ✓ Value: {} (BCD)", requested_code, val);
-                    } else {
-                        let hex: Vec<String> = payload_bytes.iter().map(|b| format!("{:02x}", b)).collect();
-                        println!("0x{:05X}  ✓ Raw: {}", requested_code, hex.join(" "));
-                    }
-                }
-            } else {
-                println!("0x{:05X}  ✓ (no payload)", requested_code);
-            }
-        }
-        b"56" => {
-            // Error response
-            let error_code = if content.len() > 2 {
-                String::from_utf8_lossy(&content[2..]).to_string()
-            } else {
-                "unknown".to_string()
-            };
-            println!("0x{:05X}  ✗ Error: {}", requested_code, error_code);
-        }
-        _ => {
-            println!("0x{:05X}  ? Unknown response type", requested_code);
-        }
-    }
+    println!(
+        "0x{:05X}  {} | {} | {} | {}",
+        requested_code, report_id, response_type, feature_code, payload
+    );
 }
 
 /// Decode extended BCD-ASCII (handles bytes > 0x3F)
