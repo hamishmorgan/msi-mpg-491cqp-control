@@ -122,6 +122,9 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
     // Protocol structure table
     let mut table = Table::new();
     table.set_content_arrangement(ContentArrangement::Dynamic);
+    table.load_preset(comfy_table::presets::NOTHING);
+    table.set_style(comfy_table::TableComponent::HeaderLines, '─');
+    
     table.set_header(vec![
         Cell::new("Field").add_attribute(Attribute::Bold),
         Cell::new("Value").add_attribute(Attribute::Bold),
@@ -236,7 +239,7 @@ fn print_hex_dump_table(raw: &[u8]) {
         .rposition(|&b| b != 0)
         .map(|pos| pos + 1)
         .unwrap_or(raw.len());
-    
+
     let meaningful_data = &raw[..last_nonzero];
 
     // Process in 16-byte chunks
