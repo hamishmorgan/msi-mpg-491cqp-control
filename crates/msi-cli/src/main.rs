@@ -123,6 +123,15 @@ enum Command {
         #[arg(long)]
         show_errors: bool,
     },
+
+    /// Dump HID report descriptor and debug information
+    ///
+    /// Shows low-level HID protocol details:
+    /// - Report descriptor (defines report structure)
+    /// - Feature reports (Control endpoint)
+    /// - Device capabilities
+    #[command(name = "hid-debug")]
+    HidDebug,
 }
 
 fn main() -> Result<()> {
@@ -154,5 +163,6 @@ fn main() -> Result<()> {
         Command::DangerouslyReadRawFeature { code, compact, timeout, show_errors } => {
             cmd_dangerous_raw_read(device_index, &code, json, compact, timeout, show_errors)
         }
+        Command::HidDebug => cmd_hid_debug(device_index),
     }
 }

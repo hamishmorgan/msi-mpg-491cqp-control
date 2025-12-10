@@ -67,6 +67,35 @@ impl HidDevice {
         Ok(devices)
     }
 
+    /// Get HID report descriptor (describes report structure)
+    ///
+    /// The report descriptor defines:
+    /// - Report IDs and their purposes
+    /// - Report sizes and formats
+    /// - Usage pages (what the device does)
+    pub fn get_report_descriptor(&self) -> Result<Vec<u8>> {
+        let mut buf = [0u8; hidapi::MAX_REPORT_DESCRIPTOR_SIZE];
+        let len = self.device.get_report_descriptor(&mut buf)?;
+        Ok(buf[..len].to_vec())
+    }
+
+    /// Get a feature report from the device
+    ///
+    /// Feature reports use the Control endpoint (Set_Report/Get_Report),
+    /// different from Input/Output reports which use Interrupt endpoints.
+    pub fn get_hid_feature_report(&self, report_id: u8) -> Result<Vec<u8>> {
+        let mut buf = [0u8; 256];
+        buf[0] = report_id;
+        let len = self.device.get_feature_report(&mut buf)?;
+        Ok(buf[..len].to_vec())
+    }
+
+    /// Send a feature report to the device
+    pub fn send_hid_feature_report(&self, data: &[u8]) -> Result<()> {
+        self.device.send_feature_report(data)?;
+        Ok(())
+    }
+
     /// Get device information
     pub fn device_info(&self) -> Result<DeviceInfo> {
         let info = self.device.get_device_info()?;

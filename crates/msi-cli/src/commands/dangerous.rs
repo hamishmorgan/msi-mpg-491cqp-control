@@ -1,12 +1,150 @@
 //! Dangerous raw protocol access commands
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
+use msi_core::device::HidDevice;
 use msi_core::features::FeatureCode;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use msi_core::Result;
 use serde_json::json;
 use std::time::Duration;
+
+/// Dump HID report descriptor and debug information
+pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
+    println!("🔍 HID Debug Information");
+    println!("========================\n");
+
+    // Enumerate devices first
+    let devices = HidDevice::enumerate()?;
+    let device_info = devices.get(*device_index).ok_or_else(|| {
+        msi_core::MonitorError::DeviceNotFound {
+            vid: msi_core::types::VendorId::new(0x1462),
+            pid: msi_core::types::ProductId::new(0x3FA4),
+        }
+    })?;
+
+    println!("📱 Device: {:04X}:{:04X}", device_info.vendor_id(), device_info.product_id());
+    println!("   Manufacturer: {:?}", device_info.manufacturer_string());
+    println!("   Product: {:?}", device_info.product_string());
+    println!("   Serial: {:?}", device_info.serial_number());
+    println!("   Path: {:?}", device_info.path());
+    println!("   Interface: {}", device_info.interface_number());
+    println!("   Usage Page: 0x{:04X}", device_info.usage_page());
+    println!("   Usage: 0x{:04X}", device_info.usage());
+    println!();
+
+    // Open and get report descriptor
+    let device = HidDevice::open(device_info.vendor_id(), device_info.product_id())?;
+
+    println!("📋 HID Report Descriptor:");
+    match device.get_report_descriptor() {
+        Ok(descriptor) => {
+            println!("   Length: {} bytes", descriptor.len());
+            println!();
+            
+            // Hex dump
+            print_descriptor_hex(&descriptor);
+            println!();
+            
+            // Try to parse basic structure
+            parse_report_descriptor(&descriptor);
+        }
+        Err(e) => {
+            println!("   Error getting descriptor: {}", e);
+        }
+    }
+
+    println!();
+    println!("🔌 Testing Feature Reports (Control Endpoint):");
+    
+    // Try to get feature reports with different IDs
+    for report_id in [0x00, 0x01, 0x02, 0x03] {
+        match device.get_hid_feature_report(report_id) {
+            Ok(data) => {
+                let hex: Vec<String> = data.iter().map(|b| format!("{:02x}", b)).collect();
+                println!("   Report ID 0x{:02X}: {} bytes - {}", 
+                         report_id, data.len(), hex.join(" "));
+            }
+            Err(e) => {
+                println!("   Report ID 0x{:02X}: Error - {}", report_id, e);
+            }
+        }
+    }
+
+    Ok(())
+}
+
+/// Print hex dump of descriptor
+fn print_descriptor_hex(data: &[u8]) {
+    for (i, chunk) in data.chunks(16).enumerate() {
+        let hex: Vec<String> = chunk.iter().map(|b| format!("{:02x}", b)).collect();
+        let ascii: String = chunk.iter()
+            .map(|&b| if (0x20..=0x7e).contains(&b) { b as char } else { '.' })
+            .collect();
+        println!("   {:04x}: {:48} {}", i * 16, hex.join(" "), ascii);
+    }
+}
+
+/// Parse and display report descriptor structure
+fn parse_report_descriptor(data: &[u8]) {
+    println!("📊 Descriptor Analysis:");
+    
+    let mut i = 0;
+    let mut indent: usize = 0;
+    
+    while i < data.len() {
+        let prefix = data[i];
+        let size = match prefix & 0x03 {
+            0 => 0,
+            1 => 1,
+            2 => 2,
+            3 => 4,
+            _ => 0,
+        };
+        let item_type = (prefix >> 2) & 0x03;
+        let tag = (prefix >> 4) & 0x0F;
+        
+        if i + 1 + size > data.len() {
+            break;
+        }
+        
+        let value: u32 = match size {
+            0 => 0,
+            1 => data[i + 1] as u32,
+            2 => u16::from_le_bytes([data[i + 1], data[i + 2]]) as u32,
+            4 => u32::from_le_bytes([data[i + 1], data[i + 2], data[i + 3], data[i + 4]]),
+            _ => 0,
+        };
+        
+        let (name, adjust_indent): (&str, i32) = match (item_type, tag) {
+            // Main items
+            (0, 0x08) => ("Input", 0),
+            (0, 0x09) => ("Output", 0),
+            (0, 0x0B) => ("Feature", 0),
+            (0, 0x0C) => { indent = indent.saturating_sub(2); ("Collection End", 0) },
+            (0, 0x0A) => ("Collection", 2),
+            // Global items
+            (1, 0x00) => ("Usage Page", 0),
+            (1, 0x01) => ("Logical Min", 0),
+            (1, 0x02) => ("Logical Max", 0),
+            (1, 0x03) => ("Physical Min", 0),
+            (1, 0x04) => ("Physical Max", 0),
+            (1, 0x07) => ("Report Size", 0),
+            (1, 0x08) => ("Report ID", 0),
+            (1, 0x09) => ("Report Count", 0),
+            // Local items
+            (2, 0x00) => ("Usage", 0),
+            (2, 0x01) => ("Usage Min", 0),
+            (2, 0x02) => ("Usage Max", 0),
+            _ => ("Unknown", 0),
+        };
+        
+        println!("   {:indent$}{}: 0x{:X} ({})", "", name, value, value, indent = indent);
+        indent = (indent as i32 + adjust_indent).max(0) as usize;
+        
+        i += 1 + size;
+    }
+}
 
 pub fn cmd_dangerous_raw_read(
     device_index: DeviceIndex,
