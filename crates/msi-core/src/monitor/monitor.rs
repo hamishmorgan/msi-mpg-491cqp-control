@@ -231,6 +231,23 @@ impl Monitor {
         Ok(response.to_vec())
     }
 
+    /// Get raw feature response bytes with custom timeout
+    ///
+    /// Like `get_feature_raw`, but allows specifying a custom read timeout.
+    /// Useful for scanning where faster timeouts may be desired.
+    pub fn get_feature_raw_with_timeout(
+        &self,
+        code: FeatureCode,
+        timeout: std::time::Duration,
+    ) -> Result<Vec<u8>> {
+        tracing::debug!(feature = %code, timeout_ms = timeout.as_millis(), "Reading RAW feature bytes");
+
+        let dev = self.device.lock();
+        let response = dev.get_feature_with_timeout(code, timeout)?;
+
+        Ok(response.to_vec())
+    }
+
     /// Set feature value by code (with validation)
     ///
     /// # Example
