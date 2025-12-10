@@ -68,7 +68,7 @@ fn parse_raw_response(raw: &[u8]) -> serde_json::Value {
         .unwrap_or(raw.len() - 1);
 
     let content = &raw[1..terminator_pos];
-    
+
     // Parse protocol structure
     let response_type = if content.len() >= 2 {
         match &content[0..2] {
@@ -231,10 +231,18 @@ fn print_hex_dump_table(raw: &[u8]) {
         Cell::new("ASCII").add_attribute(Attribute::Bold),
     ]);
 
+    // Find last non-zero byte
+    let last_nonzero = raw.iter()
+        .rposition(|&b| b != 0)
+        .map(|pos| pos + 1)
+        .unwrap_or(raw.len());
+    
+    let meaningful_data = &raw[..last_nonzero];
+
     // Process in 16-byte chunks
-    for chunk_start in (0..raw.len()).step_by(16) {
-        let chunk_end = (chunk_start + 16).min(raw.len());
-        let chunk = &raw[chunk_start..chunk_end];
+    for chunk_start in (0..meaningful_data.len()).step_by(16) {
+        let chunk_end = (chunk_start + 16).min(meaningful_data.len());
+        let chunk = &meaningful_data[chunk_start..chunk_end];
 
         // Build hex string with spacing
         let hex_str: String = chunk
