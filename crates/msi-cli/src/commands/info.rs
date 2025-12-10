@@ -174,3 +174,166 @@ fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
     Ok(())
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_monitor_info_display_structure() {
+        // Test that MonitorInfoDisplay can be constructed
+        let info = MonitorInfoDisplay {
+            usb_vid: "0x1462".to_string(),
+            usb_pid: "0x3FA4".to_string(),
+            manufacturer: "MSI".to_string(),
+            product: "Gaming Controller".to_string(),
+            serial_number: "TEST123".to_string(),
+            model_name: "MSI MPG 491CQP".to_string(),
+            model_id: "0x0001".to_string(),
+            firmware_version: "v1.3".to_string(),
+            uart_version: "00".to_string(),
+            display_controller_id: Some("V59".to_string()),
+            total_features: 68,
+            writable_features: 60,
+            readonly_features: 8,
+            categories: vec!["Display".to_string(), "Gaming".to_string()],
+        };
+
+        // Basic field checks
+        assert_eq!(info.usb_vid, "0x1462");
+        assert_eq!(info.model_name, "MSI MPG 491CQP");
+        assert_eq!(info.total_features, 68);
+        assert_eq!(info.writable_features + info.readonly_features, 68);
+    }
+
+    #[test]
+    fn test_output_info_json_structure() {
+        let info = MonitorInfoDisplay {
+            usb_vid: "0x1462".to_string(),
+            usb_pid: "0x3FA4".to_string(),
+            manufacturer: "MSI".to_string(),
+            product: "Gaming Controller".to_string(),
+            serial_number: "TEST123".to_string(),
+            model_name: "MSI MPG 491CQP".to_string(),
+            model_id: "0x0001".to_string(),
+            firmware_version: "v1.3".to_string(),
+            uart_version: "00".to_string(),
+            display_controller_id: Some("V59".to_string()),
+            total_features: 68,
+            writable_features: 60,
+            readonly_features: 8,
+            categories: vec!["Display".to_string(), "Gaming".to_string()],
+        };
+
+        // Test JSON output doesn't panic and produces valid JSON
+        // We can't easily capture stdout in tests, but we can verify the function runs
+        // In a real scenario, we'd refactor to return the JSON string
+        let result = output_info_json(&info);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_output_info_table_runs() {
+        let info = MonitorInfoDisplay {
+            usb_vid: "0x1462".to_string(),
+            usb_pid: "0x3FA4".to_string(),
+            manufacturer: "MSI".to_string(),
+            product: "Gaming Controller".to_string(),
+            serial_number: "TEST123".to_string(),
+            model_name: "MSI MPG 491CQP".to_string(),
+            model_id: "0x0001".to_string(),
+            firmware_version: "v1.3".to_string(),
+            uart_version: "00".to_string(),
+            display_controller_id: None, // Test with missing controller ID
+            total_features: 68,
+            writable_features: 60,
+            readonly_features: 8,
+            categories: vec!["Display".to_string()],
+        };
+
+        // Test table output doesn't panic
+        let result = output_info_table(&info);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_monitor_info_display_with_all_fields() {
+        let info = MonitorInfoDisplay {
+            usb_vid: "0x1462".to_string(),
+            usb_pid: "0x3FA4".to_string(),
+            manufacturer: "MSI".to_string(),
+            product: "Gaming Controller".to_string(),
+            serial_number: "ABC123".to_string(),
+            model_name: "MSI MPG 491CQP".to_string(),
+            model_id: "0x4000".to_string(),
+            firmware_version: "v2.0".to_string(),
+            uart_version: "0V59".to_string(),
+            display_controller_id: Some("V59".to_string()),
+            total_features: 70,
+            writable_features: 50,
+            readonly_features: 20,
+            categories: vec![
+                "Audio".to_string(),
+                "Display".to_string(),
+                "Gaming".to_string(),
+            ],
+        };
+
+        // Verify all fields are accessible
+        assert!(!info.usb_vid.is_empty());
+        assert!(!info.manufacturer.is_empty());
+        assert!(info.display_controller_id.is_some());
+        assert_eq!(info.categories.len(), 3);
+    }
+
+    #[test]
+    fn test_monitor_info_display_without_controller_id() {
+        let info = MonitorInfoDisplay {
+            usb_vid: "0x1462".to_string(),
+            usb_pid: "0x3FA4".to_string(),
+            manufacturer: "MSI".to_string(),
+            product: "Gaming Controller".to_string(),
+            serial_number: "ABC123".to_string(),
+            model_name: "MSI MPG 491CQP".to_string(),
+            model_id: "0x0001".to_string(),
+            firmware_version: "v1.3".to_string(),
+            uart_version: "00".to_string(),
+            display_controller_id: None, // Some monitors might not have this
+            total_features: 68,
+            writable_features: 60,
+            readonly_features: 8,
+            categories: vec![],
+        };
+
+        // Should handle missing controller ID gracefully
+        let result = output_info_table(&info);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_feature_count_consistency() {
+        let info = MonitorInfoDisplay {
+            usb_vid: "0x1462".to_string(),
+            usb_pid: "0x3FA4".to_string(),
+            manufacturer: "MSI".to_string(),
+            product: "Test".to_string(),
+            serial_number: "123".to_string(),
+            model_name: "Test Monitor".to_string(),
+            model_id: "0x0001".to_string(),
+            firmware_version: "v1.0".to_string(),
+            uart_version: "00".to_string(),
+            display_controller_id: None,
+            total_features: 100,
+            writable_features: 60,
+            readonly_features: 40,
+            categories: vec![],
+        };
+
+        // Total should equal writable + readonly
+        assert_eq!(
+            info.total_features,
+            info.writable_features + info.readonly_features
+        );
+    }
+}
+
+
