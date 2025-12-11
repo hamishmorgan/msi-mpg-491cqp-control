@@ -1,6 +1,7 @@
 //! HID protocol debugging commands
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
+use hidparser::{parse_report_descriptor, ReportDescriptor, ReportField};
 use msi_core::device::HidDevice;
 use msi_core::types::DeviceIndex;
 use msi_core::Result;
@@ -26,7 +27,11 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
 
     table.add_row(vec![
         Cell::new("Device").add_attribute(Attribute::Bold),
-        Cell::new(format!("{:04X}:{:04X}", device_info.vendor_id(), device_info.product_id())),
+        Cell::new(format!(
+            "{:04X}:{:04X}",
+            device_info.vendor_id(),
+            device_info.product_id()
+        )),
     ]);
     table.add_row(vec![
         Cell::new("Manufacturer"),
@@ -38,9 +43,11 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
     ]);
     table.add_row(vec![
         Cell::new("Usage Page"),
-        Cell::new(format!("0x{:04X} ({})",
+        Cell::new(format!(
+            "0x{:04X} ({})",
             device_info.usage_page(),
-            usage_page_name(device_info.usage_page()))),
+            usage_page_name(device_info.usage_page())
+        )),
     ]);
     table.add_row(vec![
         Cell::new("Usage"),
@@ -59,16 +66,22 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
 
     println!("📋 HID Report Descriptor:");
     match device.get_report_descriptor() {
-        Ok(descriptor) => {
-            println!("   Length: {} bytes\n", descriptor.len());
+        Ok(descriptor_bytes) => {
+            println!("   Length: {} bytes\n", descriptor_bytes.len());
 
             // Hex dump
-            print_descriptor_hex(&descriptor);
+            print_descriptor_hex(&descriptor_bytes);
             println!();
 
-            // Parse and display structured info
-            let parsed = parse_descriptor(&descriptor);
-            display_parsed_descriptor(&parsed);
+            // Parse with hidparser
+            match parse_report_descriptor(&descriptor_bytes) {
+                Ok(descriptor) => {
+                    display_parsed_descriptor(&descriptor);
+                }
+                Err(e) => {
+                    println!("   ⚠️  Failed to parse descriptor: {:?}", e);
+                }
+            }
         }
         Err(e) => {
             println!("   Error getting descriptor: {}", e);
@@ -83,9 +96,14 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
     for report_id in 0..=4 {
         match device.get_hid_feature_report(report_id) {
             Ok(data) => {
-                let preview: Vec<String> = data.iter().take(8).map(|b| format!("{:02x}", b)).collect();
-                println!("   Report ID {}: ✓ {} bytes [{}...]",
-                         report_id, data.len(), preview.join(" "));
+                let preview: Vec<String> =
+                    data.iter().take(8).map(|b| format!("{:02x}", b)).collect();
+                println!(
+                    "   Report ID {}: ✓ {} bytes [{}...]",
+                    report_id,
+                    data.len(),
+                    preview.join(" ")
+                );
             }
             Err(_) => {
                 println!("   Report ID {}: ✗ Not available", report_id);
@@ -96,13 +114,13 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
     // Test MSI protocol with different Report IDs
     println!("\n🧪 Testing MSI Protocol with Different Report IDs:");
     println!("   Sending brightness GET (0x0400) with each Report ID...\n");
-    
+
     for report_id in 1..=4u8 {
         // Build the GET command for brightness (0x0400)
         let mut command = [0u8; 65];
-        command[0] = report_id;  // Variable report ID
-        command[1..9].copy_from_slice(b"5800400\r");  // GET brightness
-        
+        command[0] = report_id; // Variable report ID
+        command[1..9].copy_from_slice(b"5800400\r"); // GET brightness
+
         // Write command
         match device.raw_write(&command) {
             Ok(_) => {
@@ -140,419 +158,133 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
 fn print_descriptor_hex(data: &[u8]) {
     for (i, chunk) in data.chunks(16).enumerate() {
         let hex: Vec<String> = chunk.iter().map(|b| format!("{:02x}", b)).collect();
-        let ascii: String = chunk.iter()
+        let ascii: String = chunk
+            .iter()
             .map(|&b| if (0x20..=0x7e).contains(&b) { b as char } else { '.' })
             .collect();
         println!("   {:04x}: {:48} {}", i * 16, hex.join(" "), ascii);
     }
 }
 
-/// Parsed HID descriptor information
-#[derive(Debug, Default)]
-struct ParsedDescriptor {
-    usage_page: u16,
-    usage: u16,
-    reports: Vec<ReportInfo>,
-    items: Vec<DescriptorItem>,
-}
+/// Display parsed descriptor using hidparser
+fn display_parsed_descriptor(descriptor: &ReportDescriptor) {
+    println!("📊 Parsed Descriptor (via hidparser):\n");
 
-#[derive(Debug, Clone)]
-struct ReportInfo {
-    id: u8,
-    report_type: ReportType,
-    size_bits: u32,
-    count: u32,
-}
-
-#[derive(Debug, Clone)]
-struct DescriptorItem {
-    offset: usize,
-    item: HidItem,
-    value: u32,
-    indent: usize,
-}
-
-// ============================================================================
-// HID Report Descriptor Types (USB HID Specification 1.11)
-// ============================================================================
-
-/// HID Item Type - determines how to interpret the tag
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-enum ItemType {
-    /// Main items define or group data fields
-    Main = 0,
-    /// Global items describe data characteristics that apply to subsequent items
-    Global = 1,
-    /// Local items define characteristics of individual controls
-    Local = 2,
-    /// Reserved for future use
-    Reserved = 3,
-}
-
-impl ItemType {
-    fn from_bits(bits: u8) -> Self {
-        match bits & 0x03 {
-            0 => Self::Main,
-            1 => Self::Global,
-            2 => Self::Local,
-            _ => Self::Reserved,
+    // Input reports
+    if !descriptor.input_reports.is_empty() {
+        println!("   📥 Input Reports: {}", descriptor.input_reports.len());
+        for (i, report) in descriptor.input_reports.iter().enumerate() {
+            let report_id = report
+                .report_id
+                .map_or("None".to_string(), |id| u32::from(id).to_string());
+            let size_bits: u32 = report.fields.iter().map(field_bits).sum();
+            println!(
+                "      [{}] Report ID: {}, Size: {} bits ({} bytes), Fields: {}",
+                i,
+                report_id,
+                size_bits,
+                (size_bits + 7) / 8,
+                report.fields.len()
+            );
+            // Only show first few fields to avoid spam
+            print_fields_summary("         ", &report.fields);
         }
-    }
-}
-
-/// Main Item Tags (ItemType::Main)
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-enum MainTag {
-    Input = 0x08,
-    Output = 0x09,
-    Collection = 0x0A,
-    Feature = 0x0B,
-    EndCollection = 0x0C,
-    Unknown(u8),
-}
-
-impl MainTag {
-    fn from_bits(bits: u8) -> Self {
-        match bits {
-            0x08 => Self::Input,
-            0x09 => Self::Output,
-            0x0A => Self::Collection,
-            0x0B => Self::Feature,
-            0x0C => Self::EndCollection,
-            other => Self::Unknown(other),
-        }
-    }
-}
-
-impl std::fmt::Display for MainTag {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Input => write!(f, "Input"),
-            Self::Output => write!(f, "Output"),
-            Self::Collection => write!(f, "Collection"),
-            Self::Feature => write!(f, "Feature"),
-            Self::EndCollection => write!(f, "End Collection"),
-            Self::Unknown(v) => write!(f, "Unknown Main(0x{:02X})", v),
-        }
-    }
-}
-
-/// Global Item Tags (ItemType::Global)
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-enum GlobalTag {
-    UsagePage = 0x00,
-    LogicalMin = 0x01,
-    LogicalMax = 0x02,
-    PhysicalMin = 0x03,
-    PhysicalMax = 0x04,
-    UnitExponent = 0x05,
-    Unit = 0x06,
-    ReportSize = 0x07,
-    ReportId = 0x08,
-    ReportCount = 0x09,
-    Push = 0x0A,
-    Pop = 0x0B,
-    Unknown(u8),
-}
-
-impl GlobalTag {
-    fn from_bits(bits: u8) -> Self {
-        match bits {
-            0x00 => Self::UsagePage,
-            0x01 => Self::LogicalMin,
-            0x02 => Self::LogicalMax,
-            0x03 => Self::PhysicalMin,
-            0x04 => Self::PhysicalMax,
-            0x05 => Self::UnitExponent,
-            0x06 => Self::Unit,
-            0x07 => Self::ReportSize,
-            0x08 => Self::ReportId,
-            0x09 => Self::ReportCount,
-            0x0A => Self::Push,
-            0x0B => Self::Pop,
-            other => Self::Unknown(other),
-        }
-    }
-}
-
-impl std::fmt::Display for GlobalTag {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UsagePage => write!(f, "Usage Page"),
-            Self::LogicalMin => write!(f, "Logical Min"),
-            Self::LogicalMax => write!(f, "Logical Max"),
-            Self::PhysicalMin => write!(f, "Physical Min"),
-            Self::PhysicalMax => write!(f, "Physical Max"),
-            Self::UnitExponent => write!(f, "Unit Exponent"),
-            Self::Unit => write!(f, "Unit"),
-            Self::ReportSize => write!(f, "Report Size"),
-            Self::ReportId => write!(f, "Report ID"),
-            Self::ReportCount => write!(f, "Report Count"),
-            Self::Push => write!(f, "Push"),
-            Self::Pop => write!(f, "Pop"),
-            Self::Unknown(v) => write!(f, "Unknown Global(0x{:02X})", v),
-        }
-    }
-}
-
-/// Local Item Tags (ItemType::Local)
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
-enum LocalTag {
-    Usage = 0x00,
-    UsageMin = 0x01,
-    UsageMax = 0x02,
-    DesignatorIndex = 0x03,
-    DesignatorMin = 0x04,
-    DesignatorMax = 0x05,
-    StringIndex = 0x07,
-    StringMin = 0x08,
-    StringMax = 0x09,
-    Delimiter = 0x0A,
-    Unknown(u8),
-}
-
-impl LocalTag {
-    fn from_bits(bits: u8) -> Self {
-        match bits {
-            0x00 => Self::Usage,
-            0x01 => Self::UsageMin,
-            0x02 => Self::UsageMax,
-            0x03 => Self::DesignatorIndex,
-            0x04 => Self::DesignatorMin,
-            0x05 => Self::DesignatorMax,
-            0x07 => Self::StringIndex,
-            0x08 => Self::StringMin,
-            0x09 => Self::StringMax,
-            0x0A => Self::Delimiter,
-            other => Self::Unknown(other),
-        }
-    }
-}
-
-impl std::fmt::Display for LocalTag {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Usage => write!(f, "Usage"),
-            Self::UsageMin => write!(f, "Usage Min"),
-            Self::UsageMax => write!(f, "Usage Max"),
-            Self::DesignatorIndex => write!(f, "Designator Index"),
-            Self::DesignatorMin => write!(f, "Designator Min"),
-            Self::DesignatorMax => write!(f, "Designator Max"),
-            Self::StringIndex => write!(f, "String Index"),
-            Self::StringMin => write!(f, "String Min"),
-            Self::StringMax => write!(f, "String Max"),
-            Self::Delimiter => write!(f, "Delimiter"),
-            Self::Unknown(v) => write!(f, "Unknown Local(0x{:02X})", v),
-        }
-    }
-}
-
-/// A fully parsed HID descriptor item
-#[derive(Debug, Clone, Copy)]
-enum HidItem {
-    Main(MainTag),
-    Global(GlobalTag),
-    Local(LocalTag),
-    Reserved(u8),
-}
-
-impl HidItem {
-    fn parse(item_type_bits: u8, tag_bits: u8) -> Self {
-        match ItemType::from_bits(item_type_bits) {
-            ItemType::Main => Self::Main(MainTag::from_bits(tag_bits)),
-            ItemType::Global => Self::Global(GlobalTag::from_bits(tag_bits)),
-            ItemType::Local => Self::Local(LocalTag::from_bits(tag_bits)),
-            ItemType::Reserved => Self::Reserved(tag_bits),
-        }
-    }
-}
-
-impl std::fmt::Display for HidItem {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Main(tag) => write!(f, "{}", tag),
-            Self::Global(tag) => write!(f, "{}", tag),
-            Self::Local(tag) => write!(f, "{}", tag),
-            Self::Reserved(v) => write!(f, "Reserved(0x{:02X})", v),
-        }
-    }
-}
-
-/// Report type for summary table
-#[derive(Debug, Clone, Copy, PartialEq)]
-enum ReportType {
-    Input,
-    Output,
-    Feature,
-}
-
-impl std::fmt::Display for ReportType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Input => write!(f, "Input"),
-            Self::Output => write!(f, "Output"),
-            Self::Feature => write!(f, "Feature"),
-        }
-    }
-}
-
-/// Parse HID report descriptor into structured data
-fn parse_descriptor(data: &[u8]) -> ParsedDescriptor {
-    let mut result = ParsedDescriptor::default();
-
-    // Global state (persists across items)
-    let mut current_report_id: u8 = 0;
-    let mut report_size: u32 = 0;
-    let mut report_count: u32 = 0;
-    let mut indent: usize = 0;
-
-    let mut i = 0;
-    while i < data.len() {
-        let prefix = data[i];
-
-        // Parse item size (bits 0-1)
-        let size = match prefix & 0x03 {
-            0 => 0,
-            1 => 1,
-            2 => 2,
-            3 => 4,
-            _ => unreachable!(),
-        };
-
-        // Parse item type (bits 2-3) and tag (bits 4-7)
-        let item_type_bits = (prefix >> 2) & 0x03;
-        let tag_bits = (prefix >> 4) & 0x0F;
-        let item = HidItem::parse(item_type_bits, tag_bits);
-
-        if i + 1 + size > data.len() {
-            break;
-        }
-
-        // Parse value (little-endian)
-        let value: u32 = match size {
-            0 => 0,
-            1 => data[i + 1] as u32,
-            2 => u16::from_le_bytes([data[i + 1], data[i + 2]]) as u32,
-            4 => u32::from_le_bytes([data[i + 1], data[i + 2], data[i + 3], data[i + 4]]),
-            _ => unreachable!(),
-        };
-
-        // Handle indent for End Collection (before recording)
-        if matches!(item, HidItem::Main(MainTag::EndCollection)) {
-            indent = indent.saturating_sub(2);
-        }
-
-        // Record the item
-        result.items.push(DescriptorItem {
-            offset: i,
-            item,
-            value,
-            indent,
-        });
-
-        // Update indent for Collection (after recording)
-        if matches!(item, HidItem::Main(MainTag::Collection)) {
-            indent += 2;
-        }
-
-        // Update global state and collect report definitions
-        match item {
-            HidItem::Global(GlobalTag::UsagePage) => result.usage_page = value as u16,
-            HidItem::Global(GlobalTag::ReportSize) => report_size = value,
-            HidItem::Global(GlobalTag::ReportId) => current_report_id = value as u8,
-            HidItem::Global(GlobalTag::ReportCount) => report_count = value,
-            HidItem::Local(LocalTag::Usage) => result.usage = value as u16,
-            HidItem::Main(MainTag::Input) => {
-                result.reports.push(ReportInfo {
-                    id: current_report_id,
-                    report_type: ReportType::Input,
-                    size_bits: report_size,
-                    count: report_count,
-                });
-            }
-            HidItem::Main(MainTag::Output) => {
-                result.reports.push(ReportInfo {
-                    id: current_report_id,
-                    report_type: ReportType::Output,
-                    size_bits: report_size,
-                    count: report_count,
-                });
-            }
-            HidItem::Main(MainTag::Feature) => {
-                result.reports.push(ReportInfo {
-                    id: current_report_id,
-                    report_type: ReportType::Feature,
-                    size_bits: report_size,
-                    count: report_count,
-                });
-            }
-            _ => {} // Other items already recorded
-        }
-
-        i += 1 + size;
+        println!();
     }
 
-    result
-}
-
-/// Display parsed descriptor in a readable format
-fn display_parsed_descriptor(parsed: &ParsedDescriptor) {
-    println!("📊 Descriptor Analysis:\n");
-
-    // Summary
-    println!("   Usage Page: 0x{:04X} ({})", parsed.usage_page, usage_page_name(parsed.usage_page));
-    println!("   Usage: 0x{:04X}", parsed.usage);
-    println!();
-
-    // Full item list with tree structure
-    println!("📝 Descriptor Items:\n");
-    for item in &parsed.items {
-        let value_display = format_item_value(item.item, item.value);
-        println!("   {:04x}: {:indent$}{}: {}",
-            item.offset,
-            "",
-            item.item,
-            value_display,
-            indent = item.indent
-        );
+    // Output reports
+    if !descriptor.output_reports.is_empty() {
+        println!("   📤 Output Reports: {}", descriptor.output_reports.len());
+        for (i, report) in descriptor.output_reports.iter().enumerate() {
+            let report_id = report
+                .report_id
+                .map_or("None".to_string(), |id| u32::from(id).to_string());
+            let size_bits: u32 = report.fields.iter().map(field_bits).sum();
+            println!(
+                "      [{}] Report ID: {}, Size: {} bits ({} bytes), Fields: {}",
+                i,
+                report_id,
+                size_bits,
+                (size_bits + 7) / 8,
+                report.fields.len()
+            );
+        }
+        println!();
     }
-    println!();
 
-    // Report table
+    // Feature reports
+    if !descriptor.features.is_empty() {
+        println!("   🔧 Feature Reports: {}", descriptor.features.len());
+        for (i, report) in descriptor.features.iter().enumerate() {
+            let report_id = report
+                .report_id
+                .map_or("None".to_string(), |id| u32::from(id).to_string());
+            let size_bits: u32 = report.fields.iter().map(field_bits).sum();
+            println!(
+                "      [{}] Report ID: {}, Size: {} bits ({} bytes), Fields: {}",
+                i,
+                report_id,
+                size_bits,
+                (size_bits + 7) / 8,
+                report.fields.len()
+            );
+        }
+        println!();
+    } else {
+        println!("   🔧 Feature Reports: None");
+        println!();
+    }
+
+    // Summary table
     println!("📦 Report Summary:\n");
     let mut table = Table::new();
     table.set_content_arrangement(ContentArrangement::Dynamic);
     table.load_preset(comfy_table::presets::UTF8_BORDERS_ONLY);
 
     table.set_header(vec![
-        Cell::new("Report ID").add_attribute(Attribute::Bold),
         Cell::new("Type").add_attribute(Attribute::Bold),
+        Cell::new("Report ID").add_attribute(Attribute::Bold),
         Cell::new("Size").add_attribute(Attribute::Bold),
-        Cell::new("Count").add_attribute(Attribute::Bold),
-        Cell::new("Total Bytes").add_attribute(Attribute::Bold),
+        Cell::new("Fields").add_attribute(Attribute::Bold),
     ]);
 
-    // Group by report ID
-    let mut report_ids: Vec<u8> = parsed.reports.iter().map(|r| r.id).collect();
-    report_ids.sort();
-    report_ids.dedup();
+    for report in &descriptor.input_reports {
+        let report_id = report
+            .report_id
+            .map_or("—".to_string(), |id| u32::from(id).to_string());
+        let size_bits: u32 = report.fields.iter().map(field_bits).sum();
+        table.add_row(vec![
+            Cell::new("Input"),
+            Cell::new(&report_id),
+            Cell::new(format!("{} bytes", (size_bits + 7) / 8)),
+            Cell::new(format!("{}", report.fields.len())),
+        ]);
+    }
 
-    for id in &report_ids {
-        let reports_for_id: Vec<_> = parsed.reports.iter().filter(|r| r.id == *id).collect();
-        for report in reports_for_id {
-            let total_bytes = (report.size_bits * report.count) / 8;
-            table.add_row(vec![
-                Cell::new(format!("{}", report.id)),
-                Cell::new(format!("{}", report.report_type)),
-                Cell::new(format!("{} bits", report.size_bits)),
-                Cell::new(format!("{}", report.count)),
-                Cell::new(format!("{} bytes", total_bytes)),
-            ]);
-        }
+    for report in &descriptor.output_reports {
+        let report_id = report
+            .report_id
+            .map_or("—".to_string(), |id| u32::from(id).to_string());
+        let size_bits: u32 = report.fields.iter().map(field_bits).sum();
+        table.add_row(vec![
+            Cell::new("Output"),
+            Cell::new(&report_id),
+            Cell::new(format!("{} bytes", (size_bits + 7) / 8)),
+            Cell::new(format!("{}", report.fields.len())),
+        ]);
+    }
+
+    for report in &descriptor.features {
+        let report_id = report
+            .report_id
+            .map_or("—".to_string(), |id| u32::from(id).to_string());
+        let size_bits: u32 = report.fields.iter().map(field_bits).sum();
+        table.add_row(vec![
+            Cell::new("Feature"),
+            Cell::new(&report_id),
+            Cell::new(format!("{} bytes", (size_bits + 7) / 8)),
+            Cell::new(format!("{}", report.fields.len())),
+        ]);
     }
 
     println!("{table}\n");
@@ -560,86 +292,130 @@ fn display_parsed_descriptor(parsed: &ParsedDescriptor) {
     // Key insights
     println!("💡 Key Insights:");
 
-    let unique_ids: Vec<u8> = report_ids.clone();
-    println!("   • {} Report ID(s) defined: {:?}", unique_ids.len(), unique_ids);
+    let input_ids: Vec<u32> = descriptor
+        .input_reports
+        .iter()
+        .filter_map(|r| r.report_id.map(u32::from))
+        .collect();
+    let output_ids: Vec<u32> = descriptor
+        .output_reports
+        .iter()
+        .filter_map(|r| r.report_id.map(u32::from))
+        .collect();
+    let feature_ids: Vec<u32> = descriptor
+        .features
+        .iter()
+        .filter_map(|r| r.report_id.map(u32::from))
+        .collect();
 
-    let has_input = parsed.reports.iter().any(|r| r.report_type == ReportType::Input);
-    let has_output = parsed.reports.iter().any(|r| r.report_type == ReportType::Output);
-    let has_feature = parsed.reports.iter().any(|r| r.report_type == ReportType::Feature);
+    let mut all_ids: Vec<u32> = input_ids
+        .iter()
+        .chain(output_ids.iter())
+        .chain(feature_ids.iter())
+        .copied()
+        .collect();
+    all_ids.sort();
+    all_ids.dedup();
 
-    println!("   • Input reports: {}", if has_input { "✓ Yes" } else { "✗ No" });
-    println!("   • Output reports: {}", if has_output { "✓ Yes" } else { "✗ No" });
-    println!("   • Feature reports: {}", if has_feature { "✓ Yes" } else { "✗ No" });
+    println!("   • Report IDs: {:?}", all_ids);
+    println!(
+        "   • Input reports: {}",
+        if descriptor.input_reports.is_empty() {
+            "✗ No"
+        } else {
+            "✓ Yes"
+        }
+    );
+    println!(
+        "   • Output reports: {}",
+        if descriptor.output_reports.is_empty() {
+            "✗ No"
+        } else {
+            "✓ Yes"
+        }
+    );
+    println!(
+        "   • Feature reports: {}",
+        if descriptor.features.is_empty() {
+            "✗ No"
+        } else {
+            "✓ Yes"
+        }
+    );
 
-    if !has_feature {
+    if descriptor.features.is_empty() {
         println!("   • ⚠️  No Feature reports - must use Input/Output (read/write)");
     }
 
-    // Check if we're using report ID 1
-    if unique_ids.contains(&1) {
+    if all_ids.contains(&1) {
         println!("   • Report ID 1 exists - this is what we use for MSI protocol");
     }
 
-    // Check for other report IDs we might explore
-    let other_ids: Vec<u8> = unique_ids.iter().filter(|&&id| id != 1).copied().collect();
+    let other_ids: Vec<u32> = all_ids.iter().filter(|&&id| id != 1).copied().collect();
     if !other_ids.is_empty() {
-        println!("   • 🔍 Unexplored Report IDs: {:?} - may have additional functionality", other_ids);
+        println!(
+            "   • 🔍 Unexplored Report IDs: {:?} - may have additional functionality",
+            other_ids
+        );
     }
 }
 
-/// Format item value with context-aware display
-fn format_item_value(item: HidItem, value: u32) -> String {
-    match item {
-        // Global items
-        HidItem::Global(GlobalTag::UsagePage) => {
-            format!("0x{:04X} ({})", value, usage_page_name(value as u16))
-        }
-        HidItem::Global(GlobalTag::ReportSize | GlobalTag::ReportCount) => {
-            format!("{}", value)
-        }
-        HidItem::Global(GlobalTag::ReportId) => {
-            format!("{}", value)
-        }
-        HidItem::Global(GlobalTag::LogicalMin | GlobalTag::LogicalMax |
-                        GlobalTag::PhysicalMin | GlobalTag::PhysicalMax) => {
-            format!("{}", value)
-        }
+/// Get the bit size of a field
+fn field_bits(field: &ReportField) -> u32 {
+    match field {
+        ReportField::Variable(f) => f.bits.end - f.bits.start,
+        ReportField::Array(f) => f.bits.end - f.bits.start,
+        ReportField::Padding(f) => f.bits.end - f.bits.start,
+    }
+}
 
-        // Local items
-        HidItem::Local(LocalTag::Usage | LocalTag::UsageMin | LocalTag::UsageMax) => {
-            format!("0x{:04X}", value)
-        }
+/// Print a summary of fields (avoid spam with many identical fields)
+fn print_fields_summary(indent: &str, fields: &[ReportField]) {
+    if fields.is_empty() {
+        return;
+    }
 
-        // Main items
-        HidItem::Main(MainTag::Collection) => {
-            let coll_type = match value {
-                0x00 => "Physical",
-                0x01 => "Application",
-                0x02 => "Logical",
-                0x03 => "Report",
-                0x04 => "Named Array",
-                0x05 => "Usage Switch",
-                0x06 => "Usage Modifier",
-                _ => "Vendor Defined",
-            };
-            format!("0x{:02X} ({})", value, coll_type)
-        }
-        HidItem::Main(MainTag::EndCollection) => String::new(),
-        HidItem::Main(MainTag::Input | MainTag::Output | MainTag::Feature) => {
-            let mut flags = Vec::new();
-            if value & 0x01 != 0 { flags.push("Constant"); } else { flags.push("Data"); }
-            if value & 0x02 != 0 { flags.push("Variable"); } else { flags.push("Array"); }
-            if value & 0x04 != 0 { flags.push("Relative"); } else { flags.push("Absolute"); }
-            if value & 0x08 != 0 { flags.push("Wrap"); }
-            if value & 0x10 != 0 { flags.push("NonLinear"); }
-            if value & 0x20 != 0 { flags.push("NoPreferred"); }
-            if value & 0x40 != 0 { flags.push("NullState"); }
-            if value & 0x100 != 0 { flags.push("Buffered"); }
-            format!("0x{:02X} ({})", value, flags.join(", "))
-        }
+    // Count field types
+    let mut variables = 0;
+    let mut arrays = 0;
+    let mut padding = 0;
 
-        // Catch-all for unknown/other items
-        _ => format!("0x{:X} ({})", value, value),
+    for field in fields {
+        match field {
+            ReportField::Variable(_) => variables += 1,
+            ReportField::Array(_) => arrays += 1,
+            ReportField::Padding(_) => padding += 1,
+        }
+    }
+
+    // Show summary line
+    let mut parts = Vec::new();
+    if variables > 0 {
+        parts.push(format!("{} Variable", variables));
+    }
+    if arrays > 0 {
+        parts.push(format!("{} Array", arrays));
+    }
+    if padding > 0 {
+        parts.push(format!("{} Padding", padding));
+    }
+
+    println!("{}Fields: {}", indent, parts.join(", "));
+
+    // Show first field as example if there are variables
+    if let Some(first) = fields.first() {
+        if let ReportField::Variable(f) = first {
+            let usage_str = format!("0x{:04X}:{:04X}", f.usage.page(), f.usage.id());
+            let bits = f.bits.end - f.bits.start;
+            println!(
+                "{}  Example: {} bits each, usage {}, range {}..{}",
+                indent,
+                bits,
+                usage_str,
+                i32::from(f.logical_minimum),
+                i32::from(f.logical_maximum)
+            );
+        }
     }
 }
 

@@ -19,3 +19,4 @@ serde_json = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 comfy-table = "7.1"
+hidparser = "1.0"
