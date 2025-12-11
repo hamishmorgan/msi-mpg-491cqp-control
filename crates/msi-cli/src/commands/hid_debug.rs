@@ -93,6 +93,46 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
         }
     }
 
+    // Test MSI protocol with different Report IDs
+    println!("\n🧪 Testing MSI Protocol with Different Report IDs:");
+    println!("   Sending brightness GET (0x0400) with each Report ID...\n");
+    
+    for report_id in 1..=4u8 {
+        // Build the GET command for brightness (0x0400)
+        let mut command = [0u8; 65];
+        command[0] = report_id;  // Variable report ID
+        command[1..9].copy_from_slice(b"5800400\r");  // GET brightness
+        
+        // Write command
+        match device.raw_write(&command) {
+            Ok(_) => {
+                // Try to read response with 500ms timeout
+                let mut response = [0u8; 65];
+                match device.raw_read_timeout(&mut response, 500) {
+                    Ok(bytes) if bytes > 0 => {
+                        let hex: Vec<String> = response[..bytes.min(16)]
+                            .iter()
+                            .map(|b| format!("{:02x}", b))
+                            .collect();
+                        let ascii = String::from_utf8_lossy(&response[1..bytes.min(16)]);
+                        println!("   Report ID {}: ✓ Response ({} bytes)", report_id, bytes);
+                        println!("      Hex: {}", hex.join(" "));
+                        println!("      ASCII: {:?}", ascii);
+                    }
+                    Ok(_) => {
+                        println!("   Report ID {}: ✗ Timeout (no response)", report_id);
+                    }
+                    Err(e) => {
+                        println!("   Report ID {}: ✗ Read error: {}", report_id, e);
+                    }
+                }
+            }
+            Err(e) => {
+                println!("   Report ID {}: ✗ Write error: {}", report_id, e);
+            }
+        }
+    }
+
     Ok(())
 }
 
@@ -373,7 +413,7 @@ fn parse_descriptor(data: &[u8]) -> ParsedDescriptor {
     let mut i = 0;
     while i < data.len() {
         let prefix = data[i];
-        
+
         // Parse item size (bits 0-1)
         let size = match prefix & 0x03 {
             0 => 0,
@@ -382,7 +422,7 @@ fn parse_descriptor(data: &[u8]) -> ParsedDescriptor {
             3 => 4,
             _ => unreachable!(),
         };
-        
+
         // Parse item type (bits 2-3) and tag (bits 4-7)
         let item_type_bits = (prefix >> 2) & 0x03;
         let tag_bits = (prefix >> 4) & 0x0F;
@@ -564,12 +604,12 @@ fn format_item_value(item: HidItem, value: u32) -> String {
                         GlobalTag::PhysicalMin | GlobalTag::PhysicalMax) => {
             format!("{}", value)
         }
-        
+
         // Local items
         HidItem::Local(LocalTag::Usage | LocalTag::UsageMin | LocalTag::UsageMax) => {
             format!("0x{:04X}", value)
         }
-        
+
         // Main items
         HidItem::Main(MainTag::Collection) => {
             let coll_type = match value {
@@ -597,7 +637,7 @@ fn format_item_value(item: HidItem, value: u32) -> String {
             if value & 0x100 != 0 { flags.push("Buffered"); }
             format!("0x{:02X} ({})", value, flags.join(", "))
         }
-        
+
         // Catch-all for unknown/other items
         _ => format!("0x{:X} ({})", value, value),
     }
