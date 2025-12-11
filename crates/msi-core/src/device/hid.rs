@@ -255,6 +255,24 @@ impl HidDevice {
             }
         }
     }
+
+    /// Raw write to device (for testing/debugging)
+    ///
+    /// Writes the buffer directly to the HID device without any processing.
+    /// The first byte should be the Report ID.
+    pub fn raw_write(&self, buffer: &[u8]) -> Result<usize> {
+        self.device.write(buffer).map_err(MonitorError::HidError)
+    }
+
+    /// Raw read from device with timeout (for testing/debugging)
+    ///
+    /// Reads directly from the HID device into the provided buffer.
+    /// Returns the number of bytes read, or 0 on timeout.
+    pub fn raw_read_timeout(&self, buffer: &mut [u8], timeout_ms: i32) -> Result<usize> {
+        self.device
+            .read_timeout(buffer, timeout_ms)
+            .map_err(MonitorError::HidError)
+    }
 }
 
 /// Device information
