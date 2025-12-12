@@ -1,11 +1,19 @@
 //! Wire encoding for feature values
 //!
 //! Specifies how feature values are encoded/decoded on the USB HID protocol.
+//!
+//! NOTE: This module is being migrated to the new `values` module.
+//! - `ChecksummedString` here duplicates `values::ChecksummedString`
+//! - `DecodedValue` will eventually be replaced by `values::AnyValue`
+//! - `Encoding` will be replaced by `features::ValueSpec`
 
 use crate::encoding::base208;
 use std::fmt;
 
 /// A string with an associated checksum byte.
+///
+/// DEPRECATED: Prefer `crate::values::ChecksummedString` for new code.
+/// This duplicate exists for backward compatibility with `DecodedValue`.
 ///
 /// The checksum is computed as the sum of ASCII bytes modulo 256.
 /// This type stores both the string content and the received checksum,
