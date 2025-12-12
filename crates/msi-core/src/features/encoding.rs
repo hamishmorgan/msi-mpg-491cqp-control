@@ -229,14 +229,14 @@ impl Encoding {
                     .map(|s| s.trim_end_matches('\0').trim_end_matches('\r'));
                 if let Some(s) = s {
                     let parts: Vec<&str> = s.split(',').collect();
-                    if parts.len() == 3 {
-                        if let (Ok(a), Ok(b), Ok(c)) = (
+                    if parts.len() == 3
+                        && let (Ok(a), Ok(b), Ok(c)) = (
                             parts[0].parse::<u16>(),
                             parts[1].parse::<u16>(),
                             parts[2].parse::<u16>(),
-                        ) {
-                            return DecodedValue::Triple(a, b, c);
-                        }
+                        )
+                    {
+                        return DecodedValue::Triple(a, b, c);
                     }
                 }
                 DecodedValue::Raw(bytes.to_vec())
