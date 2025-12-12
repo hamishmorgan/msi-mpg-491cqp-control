@@ -504,11 +504,11 @@ mod tests {
 
         let response = Response::parse_with_encoding(&data, Encoding::Decimal).unwrap();
 
-        match response {
+        match &response {
             Response::DecodedValue { feature, value, raw } => {
-                assert_eq!(feature, FeatureCode::BRIGHTNESS);
+                assert_eq!(*feature, FeatureCode::BRIGHTNESS);
                 assert_eq!(value.as_integer(), Some(70));
-                assert_eq!(raw, b"070");
+                assert_eq!(raw.as_slice(), b"070");
             }
             _ => panic!("Expected DecodedValue response"),
         }
@@ -521,12 +521,6 @@ mod tests {
     fn test_parse_with_encoding_base208() {
         // UART version (0x140) with base-208 encoded value
         // Value bytes: 0x30 0x30 0x9B = 107 in base-208
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..7].copy_from_slice(b"5b0014"); // "5b" + "00140"
-        data[7] = 0x30; // '0'
-        data[8..10].copy_from_slice(b"00");
-        // Actually let's build it properly:
         // Feature code for UART_VERSION is 0x140 = "00140"
         let mut data = [0u8; 65];
         data[0] = 0x01;
@@ -536,11 +530,11 @@ mod tests {
 
         let response = Response::parse_with_encoding(&data, Encoding::Base208).unwrap();
 
-        match response {
+        match &response {
             Response::DecodedValue { feature, value, raw } => {
-                assert_eq!(feature, FeatureCode::UART_VERSION);
+                assert_eq!(*feature, FeatureCode::UART_VERSION);
                 assert_eq!(value.as_integer(), Some(107));
-                assert_eq!(raw, vec![0x30, 0x30, 0x9B]);
+                assert_eq!(*raw, vec![0x30, 0x30, 0x9B]);
             }
             _ => panic!("Expected DecodedValue response"),
         }
@@ -554,9 +548,9 @@ mod tests {
 
         let response = Response::parse_with_encoding(&data, Encoding::String).unwrap();
 
-        match response {
+        match &response {
             Response::DecodedValue { feature, value, .. } => {
-                assert_eq!(feature, FeatureCode::DISPLAY_CONTROLLER_ID);
+                assert_eq!(*feature, FeatureCode::DISPLAY_CONTROLLER_ID);
                 assert_eq!(value.as_string(), Some("V59"));
             }
             _ => panic!("Expected DecodedValue response"),
