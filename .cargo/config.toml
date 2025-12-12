@@ -1,0 +1,11 @@
+# Cargo configuration for MSI MPG 491CQP Control
+#
+# macOS SDK library path - fixes "library 'iconv' not found" linker error
+# This is needed because the hidapi crate links against libiconv, but
+# Apple's Xcode SDK doesn't include the stub in the default search path.
+[target.aarch64-apple-darwin]
+rustflags = ["-L", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib"]
+
+[target.x86_64-apple-darwin]
+rustflags = ["-L", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib"]
+
