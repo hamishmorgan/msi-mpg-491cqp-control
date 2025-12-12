@@ -2,9 +2,11 @@
 
 use crate::components::{CompositeFeatureGroup, FeatureRow};
 use crate::polling::{Debouncer, process_refresh_queue};
+use crate::rendering;
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
-use msi_core::features::{Category, ChecksummedString, DecodedValue, FEATURE_GROUPS, Feature};
+use msi_core::features::{Category, DecodedValue, FEATURE_GROUPS, Feature};
+use msi_core::values::Value; // Import trait for as_text()
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
@@ -178,17 +180,9 @@ fn render_regular_feature(
     // Extract u16 for numeric controls, None for non-numeric types
     let fvalue = decoded.as_ref().and_then(|d| d.as_u16());
 
-    // Format value based on type
+    // Format value based on type using the new rendering module
     let formatted = match &decoded {
-        Some(DecodedValue::Integer(v)) => feature.constraint.format_value(*v as u16),
-        Some(DecodedValue::String(s)) => s.clone(),
-        Some(DecodedValue::ChecksummedString(cs)) => format_checksummed_string(cs),
-        Some(DecodedValue::Triple(a, b, c)) => format!("{}, {}, {}", a, b, c),
-        Some(DecodedValue::Raw(bytes)) => {
-            // Try to display as string, fallback to hex
-            String::from_utf8(bytes.clone())
-                .unwrap_or_else(|_| format!("{:02X?}", bytes))
-        }
+        Some(dv) => format_decoded_value(dv, feature),
         None => "—".to_string(),
     };
 
@@ -254,12 +248,34 @@ fn render_regular_feature(
     }
 }
 
-/// Format a checksummed string for display.
+/// Format a DecodedValue for display using the feature's spec
 ///
-/// Shows the string content with a checksum indicator:
-/// - `"FA8T034100037 [chk: 213 ✓]"` - valid checksum
-/// - `"FA8T034100037 [chk: 255 ✗]"` - invalid checksum
-fn format_checksummed_string(cs: &ChecksummedString) -> String {
-    let status = if cs.is_valid() { "✓" } else { "✗" };
-    format!("{} [chk: {} {}]", cs.as_str(), cs.received_checksum(), status)
+/// Converts the legacy DecodedValue to the new rendering system.
+fn format_decoded_value(dv: &DecodedValue, feature: &Feature) -> String {
+    use msi_core::values::{ChecksummedString as NewCS, Triple, RawBytes};
+
+    match dv {
+        DecodedValue::Integer(v) => {
+            // Use the feature's spec for formatting
+            feature.spec().format_value(*v as u16)
+        }
+        DecodedValue::String(s) => s.clone(),
+        DecodedValue::ChecksummedString(cs) => {
+            // Convert old ChecksummedString to new and use rendering module
+            let new_cs = NewCS::new(cs.as_str().to_string(), cs.received_checksum());
+            rendering::checksummed::format_checksummed(&new_cs)
+        }
+        DecodedValue::Triple(a, b, c) => {
+            // Convert to new Triple and use rendering module
+            if let Some(t) = Triple::new_default(*a, *b, *c) {
+                rendering::triple::format_triple(&t)
+            } else {
+                format!("{}, {}, {}", a, b, c)
+            }
+        }
+        DecodedValue::Raw(bytes) => {
+            let raw = RawBytes::new(bytes.clone());
+            raw.as_text()
+        }
+    }
 }
