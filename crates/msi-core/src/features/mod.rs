@@ -6,7 +6,7 @@ pub mod registry;
 pub mod value;
 
 pub use code::FeatureCode;
-pub use encoding::{DecodedValue, Encoding};
+pub use encoding::{ChecksummedString, DecodedValue, Encoding};
 pub use registry::{
     Category, EnableCondition, FEATURE_GROUPS, FEATURE_REGISTRY, Feature, FeatureGroup,
     FeatureGroupId, FeatureRegistry, SubFeature,
