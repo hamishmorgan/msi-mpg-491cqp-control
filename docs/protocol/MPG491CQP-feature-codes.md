@@ -2,9 +2,9 @@
 
 **Monitor:** MSI MPG 491CQP QD-OLED Ultra-Wide (5120x1440, 144Hz)  
 **Serial:** FA8T034100037  
-**Firmware:** v13  
+**Firmware:** v13 (FW.027)  
 **UART Version:** 107 (0x9B)  
-**Display Controller:** V59  
+**Display Controller:** Novatek NT684xx with Faraday FOTG210 USB  
 **Panel Model:** SDC QMC490EE01_D01  
 **USB HID VID/PID:** 0x1462 / 0x3FA4  
 **Scan Date:** December 2024
@@ -13,11 +13,12 @@
 
 ## Summary
 
-- **Total Responding Codes:** 83
-- **Documented in Registry:** 66
-- **Newly Discovered:** 17
-- **Dangerous Codes (Avoid):** 2 (0x960, 0x40A)
-- **Scan Range:** 0x000 - 0xFFF
+| Source | Count | Notes |
+|--------|-------|-------|
+| Responding to GET (live scan) | 83 | Tested on actual hardware |
+| In Firmware Feature Table | 107 | Extracted from 0x266C30 |
+| DDC/CI VCP Codes (firmware) | 37 | Extracted from 0x2012C8 |
+| Dangerous Codes (Avoid) | 2 | 0x960, 0x40A |
 
 ---
 
@@ -35,207 +36,291 @@
                                   →  5600-\r  (error)
 ```
 
+### Feature Code Encoding
+Feature codes are 16-bit values encoded as 5 ASCII characters using custom hex encoding:
+- Digits 0-9 → ASCII `0x30-0x39` ('0'-'9')
+- Hex A-F → ASCII `0x3A-0x3F` (':'-'?')
+
+Examples:
+- `0x0400` → `"00400"` (Brightness)
+- `0x08E0` → `"008>0"` (KVM Mode) - note `>` = 0xE
+- `0x02A0` → `"002:0"` (Aspect Ratio) - note `:` = 0xA
+- `0x0B00` → `"00;00"` (Pixel Shift) - note `;` = 0xB
+
+---
+
+## Firmware Analysis
+
+### Hardware Architecture (from firmware binary)
+
+| Component | Details |
+|-----------|---------|
+| Main Controller | Novatek NT684xx (400/500 variant) |
+| USB Controller | Faraday FOTG210 (USB 2.0) |
+| CPU | 8051 microcontroller (boot + main control) |
+| USB Class | Billboard Device (0x11) |
+| DDC/CI | MCCS 2.0 compatible |
+
+### Firmware Memory Map
+
+| Region | Address | Contents |
+|--------|---------|----------|
+| 8051 Boot Code | 0x000000-0x018EB | Main controller code |
+| USB Descriptors | 0x027F00-0x028200 | Device/config descriptors, strings |
+| DDC/CI Capabilities | 0x2012C8 | MCCS capability string |
+| HID Feature Table | 0x266C30 | 107 GET command patterns |
+| Default Value Table | 0x267040 | Response templates |
+| EDID Profiles | 0x118000 | 36 EDID blocks |
+| MSI Mystic Light | 0x252650 | RGB control strings |
+
+### DDC/CI Capabilities (from firmware)
+
+```
+(prot(monitor)type(lcd)model(FALCON)cmds(01 02 03 07 0C 4E F3 E3)
+vcp(02 04 05 06 08 0B 0C 0E 10 12 14(01 04 05 06 07 08 0A 0B) 16 18 1A 1E 20 30 3E 
+    6C 6E 70 AC AE B6 C0 C6 C8 C9 CA CC(00 02 03 04 05 08 09 0A 0D) D6(01 04) 
+    DC(00 01 02 03 04) DF 60(01 03) 62 8D FF)
+mswhql(1)mccs_ver(2.0)asset_eep(32)mpu_ver(01))
+```
+
+### DDC/CI VCP Codes (with enum values)
+
+| VCP Code | MCCS Name | Valid Values |
+|----------|-----------|--------------|
+| 0x14 | Color Preset | 1, 4, 5, 6, 7, 8, 10, 11 |
+| 0x60 | Input Select | 1, 3 |
+| 0xCC | OSD Language | 0, 2, 3, 4, 5, 8, 9, 10, 13 |
+| 0xD6 | Power Mode | 1, 4 |
+| 0xDC | Display Mode | 0, 1, 2, 3, 4 |
+
 ---
 
 ## Complete Feature Code Table
 
 ### System Information (0x100-0x1F0)
 
-| Code | Name | Value (Factory) | Type | Notes |
-|------|------|-----------------|------|-------|
-| 0x100 | POWER_STATUS | 1 | R (W?) | Power state: 1=on, 0=standby (presumed). Write untested. |
-| 0x110 | UNKNOWN_110 | 0 | R/O | Unknown system code |
-| 0x120 | CUR_MODE | 17 | R/O | Current picture mode (17=?) |
-| 0x130 | SERIAL_NUMBER | "FA8T034100037" | R/O | ASCII serial number |
-| 0x131 | SERIAL_WITH_CHK | "FA8T034100037" + 0xD5 | R/O | Serial + checksum byte (sum mod 256) |
-| 0x140 | UART_VERSION | 107 (0x9B) | R/O | UART firmware version |
-| 0x150 | DISPLAY_CONTROLLER | "V59" | R/O | Display controller ID |
-| 0x160 | FREESYNC_STATUS | 0 | R/O | VRR status (0=inactive) |
-| 0x170 | INFORMATION | 144 | R/O | System info (TODO this obviously the refresh rate!) |
-| 0x190 | HDR_STATUS | 0 | R/O | HDR mode (0=SDR) |
-| 0x1B0 | UNKNOWN_1B0 | 15 (0x0F) | R/O | Unknown (encoded as "00?" = 0x30 0x30 0x3F) |
-| 0x1C0 | FW_VERSION | 13 | R/O | Firmware version |
-| 0x1F0 | PANEL_MODEL | "SDC QMC490EE01_D01" | R/O | Panel manufacturer/model (binary+ASCII) |
+| Code | Name | Value (Factory) | Type | FW Default | Notes |
+|------|------|-----------------|------|------------|-------|
+| 0x100 | POWER_STATUS | 1 | R (W?) | 00 | Power state: 1=on, 0=standby |
+| 0x110 | UNKNOWN_110 | 0 | R/O | 00 | Unknown system code |
+| 0x120 | CUR_MODE | 17 | R/O | - | Current picture mode |
+| 0x130 | SERIAL_NUMBER | "FA8T034100037" | R/O | - | ASCII serial number |
+| 0x131 | SERIAL_WITH_CHK | "FA8T034100037" + 0xD5 | R/O | - | Serial + checksum byte |
+| 0x140 | UART_VERSION | 107 (0x9B) | R/O | - | UART firmware version |
+| 0x150 | DISPLAY_CONTROLLER | "V59" | R/O | - | Display controller ID |
+| 0x160 | FREESYNC_STATUS | 0 | R/O | - | VRR status (0=inactive) |
+| 0x170 | INFORMATION | 144 | R/O | - | System info (refresh rate) |
+| 0x180 | UNKNOWN_180 | ? | ? | - | **FW** - In firmware, not tested |
+| 0x190 | HDR_STATUS | 0 | R/O | - | HDR mode (0=SDR) |
+| 0x1B0 | UNKNOWN_1B0 | 15 (0x0F) | R/O | - | Unknown (encoded as 0x3F) |
+| 0x1C0 | FW_VERSION | 13 | R/O | - | Firmware version |
+| 0x1F0 | PANEL_MODEL | "SDC QMC490EE01_D01" | R/O | - | Panel manufacturer/model |
 
 ### Gaming Features (0x200-0x2B0)
 
-| Code | Name | Value (Factory) | Range | Notes |
-|------|------|-----------------|-------|-------|
-| 0x200 | GAMING_MODE | 5 | 0-5 | User/FPS/Racing/RTS/RPG/Premium Color |
-| 0x210 | BLACK_EQUALIZER | 9 | 0-20 | Shadow detail enhancement |
-| 0x220 | RESPONSE_TIME | 1 | 0-2 | Normal/Fast/Fastest |
-| 0x230 | MOTION_BLUR_FREE | 0 | 0-1 | Backlight strobing |
-| 0x240 | HDCR | 0 | 0-1 | Dynamic contrast |
-| 0x250 | FPS_COUNTER | 0 | 0-1 | On-screen FPS display |
-| 0x251 | FPS_COUNTER_POS | 0 | 0-3 | TL/TR/BL/BR position |
-| 0x260 | GAME_TIMER | 0 | 0/3000-3004 | Off or position |
-| 0x261 | GAME_TIMER_261 | 0 | ? | Timer sub-setting |
-| 0x262 | GAME_TIMER_262 | 108 (0x6C) | ? | Timer sub-setting (raw byte 0x6C) |
-| 0x263 | GAME_TIMER_263 | 0 | ? | Timer sub-setting |
-| 0x270 | CROSSHAIR | 0 | 0-6 | Off or Style 1-6 |
-| 0x271 | CROSSHAIR_COLOR | 2 | 0-2 | White/Red/Auto |
-| 0x280 | ADAPTIVE_SYNC | 0 | 0-1 | VRR enable |
-| 0x290 | UNKNOWN_290 | 1 | ? | Unknown gaming feature |
-| 0x2A0 | ASPECT_RATIO | 0 | 0,1,2,3,6 | Auto/4:3/16:9/1:1/32:9 |
-| 0x2B0 | NIGHT_VISION | 0 | 0-4 | Off/Normal/Strong/Strongest/AI |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x200 | GAMING_MODE | 5 | 0-5 | 00 | User/FPS/Racing/RTS/RPG/Premium Color |
+| 0x210 | BLACK_EQUALIZER | 9 | 0-20 | 0 | Shadow detail (len=1 in FW) |
+| 0x220 | RESPONSE_TIME | 1 | 0-2 | 00 | Normal/Fast/Fastest |
+| 0x230 | MOTION_BLUR_FREE | 0 | 0-1 | 00 | Backlight strobing |
+| 0x240 | HDCR | 0 | 0-1 | 00 | Dynamic contrast |
+| 0x250 | FPS_COUNTER | 0 | 0-1 | 00 | On-screen FPS display |
+| 0x251 | FPS_COUNTER_POS | 0 | 0-3 | 00 | TL/TR/BL/BR position |
+| 0x260 | GAME_TIMER | 0 | 0/3000-3004 | 00 | Off or position |
+| 0x261 | GAME_TIMER_261 | 0 | ? | 00 | Timer sub-setting |
+| 0x262 | GAME_TIMER_262 | 108 (0x6C) | ? | - | Timer sub-setting |
+| 0x263 | GAME_TIMER_263 | 0 | ? | 00 | Timer sub-setting |
+| 0x270 | CROSSHAIR | 0 | 0-6 | 00 | Off or Style 1-6 |
+| 0x271 | CROSSHAIR_COLOR | 2 | 0-2 | 00 | White/Red/Auto |
+| 0x280 | ADAPTIVE_SYNC | 0 | 0-1 | 00 | VRR enable |
+| 0x290 | UNKNOWN_290 | 1 | ? | 00 | Unknown gaming feature |
+| 0x2A0 | ASPECT_RATIO | 0 | 0,1,2,3,6 | 00 | Auto/4:3/16:9/1:1/32:9 |
+| 0x2B0 | NIGHT_VISION | 0 | 0-4 | 00 | Off/Normal/Strong/Strongest/AI |
 
-### Professional/Display (0x300-0x340)
+### Professional/Display (0x300-0x350)
 
-| Code | Name | Value (Factory) | Range | Notes |
-|------|------|-----------------|-------|-------|
-| 0x300 | PROFESSIONAL_MODE | 7 | 0-7 | User/Anti-Blue/Movie/Office/sRGB/AdobeRGB/P3/Eco |
-| 0x310 | EYE_CARE | 0 | 0-1 | Blue light filter |
-| 0x340 | CONTRAST_ENHANCE | 0 | 0-4 | Enhancement levels |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x300 | PROFESSIONAL_MODE | 7 | 0-7 | 00 | User/Anti-Blue/Movie/Office/sRGB/AdobeRGB/P3/Eco |
+| 0x310 | EYE_CARE | 0 | 0-1 | 00 | Blue light filter |
+| 0x340 | CONTRAST_ENHANCE | 0 | 0-4 | 00 | Enhancement levels |
+| 0x350 | UNKNOWN_350 | ? | ? | 00 | **FW** - In firmware |
 
-### Core Display Settings (0x400-0x4A0)
+### Core Display Settings (0x400-0x4F0)
 
-| Code | Name | Value (Factory) | Range | Notes |
-|------|------|-----------------|-------|-------|
-| 0x400 | BRIGHTNESS | 70 | 0-100 | Panel brightness |
-| 0x410 | CONTRAST | 70 | 0-100 | Contrast ratio |
-| 0x415 | UNKNOWN_415 | 1 | ? | **NEW** - Unknown display setting |
-| 0x420 | SHARPNESS | 0 | 0-5 | Edge enhancement |
-| 0x430 | COLOR_TEMP | 1 | 0-3 | Cool/Normal/Warm/Custom |
-| 0x431 | COLOR_R | 50 | 0-100 | Red gain |
-| 0x432 | COLOR_G | 50 | 0-100 | Green gain |
-| 0x433 | COLOR_B | 50 | 0-100 | Blue gain |
-| 0x434 | UNKNOWN_434 | "bbb" | ? | **NEW** - ASCII "bbb" (0x62 0x62 0x62) |
-| 0x490 | UNKNOWN_490 | 1 | ? | **NEW** - Unknown display setting |
-| 0x4A0 | DISPLAY_HDR | 0 | 0-1 | HDR processing mode |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x400 | BRIGHTNESS | 70 | 0-100 | - | Panel brightness |
+| 0x404 | UNKNOWN_404 | ? | ? | - | **FW** - In firmware |
+| 0x40A | **DANGEROUS** | - | - | - | ⚠️ Causes device hang |
+| 0x410 | CONTRAST | 70 | 0-100 | - | Contrast ratio |
+| 0x414 | UNKNOWN_414 | ? | ? | - | **FW** - In firmware |
+| 0x415 | UNKNOWN_415 | 1 | ? | - | Unknown display setting |
+| 0x416 | UNKNOWN_416 | ? | ? | - | **FW** - In firmware |
+| 0x420 | SHARPNESS | 0 | 0-5 | - | Edge enhancement |
+| 0x430 | COLOR_TEMP | 1 | 0-3 | 00 | Cool/Normal/Warm/Custom |
+| 0x431 | COLOR_R | 50 | 0-100 | - | Red gain |
+| 0x432 | COLOR_G | 50 | 0-100 | - | Green gain |
+| 0x433 | COLOR_B | 50 | 0-100 | - | Blue gain |
+| 0x434 | UNKNOWN_434 | "bbb" | ? | - | ASCII "bbb" (0x62 0x62 0x62) |
+| 0x435 | UNKNOWN_435 | ? | ? | - | **FW** - In firmware |
+| 0x460 | UNKNOWN_460 | ? | ? | - | **FW** - In firmware |
+| 0x480 | UNKNOWN_480 | ? | ? | 00 | **FW** - In firmware |
+| 0x490 | UNKNOWN_490 | 1 | ? | 00 | Unknown display setting |
+| 0x4A0 | DISPLAY_HDR | 0 | 0-1 | 00 | HDR processing mode |
+| 0x4B0 | UNKNOWN_4B0 | ? | ? | - | **FW** - In firmware |
+| 0x4B1 | UNKNOWN_4B1 | ? | ? | - | **FW** - In firmware |
+| 0x4C0 | UNKNOWN_4C0 | ? | ? | - | **FW** - In firmware |
+| 0x4C1 | UNKNOWN_4C1 | ? | ? | - | **FW** - In firmware |
+| 0x4D0 | UNKNOWN_4D0 | ? | ? | 00 | **FW** - In firmware |
+| 0x4D1 | UNKNOWN_4D1 | ? | ? | 00 | **FW** - In firmware |
+| 0x4E0 | UNKNOWN_4E0 | ? | ? | 00 | **FW** - In firmware |
 
 ### Input Source (0x500-0x510)
 
-| Code | Name | Value (Factory) | Range | Notes |
-|------|------|-----------------|-------|-------|
-| 0x500 | INPUT_SOURCE | 3 | 0-3 | HDMI1/HDMI2/DP/Type-C |
-| 0x510 | AUTO_SCAN | 1 | 0-1 | Auto input detection |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x500 | INPUT_SOURCE | 3 | 0-3 | 00 | HDMI1/HDMI2/DP/Type-C |
+| 0x510 | AUTO_SCAN | 1 | 0-1 | 00 | Auto input detection |
 
 ### PIP/PBP Configuration (0x600-0x6D0)
 
-| Code | Name | Value (Factory) | Range | Notes |
-|------|------|-----------------|-------|-------|
-| 0x600 | PIP_PBP_MODE | 0 | 0-2 | Off/PIP/PBP |
-| 0x610 | UNKNOWN_610 | 0 | ? | **NEW** - PIP/PBP related |
-| 0x611 | PBP_SOURCE | 3 | 0-3 | Secondary source |
-| 0x612 | UNKNOWN_612 | 0 | ? | **NEW** - PIP/PBP related |
-| 0x620 | PIP_SOURCE | 0 | 0-3 | Main source |
-| 0x630 | PIP_SIZE | 1 | 0-2 | Small/Medium/Large |
-| 0x640 | PIP_LOCATION | 0 | 0,1,2,4 | TL/TR/BL/BR |
-| 0x6D0 | AUDIO_PICTURE_MODE | 0 | 0-2 | Combined A/V preset |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x600 | PIP_PBP_MODE | 0 | 0-2 | 00 | Off/PIP/PBP |
+| 0x610 | UNKNOWN_610 | 0 | ? | 00 | PIP/PBP related |
+| 0x611 | PBP_SOURCE | 3 | 0-3 | 00 | Secondary source |
+| 0x612 | UNKNOWN_612 | 0 | ? | 000 | PIP/PBP (len=3 in FW) |
+| 0x620 | PIP_SOURCE | 0 | 0-3 | 00 | Main source |
+| 0x630 | PIP_SIZE | 1 | 0-2 | 00 | Small/Medium/Large |
+| 0x640 | PIP_LOCATION | 0 | 0,1,2,4 | 00 | TL/TR/BL/BR |
+| 0x6D0 | AUDIO_PICTURE_MODE | 0 | 0-2 | 00 | Combined A/V preset |
+
+### Unknown (0x700)
+
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x740 | UNKNOWN_740 | ? | ? | - | **FW** - In firmware |
 
 ### OSD & System (0x800-0x8F0)
 
-| Code | Name | Value (Factory) | Range | Notes |
-|------|------|-----------------|-------|-------|
-| 0x800 | UNKNOWN_800 | 1 | ? | **NEW** - OSD or system setting |
-| 0x810 | OSD_TRANSPARENCY | 2 | 0-5 | Menu transparency |
-| 0x820 | OSD_TIMEOUT | 20 | 5,10,15,20,25,30 | Auto-hide seconds |
-| 0x830 | DISPLAY_INFO | 0 | 0-1 | Info overlay toggle |
-| 0x850 | AUDIO_SELECT | 1 | 0-3 | Audio source |
-| 0x860 | MYSTIC_LIGHT | 1 | 0-1 | RGB enable (N/A on this model) |
-| 0x880 | DEEP_SLEEP | 0 | 0-1 | Low power mode |
-| 0x8A0 | HDMI_CEC | 0 | 0-1 | CEC control |
-| 0x8E0 | KVM_MODE | 0 | 0-2 | Auto/Upstream/Type-C |
-| 0x8F0 | UNKNOWN_8F0 | 0 | ? | **NEW** - Possibly related to KVM |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x800 | UNKNOWN_800 | 1 | ? | 00 | OSD or system setting |
+| 0x810 | OSD_TRANSPARENCY | 2 | 0-5 | 00 | Menu transparency |
+| 0x820 | OSD_TIMEOUT | 20 | 5,10,15,20,25,30 | 0 | Auto-hide seconds (len=1) |
+| 0x830 | DISPLAY_INFO | 0 | 0-1 | 00 | Info overlay toggle |
+| 0x850 | AUDIO_SELECT | 1 | 0-3 | 00 | Audio source |
+| 0x860 | MYSTIC_LIGHT | 1 | 0-1 | 00 | RGB enable (N/A on this model) |
+| 0x870 | UNKNOWN_870 | ? | ? | 00 | **FW** - In firmware |
+| 0x880 | DEEP_SLEEP | 0 | 0-1 | 00 | Low power mode |
+| 0x890 | UNKNOWN_890 | ? | ? | 00 | **FW** - In firmware |
+| 0x8A0 | HDMI_CEC | 0 | 0-1 | 00 | CEC control |
+| 0x8B0 | HDMI_21_FEATURES | - | - | 00 | **FW** - May timeout on device |
+| 0x8C0 | TYPEC_PD_CHARGE | - | - | 00 | **FW** - May timeout on device |
+| 0x8C1 | UNKNOWN_8C1 | ? | ? | 00 | **FW** - In firmware |
+| 0x8C2 | UNKNOWN_8C2 | ? | ? | 00 | **FW** - In firmware |
+| 0x8C3 | UNKNOWN_8C3 | ? | ? | - | **FW** - In firmware |
+| 0x8D0 | UNKNOWN_8D0 | ? | ? | 00 | **FW** - In firmware |
+| 0x8E0 | KVM_MODE | 0 | 0-2 | 00 | Auto/Upstream/Type-C |
+| 0x8F0 | UNKNOWN_8F0 | 0 | ? | 00 | Possibly related to KVM |
 
-### RGB/LED Features (0x900-0x930)
+### RGB/LED Features (0x900-0x970)
 
-| Code | Name | Value (Factory) | Notes |
-|------|------|-----------------|-------|
-| 0x900 | MYSTIC_LIGHT_MODE | 2 | RGB effect (N/A - no RGB on this model) |
-| 0x910 | RGB_BRIGHTNESS | 3 | LED brightness (N/A) |
-| 0x920 | LOCAL_DIMMING | 11 | 0/1/11 = Off/On/Custom |
-| 0x930 | UNKNOWN_930 | 5 | Unknown, possibly HDR/tone mapping |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0x900 | MYSTIC_LIGHT_MODE | 2 | ? | 0 | RGB effect (len=1 in FW) |
+| 0x910 | RGB_BRIGHTNESS | 3 | ? | 0 | LED brightness (len=1) |
+| 0x920 | LOCAL_DIMMING | 11 | 0/1/11 | 0 | Off/On/Custom (len=1) |
+| 0x930 | UNKNOWN_930 | 5 | ? | 0 | Unknown (len=1) |
+| 0x940 | UNKNOWN_940 | ? | ? | 00 | **FW** - In firmware |
+| 0x950 | UNKNOWN_950 | ? | ? | 00 | **FW** - In firmware |
+| 0x960 | **DANGEROUS** | - | - | 00 | ⚠️ Causes USB disconnect |
+| 0x970 | UNKNOWN_970 | ? | ? | 00 | **FW** - In firmware |
 
 ### OLED Protection (0xB00-0xB90)
 
-| Code | Name | Value (Factory) | Range | Notes |
-|------|------|-----------------|-------|-------|
-| 0xB00 | PIXEL_SHIFT | 1 | 0-2 | Slow/Normal/Fast |
-| 0xB10 | UNKNOWN_B10 | 1 | ? | **NEW** - OLED protection related |
-| 0xB11 | UNKNOWN_B11 | 1 | ? | **NEW** - OLED protection related |
-| 0xB20 | ALARM_CLOCK | 0 | Multi-value | Timer system |
-| 0xB21 | ALARM_B21 | 0 | ? | Timer sub-setting |
-| 0xB22 | ALARM_B22 | 0 | ? | Timer sub-setting |
-| 0xB23 | ALARM_B23 | 3 | ? | Timer sub-setting |
-| 0xB30 | UNKNOWN_B30 | 0 | ? | **NEW** - Unknown |
-| 0xB50 | MULTI_LOGO_DETECT | 0 | 0-1 | Multi-logo detection |
-| 0xB51 | MULTI_LOGO_LEVEL | 0 | 0-1 | Detection intensity |
-| 0xB60 | LOGO_DETECTION | 0 | 0,1,1000-1002 | Logo burn-in protection |
-| 0xB61 | LOGO_B61 | 0 | ? | Logo sub-setting |
-| 0xB70 | BOUNDARY_DETECT | 0 | 0,1,1000-1002 | Letterbox detection |
-| 0xB71 | BOUNDARY_B71 | 0 | ? | Boundary sub-setting |
-| 0xB90 | TASKBAR_DETECT | 0 | 0-1 | Windows taskbar protection |
+| Code | Name | Value (Factory) | Range | FW Default | Notes |
+|------|------|-----------------|-------|------------|-------|
+| 0xB00 | PIXEL_SHIFT | 1 | 0-2 | 00 | Slow/Normal/Fast |
+| 0xB10 | UNKNOWN_B10 | 1 | ? | 00 | OLED protection related |
+| 0xB11 | UNKNOWN_B11 | 1 | ? | 00 | OLED protection related |
+| 0xB20 | ALARM_CLOCK | 0 | Multi-value | 00 | Timer system |
+| 0xB21 | ALARM_B21 | 0 | ? | 00 | Timer sub-setting |
+| 0xB22 | ALARM_B22 | 0 | ? | 00 | Timer sub-setting |
+| 0xB23 | ALARM_B23 | 3 | ? | 00 | Timer sub-setting |
+| 0xB30 | UNKNOWN_B30 | 0 | ? | 00 | Unknown |
+| 0xB40 | UNKNOWN_B40 | ? | ? | 0 | **FW** - In firmware (len=1) |
+| 0xB50 | MULTI_LOGO_DETECT | 0 | 0-1 | - | Multi-logo detection (not in FW) |
+| 0xB51 | MULTI_LOGO_LEVEL | 0 | 0-1 | - | Detection intensity (not in FW) |
+| 0xB60 | LOGO_DETECTION | 0 | 0,1,1000-1002 | - | Logo burn-in protection (not in FW) |
+| 0xB61 | LOGO_B61 | 0 | ? | - | Logo sub-setting (not in FW) |
+| 0xB70 | BOUNDARY_DETECT | 0 | 0,1,1000-1002 | - | Letterbox detection (not in FW) |
+| 0xB71 | BOUNDARY_B71 | 0 | ? | - | Boundary sub-setting (not in FW) |
+| 0xB90 | TASKBAR_DETECT | 0 | 0-1 | - | Windows taskbar protection (not in FW) |
+
+---
+
+## Firmware vs Live Device Comparison
+
+| Category | Firmware Table | Live Scan | Notes |
+|----------|----------------|-----------|-------|
+| Total Codes | 107 | 83 | 30 unique to firmware |
+| OLED Protection | 0xB00-0xB40 | 0xB00-0xB90 | Some codes work live but not in FW |
+| Display Settings | 0x4xx range | 0x4xx range | FW has more undocumented codes |
+| Timeout Codes | Present in FW | 0x8B0, 0x8C0 | These may be unsafe |
+
+### Codes in Firmware but NOT Responding on Device
+
+These codes are in the firmware feature table but were not tested or don't respond:
+
+| Code | FW Default | Notes |
+|------|------------|-------|
+| 0x180 | - | System info range |
+| 0x350 | 00 | Professional range |
+| 0x404, 0x414, 0x416, 0x435 | - | Display calibration? |
+| 0x460, 0x480, 0x4B0-0x4E0 | varies | Extended display settings |
+| 0x740 | - | Unknown category |
+| 0x870, 0x890 | 00 | OSD/system |
+| 0x8C1, 0x8C2, 0x8C3, 0x8D0 | 00 | USB-C/charging? |
+| 0x940, 0x950, 0x970 | 00 | RGB/LED extended |
+| 0xB40 | 0 | OLED protection |
+
+### Codes Responding on Device but NOT in Firmware Table
+
+These work on the actual device but aren't in the firmware GET command table:
+
+| Code | Notes |
+|------|-------|
+| 0xB50, 0xB51 | Multi-logo detection |
+| 0xB60, 0xB61 | Logo detection |
+| 0xB70, 0xB71 | Boundary detection |
+| 0xB90 | Taskbar detection |
 
 ---
 
 ## Dangerous Codes - DO NOT ACCESS
 
-| Code | Effect |
-|------|--------|
-| 0x960 | Causes USB disconnect, requires monitor power cycle |
-| 0x40A | Causes device to stop responding, requires reboot |
-| 0x8B0 | Timeout - may be dangerous |
-| 0x8C0 | Timeout - may be dangerous |
+| Code | Effect | In Firmware |
+|------|--------|-------------|
+| 0x960 | Causes USB disconnect, requires monitor power cycle | Yes |
+| 0x40A | Causes device to stop responding, requires reboot | Yes |
+| 0x8B0 | Timeout - may be dangerous | Yes (default: 00) |
+| 0x8C0 | Timeout - may be dangerous | Yes (default: 00) |
 
 ---
 
-## Registry Codes NOT RESPONDING on MPG 491CQP
+## Value Length Type Inference (from Firmware)
 
-These codes are in the feature registry but return errors on this model:
+The firmware default values indicate likely types:
 
-| Code | Registry Name | Result | Notes |
-|------|---------------|--------|-------|
-| 0x650 | PBP_SPLIT | Error 5600- | PBP split ratio - may require PBP active |
-| 0x6E0 | UNKNOWN_6E | Error 5600- | Originally from Windows capture |
-| 0x8B0 | HDMI_21_FEATURES | Timeout | May be dangerous - avoid |
-| 0x8C0 | TYPEC_PD_CHARGE | Timeout | May be dangerous - avoid |
-| 0x8E1 | HDMI1_KVM | Error 5600- | Per-input KVM routing |
-| 0x8E2 | HDMI2_KVM | Error 5600- | Per-input KVM routing |
-| 0x8E3 | DP_KVM | Error 5600- | Per-input KVM routing |
-
-**Note:** These codes may work on other MSI monitor models or require specific conditions.
-
----
-
-## Code Ranges Not Responding (0x000-0xFFF)
-
-These ranges returned error responses (`5600-`):
-
-- 0x000-0x0FF: All error (256 codes)
-- 0x180, 0x1A0, 0x1D0, 0x1E0: Error
-- 0x2C0-0x2FF: Error (except documented)
-- 0x350-0x3FF: Error
-- 0x440-0x48F: Error
-- 0x4B0-0x4FF: Error
-- 0x520-0x5FF: Error
-- 0x650-0x6CF, 0x6E0-0x7FF: Error
-- 0x840, 0x870, 0x890, 0x8B0-0x8DF: Error
-- 0x940-0x9FF: Error
-- 0xA00-0xAFF: Error
-- 0xB40, 0xB80, 0xBA0-0xBFF: Error
-- 0xC00-0xFFF: Error
-
----
-
-## Unknown/Undocumented Codes (17 total)
-
-Codes that respond but purpose is unknown:
-
-| Code | Value | Notes |
-|------|-------|-------|
-| 0x110 | 0 | System info range |
-| 0x1B0 | 15 | System info range |
-| 0x261-0x263 | varies | Game timer sub-features |
-| 0x290 | 1 | Gaming range |
-| 0x415 | 1 | Display range |
-| 0x434 | "bbb" | Color calibration? |
-| 0x490 | 1 | Display range |
-| 0x610, 0x612 | 0 | PIP/PBP sub-features |
-| 0x800 | 1 | OSD/system |
-| 0x8F0 | 0 | KVM area |
-| 0xB10, 0xB11 | 1 | OLED protection |
-| 0xB30 | 0 | Unknown |
+| Length | Count | Likely Type | Examples |
+|--------|-------|-------------|----------|
+| 1 digit | 9 | Boolean or small enum (0-9) | 0x210, 0x820, 0x900-0x930, 0xB40 |
+| 2 digits | 91 | Numeric 0-99 or enum | Most settings |
+| 3 digits | 1 | Numeric 0-100 or 0-255 | 0x612 |
+| Variable | 6 | String or special format | Serial, controller ID, etc. |
 
 ---
 
@@ -270,6 +355,7 @@ Serial number checksum = sum of ASCII bytes mod 256:
 
 ## Version History
 
+- 2024-12-12: Added firmware analysis (FW.027), cross-referenced with live scan
 - 2024-12-12: Initial complete scan and documentation
-- Based on 4 scans: initial, factory reset, OptixScope enabled, OptixScope large
+- Based on firmware extraction + 4 live scans
 
