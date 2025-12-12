@@ -456,10 +456,12 @@ static std::string msi_utos(unsigned v, int base, int width) {
 4. **Screen info (0x0830):** MPG341CQR returns `__0`
 5. **Reset (0x0840):** Considered dangerous, completely disabled in msigd
 6. **Power (0x0100):** Only verified on MAG321CURV
-7. **alarm4x (`001f`):** ⚠️ Likely a typo in msigd.cpp - this is the ONLY 4-character
-   command (all others are 5 chars), and uses lowercase 'f' which doesn't match the
-   BCD-ASCII encoding. Probably should be `0026?` (0x26F) to fit with other alarm
-   features (0x260-0x263). Write-only, only on MAG321CURV.
+7. **alarm4x (`001f`):** ⚠️ Almost certainly an error in msigd.cpp. This is the ONLY
+   4-character command (all others are 5 chars), and uses lowercase 'f' (0x66) which
+   doesn't match BCD-ASCII encoding ('f' should be '?' = 0x3F). Present since original
+   commit (Feb 2020), never changed. Given this is an obscure write-only feature on a
+   single monitor model (MAG321CURV), likely never tested on actual hardware. Ignore
+   until verified. May be typo for `0026?` (0x26F) to fit with alarm features (0x260-0x263).
 
 ### Response Parsing Notes
 
