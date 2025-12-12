@@ -9,7 +9,7 @@ All 84 responding feature codes with their factory reset values.
 
 | Code | Default | Feature | Notes |
 |------|---------|---------|-------|
-| 0x100 | 1 | MODEL_ID | Hardware model |
+| 0x100 | 1 | POWER_STATUS | Power on (1=on, 0=standby presumed) |
 | 0x110 | 0 | *unknown* | |
 | 0x120 | 17 | CUR_MODE | Current picture mode |
 | 0x130 | "FA8T034100037" | SERIAL_NUMBER | Device serial |

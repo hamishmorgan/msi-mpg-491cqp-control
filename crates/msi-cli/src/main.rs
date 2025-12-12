@@ -49,7 +49,7 @@ enum Command {
         brightness, contrast, sharpness, color_temperature, color_red, color_green, color_blue,\n  \
         gaming_mode, black_equalizer, fps_counter, motion_blur_free,\n  \
         kvm_mode, audio_select, audio_volume, mystic_light,\n  \
-        model_id, fw_version, cur_mode, refresh_rate, freesync_status, hdr_status, uart_version\n\n\
+        power_status, fw_version, cur_mode, refresh_rate, freesync_status, hdr_status, uart_version\n\n\
         Use 'features' command for full details with constraints and descriptions.")]
     Get {
         /// Feature name

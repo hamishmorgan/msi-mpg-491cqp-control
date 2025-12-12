@@ -43,7 +43,7 @@
 
 | Code | Name | Value (Factory) | Type | Notes |
 |------|------|-----------------|------|-------|
-| 0x100 | MODEL_ID | 1 | R/O | Hardware model identifier |
+| 0x100 | POWER_STATUS | 1 | R (W?) | Power state: 1=on, 0=standby (presumed). Write untested. |
 | 0x110 | UNKNOWN_110 | 0 | R/O | Unknown system code |
 | 0x120 | CUR_MODE | 17 | R/O | Current picture mode (17=?) |
 | 0x130 | SERIAL_NUMBER | "FA8T034100037" | R/O | ASCII serial number |

@@ -295,14 +295,14 @@ fn create_feature_list() -> Vec<Feature> {
         // System Information (Read-Only)
         // ====================================================================
         Feature {
-            code: FeatureCode::MODEL_ID,
-            name: "model_id",
-            display_name: "Model ID",
-            category: Category::System,
-            description: "Hardware model identifier used for monitor detection and feature compatibility verification",
-            constraint: Constraint::Any,
+            code: FeatureCode::POWER_STATUS,
+            name: "power_status",
+            display_name: "Power Status",
+            category: Category::Power,
+            description: "Monitor power state. Returns 1 when on, presumably 0 in standby. Writing to control power has not been tested.",
+            constraint: Constraint::Boolean,
             group: None,
-            read_only: true,
+            read_only: false, // Write capability untested but likely supported
             locked_when: LockCondition::Never,
             encoding: Encoding::Decimal,
         },
@@ -1856,8 +1856,9 @@ mod tests {
 
     #[test]
     fn test_feature_validate_read_only() {
-        let model_id = FEATURE_REGISTRY.get_by_name("model_id").unwrap();
-        assert!(model_id.validate(0).is_err());
+        // Use a known read-only feature for this test
+        let serial = FEATURE_REGISTRY.get_by_name("serial_number").unwrap();
+        assert!(serial.validate(0).is_err());
     }
 
     #[test]
