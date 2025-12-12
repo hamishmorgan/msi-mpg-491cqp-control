@@ -291,7 +291,7 @@ impl Response {
 mod tests {
     use super::*;
     use crate::features::ValueSpec;
-    use crate::values::{BoundedValue, RawBytes};
+    use crate::values::BoundedValue;
 
     #[test]
     fn test_parse_get_response() {
