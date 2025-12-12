@@ -1,7 +1,7 @@
 //! Sidebar component for category filtering
 
 use dioxus::prelude::*;
-use lucide_dioxus::{
+use crate::icons::{
     Cable, Gamepad2, Keyboard, LayoutGrid, Menu, Monitor, Palette, Settings, Sun, Volume2, Zap,
 };
 use msi_core::features::Category;

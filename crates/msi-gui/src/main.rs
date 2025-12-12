@@ -1,6 +1,7 @@
 //! MSI Monitor Control GUI - Dioxus version
 
 mod components;
+mod icons;
 mod io_thread;
 mod polling;
 mod state;

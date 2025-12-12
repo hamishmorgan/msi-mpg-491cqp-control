@@ -1,7 +1,7 @@
 //! Feature row component for displaying and editing a single feature
 
 use dioxus::prelude::*;
-use lucide_dioxus::RefreshCw;
+use crate::icons::RefreshCw;
 use msi_core::features::ControlType;
 
 use super::feature_icons::feature_icon;
