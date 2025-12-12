@@ -14,6 +14,7 @@ pub fn format_triple(t: &Triple) -> String {
 /// Render a triple as a Dioxus element
 ///
 /// Displays the three values with subtle separators and optional color coding.
+#[allow(dead_code)] // Available for future rich rendering
 pub fn render_triple(t: &Triple) -> Element {
     let (a, b, c) = t.components();
 

@@ -1,7 +1,8 @@
 //! Response parsing for USB HID protocol
 
 use crate::error::{MonitorError, Result};
-use crate::features::{DecodedValue, Encoding, FeatureCode};
+use crate::features::{FeatureCode, ValueSpec};
+use crate::values::AnyValue;
 
 /// Response from monitor
 #[derive(Debug, Clone, PartialEq)]
@@ -18,13 +19,13 @@ pub enum Response {
     /// Example: `5b001400V59\r` (UART version = "0V59")
     StringValue { feature: FeatureCode, value: String },
 
-    /// GET response with encoding-aware decoded value
+    /// GET response with spec-aware decoded value
     ///
-    /// This variant is returned by `parse_with_encoding()` and contains
-    /// the value decoded according to the feature's wire encoding.
-    DecodedValue {
+    /// This variant is returned by `parse_with_spec()` and contains
+    /// the value decoded according to the feature's value specification.
+    Decoded {
         feature: FeatureCode,
-        value: DecodedValue,
+        value: AnyValue,
         /// Raw bytes from wire (for debugging)
         raw: Vec<u8>,
     },
@@ -95,25 +96,25 @@ impl Response {
     /// Parse response with explicit encoding
     ///
     /// Use this when you know the feature's wire encoding (from registry).
-    /// Returns a `DecodedValue` variant with properly decoded value.
+    /// Returns a `Decoded` variant with properly decoded value.
     ///
     /// # Arguments
     /// * `data` - Raw 65-byte HID report (including report ID)
-    /// * `encoding` - Wire encoding for the feature's value
+    /// * `spec` - Value specification for the feature
     ///
     /// # Example
     /// ```
     /// # use msi_core::protocol::Response;
-    /// # use msi_core::features::{Encoding, DecodedValue};
+    /// # use msi_core::features::ValueSpec;
     /// let mut data = [0u8; 65];
     /// data[0] = 0x01;
     /// data[1..12].copy_from_slice(b"5b00400070\r");
-    /// let response = Response::parse_with_encoding(&data, Encoding::Decimal).unwrap();
-    /// if let Response::DecodedValue { value, .. } = response {
-    ///     assert_eq!(value.as_integer(), Some(70));
+    /// let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+    /// if let Response::Decoded { value, .. } = response {
+    ///     assert_eq!(value.as_u16(), Some(70));
     /// }
     /// ```
-    pub fn parse_with_encoding(data: &[u8], encoding: Encoding) -> Result<Self> {
+    pub fn parse_with_spec(data: &[u8], spec: &ValueSpec) -> Result<Self> {
         tracing::trace!("Raw response bytes: {:02x?}", &data[..16.min(data.len())]);
 
         // Find the actual content, skipping report ID and trailing nulls
@@ -127,8 +128,8 @@ impl Response {
         let content = &data[content_start..content_end];
 
         tracing::debug!(
-            "Parsing response with encoding {:?}: {:02x?}",
-            encoding,
+            "Parsing response with spec {:?}: {:02x?}",
+            spec,
             &content[..content.len().min(16)]
         );
 
@@ -153,8 +154,11 @@ impl Response {
             // Extract raw value bytes (everything after "5b" + feature, up to \r or null)
             let raw_bytes = content[7..].to_vec();
 
-            // Decode using the specified encoding
-            let decoded = encoding.decode(&raw_bytes);
+            // Decode using the value specification
+            let decoded = spec.decode(&raw_bytes).unwrap_or_else(|e| {
+                tracing::warn!("Failed to decode value: {}", e);
+                AnyValue::Raw(crate::values::RawBytes::new(raw_bytes.clone()))
+            });
 
             tracing::debug!(
                 "Parsed GET response: feature={}, raw={:?}, decoded={:?}",
@@ -163,7 +167,7 @@ impl Response {
                 decoded
             );
 
-            return Ok(Self::DecodedValue {
+            return Ok(Self::Decoded {
                 feature,
                 value: decoded,
                 raw: raw_bytes,
@@ -237,32 +241,32 @@ impl Response {
     pub fn value(&self) -> Option<u16> {
         match self {
             Self::Value { value, .. } => Some(*value),
-            Self::DecodedValue { value, .. } => value.as_u16(),
+            Self::Decoded { value, .. } => value.as_u16(),
             _ => None,
         }
     }
 
-    /// Extract string value from StringValue response
+    /// Extract string value from StringValue or Decoded response
     pub fn string_value(&self) -> Option<&str> {
         match self {
             Self::StringValue { value, .. } => Some(value.as_str()),
-            Self::DecodedValue { value, .. } => value.as_string(),
+            Self::Decoded { value, .. } => value.as_string(),
             _ => None,
         }
     }
 
-    /// Extract decoded value from DecodedValue response
-    pub fn decoded_value(&self) -> Option<&DecodedValue> {
+    /// Extract decoded value from Decoded response
+    pub fn decoded_value(&self) -> Option<&AnyValue> {
         match self {
-            Self::DecodedValue { value, .. } => Some(value),
+            Self::Decoded { value, .. } => Some(value),
             _ => None,
         }
     }
 
-    /// Extract raw bytes from DecodedValue response
+    /// Extract raw bytes from Decoded response
     pub fn raw_bytes(&self) -> Option<&[u8]> {
         match self {
-            Self::DecodedValue { raw, .. } => Some(raw),
+            Self::Decoded { raw, .. } => Some(raw),
             _ => None,
         }
     }
@@ -286,6 +290,8 @@ impl Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::features::ValueSpec;
+    use crate::values::{BoundedValue, RawBytes};
 
     #[test]
     fn test_parse_get_response() {
@@ -493,24 +499,24 @@ mod tests {
     }
 
     // ========================================================================
-    // parse_with_encoding tests
+    // parse_with_spec tests
     // ========================================================================
 
     #[test]
-    fn test_parse_with_encoding_decimal() {
+    fn test_parse_with_spec_percentage() {
         let mut data = [0u8; 65];
         data[0] = 0x01;
         data[1..12].copy_from_slice(b"5b00400070\r");
 
-        let response = Response::parse_with_encoding(&data, Encoding::Decimal).unwrap();
+        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
 
         match &response {
-            Response::DecodedValue { feature, value, raw } => {
+            Response::Decoded { feature, value, raw } => {
                 assert_eq!(*feature, FeatureCode::BRIGHTNESS);
-                assert_eq!(value.as_integer(), Some(70));
+                assert_eq!(value.as_u16(), Some(70));
                 assert_eq!(raw.as_slice(), b"070");
             }
-            _ => panic!("Expected DecodedValue response"),
+            _ => panic!("Expected Decoded response"),
         }
 
         // Check helper methods work
@@ -518,87 +524,92 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_with_encoding_base208() {
+    fn test_parse_with_spec_base208() {
         // UART version (0x140) with base-208 encoded value
         // Value bytes: 0x30 0x30 0x9B = 107 in base-208
+        // (0x30 - 0x30 = 0, 0x30 - 0x30 = 0, 0x9B - 0x30 = 107)
+        // Base-208: 0*208*208 + 0*208 + 107 = 107
         // Feature code for UART_VERSION is 0x140 = "00140"
         let mut data = [0u8; 65];
         data[0] = 0x01;
         data[1..10].copy_from_slice(b"5b00140\x30\x30"); // "5b" + "00140" + two 0x30 bytes
-        data[10] = 0x9B; // Third byte of base-208
+        data[10] = 0x9B; // Third byte of base-208: 0x9B - 0x30 = 107
         data[11] = b'\r';
 
-        let response = Response::parse_with_encoding(&data, Encoding::Base208).unwrap();
+        let response = Response::parse_with_spec(&data, &ValueSpec::Base208).unwrap();
 
         match &response {
-            Response::DecodedValue { feature, value, raw } => {
+            Response::Decoded { feature, value, raw } => {
                 assert_eq!(*feature, FeatureCode::UART_VERSION);
-                assert_eq!(value.as_integer(), Some(107));
+                assert_eq!(value.as_u16(), Some(107));
                 assert_eq!(*raw, vec![0x30, 0x30, 0x9B]);
             }
-            _ => panic!("Expected DecodedValue response"),
+            _ => panic!("Expected Decoded response"),
         }
     }
 
     #[test]
-    fn test_parse_with_encoding_string() {
+    fn test_parse_with_spec_string() {
         let mut data = [0u8; 65];
         data[0] = 0x01;
         data[1..12].copy_from_slice(b"5b00150V59\r");
 
-        let response = Response::parse_with_encoding(&data, Encoding::String).unwrap();
+        let response = Response::parse_with_spec(&data, &ValueSpec::String).unwrap();
 
         match &response {
-            Response::DecodedValue { feature, value, .. } => {
+            Response::Decoded { feature, value, .. } => {
                 assert_eq!(*feature, FeatureCode::DISPLAY_CONTROLLER_ID);
                 assert_eq!(value.as_string(), Some("V59"));
             }
-            _ => panic!("Expected DecodedValue response"),
+            _ => panic!("Expected Decoded response"),
         }
 
         assert_eq!(response.string_value(), Some("V59"));
     }
 
     #[test]
-    fn test_parse_with_encoding_ack() {
+    fn test_parse_with_spec_ack() {
         let mut data = [0u8; 65];
         data[0] = 0x01;
         data[1..7].copy_from_slice(b"5600+\r");
 
-        let response = Response::parse_with_encoding(&data, Encoding::Decimal).unwrap();
+        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
         assert_eq!(response, Response::Ack);
     }
 
     #[test]
-    fn test_parse_with_encoding_error() {
+    fn test_parse_with_spec_error() {
         let mut data = [0u8; 65];
         data[0] = 0x01;
         data[1..7].copy_from_slice(b"5600-\r");
 
-        let response = Response::parse_with_encoding(&data, Encoding::Decimal).unwrap();
+        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
         assert_eq!(response, Response::Error);
     }
 
     #[test]
-    fn test_parse_with_encoding_not_supported() {
+    fn test_parse_with_spec_not_supported() {
         let mut data = [0u8; 65];
         data[0] = 0x01;
         data[1..7].copy_from_slice(b"56006\r");
 
-        let response = Response::parse_with_encoding(&data, Encoding::Decimal).unwrap();
+        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
         assert_eq!(response, Response::NotSupported);
     }
 
     #[test]
     fn test_decoded_value_accessors() {
-        let response = Response::DecodedValue {
+        let response = Response::Decoded {
             feature: FeatureCode::BRIGHTNESS,
-            value: DecodedValue::Integer(75),
+            value: AnyValue::Bounded(BoundedValue::new(75, 0, 100).unwrap()),
             raw: vec![0x30, 0x37, 0x35],
         };
 
         assert_eq!(response.value(), Some(75));
-        assert_eq!(response.decoded_value(), Some(&DecodedValue::Integer(75)));
+        assert_eq!(
+            response.decoded_value(),
+            Some(&AnyValue::Bounded(BoundedValue::new(75, 0, 100).unwrap()))
+        );
         assert_eq!(response.raw_bytes(), Some(&[0x30, 0x37, 0x35][..]));
     }
 }

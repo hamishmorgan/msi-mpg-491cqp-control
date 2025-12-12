@@ -2,11 +2,10 @@
 
 use crate::components::{CompositeFeatureGroup, FeatureRow};
 use crate::polling::{Debouncer, process_refresh_queue};
-use crate::rendering;
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
-use msi_core::features::{Category, DecodedValue, FEATURE_GROUPS, Feature};
-use msi_core::values::Value; // Import trait for as_text()
+use msi_core::features::{Category, FEATURE_GROUPS, Feature};
+use msi_core::values::{AnyValue, Value};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
@@ -182,7 +181,7 @@ fn render_regular_feature(
 
     // Format value based on type using the new rendering module
     let formatted = match &decoded {
-        Some(dv) => format_decoded_value(dv, feature),
+        Some(dv) => format_any_value(dv, feature),
         None => "—".to_string(),
     };
 
@@ -230,10 +229,12 @@ fn render_regular_feature(
                 }
 
                 // Update local state immediately for responsive UI
-                state
-                    .write()
-                    .feature_values
-                    .insert(name, Some(DecodedValue::Integer(value as u64)));
+                state.write().feature_values.insert(
+                    name,
+                    Some(AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(
+                        value, 0, 100,
+                    ))),
+                );
             },
             on_refresh: move |name: String| {
                 let mut app_state = state.write();
@@ -248,34 +249,18 @@ fn render_regular_feature(
     }
 }
 
-/// Format a DecodedValue for display using the feature's spec
-///
-/// Converts the legacy DecodedValue to the new rendering system.
-fn format_decoded_value(dv: &DecodedValue, feature: &Feature) -> String {
-    use msi_core::values::{ChecksummedString as NewCS, Triple, RawBytes};
+/// Format an AnyValue for display using the rendering module
+fn format_any_value(value: &AnyValue, feature: &Feature) -> String {
+    use crate::rendering;
 
-    match dv {
-        DecodedValue::Integer(v) => {
-            // Use the feature's spec for formatting
-            feature.spec().format_value(*v as u16)
-        }
-        DecodedValue::String(s) => s.clone(),
-        DecodedValue::ChecksummedString(cs) => {
-            // Convert old ChecksummedString to new and use rendering module
-            let new_cs = NewCS::new(cs.as_str().to_string(), cs.received_checksum());
-            rendering::checksummed::format_checksummed(&new_cs)
-        }
-        DecodedValue::Triple(a, b, c) => {
-            // Convert to new Triple and use rendering module
-            if let Some(t) = Triple::new_default(*a, *b, *c) {
-                rendering::triple::format_triple(&t)
-            } else {
-                format!("{}, {}, {}", a, b, c)
-            }
-        }
-        DecodedValue::Raw(bytes) => {
-            let raw = RawBytes::new(bytes.clone());
-            raw.as_text()
-        }
+    match value {
+        AnyValue::Percentage(p) => format!("{}%", p.value()),
+        AnyValue::Bounded(b) => feature.spec().format_value(b.value()),
+        AnyValue::Enum(e) => e.as_text(),
+        AnyValue::Boolean(b) => if *b { "On" } else { "Off" }.to_string(),
+        AnyValue::String(s) => s.clone(),
+        AnyValue::Checksummed(cs) => rendering::checksummed::format_checksummed(cs),
+        AnyValue::Triple(t) => rendering::triple::format_triple(t),
+        AnyValue::Raw(r) => r.as_text(),
     }
 }

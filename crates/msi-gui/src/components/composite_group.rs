@@ -5,7 +5,8 @@ use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::AppState;
 use crate::state::MonitorCommand;
 use dioxus::prelude::*;
-use msi_core::features::{Constraint, DecodedValue, EnableCondition, FeatureGroupId, SubFeature};
+use msi_core::features::{Constraint, EnableCondition, FeatureGroupId, SubFeature};
+use msi_core::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
@@ -111,10 +112,12 @@ pub fn CompositeFeatureGroup(
                                             db.queue(name.clone(), encoded_value);
                                         }
 
-                                        // Store the UI value as DecodedValue::Integer
+                                        // Store the UI value as AnyValue::Bounded
                                         state.write().feature_values.insert(
                                             name,
-                                            Some(DecodedValue::Integer(value as u64)),
+                                            Some(AnyValue::Bounded(
+                                                msi_core::values::BoundedValue::new_clamped(value, 0, 100),
+                                            )),
                                         );
                                     }
                                 },
