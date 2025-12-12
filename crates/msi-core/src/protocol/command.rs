@@ -1,6 +1,6 @@
 //! Command building for USB HID protocol
 
-use crate::features::FeatureCode;
+use crate::features::{Encoding, FeatureCode};
 
 /// HID report size (1 byte report ID + 64 bytes payload)
 pub const HID_REPORT_SIZE: usize = 65;
@@ -116,6 +116,75 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
     report
 }
 
+/// Build SET command packet using explicit encoding
+///
+/// Format: `[0x01][5b][feature_code][encoded_value][\r][padding...]`
+///
+/// The value is encoded according to the feature's wire encoding.
+///
+/// # Arguments
+/// * `feature` - Feature code to set
+/// * `value` - Value to set
+/// * `encoding` - Wire encoding to use for the value
+///
+/// # Returns
+/// Some(packet) if encoding succeeds, None if the encoding doesn't support u16 values
+///
+/// # Example
+/// ```
+/// # use msi_core::protocol::build_set_command_with_encoding;
+/// # use msi_core::features::{FeatureCode, Encoding};
+/// let packet = build_set_command_with_encoding(
+///     FeatureCode::BRIGHTNESS,
+///     75,
+///     Encoding::Decimal
+/// ).unwrap();
+/// assert_eq!(&packet[8..11], b"075"); // Value encoded as decimal
+/// ```
+pub fn build_set_command_with_encoding(
+    feature: FeatureCode,
+    value: u16,
+    encoding: Encoding,
+) -> Option<[u8; HID_REPORT_SIZE]> {
+    // Encode the value using the specified encoding
+    let encoded = encoding.encode_u16(value)?;
+
+    let mut report = [0u8; HID_REPORT_SIZE];
+
+    report[0] = REPORT_ID;
+
+    let mut pos = 1;
+
+    // Add SET prefix
+    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
+    pos += SET_PREFIX.len();
+
+    // Add feature code (encode to BCD-ASCII)
+    report[pos..pos + 5].copy_from_slice(&feature.encode());
+    pos += 5;
+
+    // Add encoded value
+    let value_len = encoded.len();
+    if pos + value_len + 1 > HID_REPORT_SIZE {
+        return None; // Value too long for report
+    }
+    report[pos..pos + value_len].copy_from_slice(&encoded);
+    pos += value_len;
+
+    // Add terminator
+    report[pos] = TERMINATOR;
+
+    tracing::debug!(
+        "Built SET command for feature {}={} (encoding={:?}): {:?}",
+        feature,
+        value,
+        encoding,
+        String::from_utf8_lossy(&report[1..pos + 1])
+    );
+
+    Some(report)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -189,5 +258,74 @@ mod tests {
         // Value just above boundary (1000 - should use 4 digits)
         let packet2 = build_set_command(FeatureCode::GAME_TIMER, 1000);
         assert_eq!(&packet2[8..12], b"1000");
+    }
+
+    // ========================================================================
+    // build_set_command_with_encoding tests
+    // ========================================================================
+
+    #[test]
+    fn test_build_set_command_with_encoding_decimal() {
+        let packet = build_set_command_with_encoding(
+            FeatureCode::BRIGHTNESS,
+            75,
+            Encoding::Decimal,
+        )
+        .unwrap();
+
+        assert_eq!(packet[0], REPORT_ID);
+        assert_eq!(&packet[1..3], b"5b");
+        assert_eq!(&packet[3..8], b"00400");
+        assert_eq!(&packet[8..11], b"075");
+        assert_eq!(packet[11], b'\r');
+    }
+
+    #[test]
+    fn test_build_set_command_with_encoding_base208() {
+        // 107 should encode to [0x30, 0x30, 0x9B]
+        let packet = build_set_command_with_encoding(
+            FeatureCode::UART_VERSION,
+            107,
+            Encoding::Base208,
+        )
+        .unwrap();
+
+        assert_eq!(packet[0], REPORT_ID);
+        assert_eq!(&packet[1..3], b"5b");
+        assert_eq!(&packet[3..8], b"00140");
+        assert_eq!(&packet[8..11], &[0x30, 0x30, 0x9B]);
+        assert_eq!(packet[11], b'\r');
+    }
+
+    #[test]
+    fn test_build_set_command_with_encoding_unsupported() {
+        // String encoding doesn't support u16 values
+        let result = build_set_command_with_encoding(
+            FeatureCode::SERIAL_NUMBER,
+            0,
+            Encoding::String,
+        );
+        assert!(result.is_none());
+
+        // RawBytes doesn't support u16 encoding
+        let result = build_set_command_with_encoding(
+            FeatureCode::BRIGHTNESS,
+            75,
+            Encoding::RawBytes,
+        );
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn test_build_set_command_with_encoding_alarm_time() {
+        // 3661 = 61 minutes + 1 second
+        let packet = build_set_command_with_encoding(
+            FeatureCode::GAME_TIMER, // Using game timer as stand-in
+            3661,
+            Encoding::AlarmTime,
+        )
+        .unwrap();
+
+        assert_eq!(&packet[8..12], b"3661");
     }
 }
