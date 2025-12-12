@@ -76,7 +76,7 @@ msigd defines the following monitor series with bitmask identifiers:
 
 ### Model Identification Codes
 
-Models are identified by two parameters returned from feature codes `00140` (p140) and `00150` (p150):
+Models are identified by two parameters returned from feature codes `0x0140` (p140) and `0x0150` (p150):
 
 | Model | p140 | p150 | LED Type |
 |-------|------|------|----------|
@@ -110,6 +110,28 @@ Models are identified by two parameters returned from feature codes `00140` (p14
 
 ## Protocol Details
 
+### Feature Code Encoding (BCD-ASCII)
+
+Feature codes are 5 ASCII characters encoding a 20-bit hex value. Each character encodes one hex nibble by subtracting `'0'` (0x30):
+
+| ASCII | Hex Nibble |
+|-------|------------|
+| `0`-`9` | 0x0-0x9 |
+| `:` | 0xA |
+| `;` | 0xB |
+| `<` | 0xC |
+| `=` | 0xD |
+| `>` | 0xE |
+| `?` | 0xF |
+
+**Decode:** `nibble = ascii_char - 0x30`  
+**Encode:** `ascii_char = nibble + 0x30`
+
+**Examples:**
+- `"00400"` → 0x00400 (brightness)
+- `"008>0"` → 0x008E0 (KVM)
+- `"002:0"` → 0x002A0 (screen_size)
+
 ### Timing Constants
 
 | Parameter | Value | Notes |
@@ -123,7 +145,7 @@ Models are identified by two parameters returned from feature codes `00140` (p14
 **GET (Read) Commands:**
 ```
 Format: 58{feature_code}\r
-Example: 5800400\r  (Read brightness)
+Example: 5800400\r  (Read brightness, 0x0400)
 Response: 5b{feature_code}{value}\r
 ```
 
@@ -156,159 +178,159 @@ std::string cmd("\001" + prefix + "\r");
 
 ### System/Identification Features
 
-| Code | Name | Access | Type | Values/Range | Monitors |
-|------|------|--------|------|--------------|----------|
-| `00100` | power | W | Enum | off, -on | MAG321CURV |
-| `00110` | macro_key | R | Enum | off, pressed | ALL |
-| `00130` | serial | R | String | 13 chars | ALL |
-| `00140` | (identity p140) | R | String | Model identifier | ALL |
-| `00150` | (identity p150) | R | String | Firmware version | ALL |
-| `00170` | frequency | R | String | e.g., "060" | ALL |
-| `00180` | quick_charge | R | Enum | off, on | PS341WU |
+| Hex | ASCII | Name | Access | Type | Values/Range | Monitors |
+|-----|-------|------|--------|------|--------------|----------|
+| 0x0100 | `00100` | power | W | Enum | off, -on | MAG321CURV |
+| 0x0110 | `00110` | macro_key | R | Enum | off, pressed | ALL |
+| 0x0130 | `00130` | serial | R | String | 13 chars | ALL |
+| 0x0140 | `00140` | (identity p140) | R | String | Model identifier | ALL |
+| 0x0150 | `00150` | (identity p150) | R | String | Firmware version | ALL |
+| 0x0170 | `00170` | frequency | R | String | e.g., "060" | ALL |
+| 0x0180 | `00180` | quick_charge | R | Enum | off, on | PS341WU |
 
 ### Mode Selection
 
-| Code | Name | Access | Values | Monitors |
-|------|------|--------|--------|----------|
-| `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, designer | MAG321CURV, MAG321CQR |
-| `00120` | mode | R | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, designer, HDR | MAG272GRP |
-| `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, office | MAG274QRFQD |
-| `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, office, srgb, adobe_rgb, dci_p3 | MAG274QRFQD16 |
-| `00120` | mode | RW | user, fps, racing, rts, rpg, premium_color, mode6-9, user, reader, cinema, office, srgb, adobe_rgb, dci_p3 | MAG274QRFQD20 |
-| `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, anti_blue, movie, office, srgb, eco | MPG273CQR, MAG321QR |
-| `00120` | mode | RW | -m0 to -m9, user, adobe_rgb, dci_p3, srgb, hdr, cinema, reader, bw, dicom, eyecare, cal1, cal2, cal3 | PS341WU |
+| Hex | ASCII | Name | Access | Values | Monitors |
+|-----|-------|------|--------|--------|----------|
+| 0x0120 | `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, designer | MAG321CURV, MAG321CQR |
+| 0x0120 | `00120` | mode | R | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, designer, HDR | MAG272GRP |
+| 0x0120 | `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, office | MAG274QRFQD |
+| 0x0120 | `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, reader, cinema, office, srgb, adobe_rgb, dci_p3 | MAG274QRFQD16 |
+| 0x0120 | `00120` | mode | RW | user, fps, racing, rts, rpg, premium_color, mode6-9, user, reader, cinema, office, srgb, adobe_rgb, dci_p3 | MAG274QRFQD20 |
+| 0x0120 | `00120` | mode | RW | user, fps, racing, rts, rpg, mode5-9, user, anti_blue, movie, office, srgb, eco | MPG273CQR, MAG321QR |
+| 0x0120 | `00120` | mode | RW | -m0 to -m9, user, adobe_rgb, dci_p3, srgb, hdr, cinema, reader, bw, dicom, eyecare, cal1, cal2, cal3 | PS341WU |
 
 ### Game Settings
 
-| Code | Name | Access | Values/Range | Monitors |
-|------|------|--------|--------------|----------|
-| `00200` | game_mode | RW | user, fps, racing, rts, rpg | MAG321CURV, MAG321CQR, MAG272GRP, MAG271CQR, MAG241GRP, MAG274QRFQD, MAG274QRFQD16, MAG274R, MPG, MAG321QR, MAG251RX, MAG274QRX |
-| `00200` | game_mode | RW | user, fps, racing, rts, rpg, premium_color | MAG274QRFQD20 |
-| `00210` | black_tuner | RW | 0-20 (base -100) | MAG271CQR, MAG241GRP, MPG27CQ |
-| `00220` | response_time | RW | normal, fast, fastest | ALL |
-| `00230` | enable_dynamic | RW | on, off | MAG, MPG341CQR, MAG251RX |
-| `00240` | hdcr | RW | off, on | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
-| `00250` | refresh_display | RW | off, on | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
-| `00251` | refresh_position | RW | left_top, right_top, left_bottom, right_bottom | MAG, MPG, MAG321QR, MAG251RX, MD272QP |
-| `00251` | refresh_position | RW | left_top, right_top, left_bottom, right_bottom, custom | MAG274QRX |
-| `00260` | alarm_clock | RW | off, 1, 2, 3, 4 | MAG, PS341WU, MPG273CQR, MPG27CQ, MAG321QR, MAG274QRX, MD272QP |
-| `00261` | alarm_clock_index | RW | 1-4 | MAG321CURV |
-| `00262` | alarm_clock_time | RW | 0-5999 (base -60) | MAG321CURV, MPG273CQR, MAG321QR |
-| `00263` | alarm_position | RW | left_top, right_top, left_bottom, right_bottom | MAG, MPG27CQ, MD272QP |
-| `00263` | alarm_position | RW | left_top, right_top, left_bottom, right_bottom, custom | PS341WU, MPG273CQR, MAG321QR, MAG251RX, MAG274QRX |
-| `001f` | alarm4x | W | a1,a2,a3,a4,n format | MAG321CURV |
-| `00270` | screen_assistance | RW | off, red1-6, white1-6 (base 100) | MAG |
-| `00270` | screen_assistance | RW | off, center, edge, scale_v, scale_h, line_v, line_h, grid, thirds, 3D_assistance | PS341WU |
-| `00270` | screen_assistance | R | off, icon1-6 | MAG251RX |
-| `00270` | smart_crosshair_icon | RW | off, icon1-6 | MPG273CQR, MAG321QR, MAG274QRX |
-| `00271` | smart_crosshair_color | RW | white, red, auto | MPG273CQR, MAG321QR, MAG274QRX |
-| `00280` | free_sync | RW | off, on | MAG321CQR, MAG272GRP, MAG271CQR, MAG241GRP, MAG274GRP, MPG341CQR, MPG273CQR, MPG27CQ, MAG321QR, MD272QP |
-| `00290` | zero_latency | RW | off, on | MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ |
-| `002:0` | screen_size | RW | auto, 4:3, 16:9 | MAG272GRP, MPG273CQR, MAG321QR, MAG274R, MAG251RX, MD272QP |
-| `002:0` | screen_size | RW | auto, 4:3, 16:9, 1:1 | MAG274QRX |
-| `002:0` | screen_size | RW | 19, 24, 4:3, 16:9 | MAG321CURV, MAG321CQR, MAG271CQR, MPG27CQ |
-| `002:0` | screen_size | RW | auto, 4:3, 16:9, 21:9, 1:1 | PS341WU, MPG341CQR |
-| `002;0` | night_vision | RW | off, normal, strong, strongest, ai | MAG321CURV, MAG272GRP, MAG274GRP, MPG341CQR, MPG273CQR, MAG321QR, MAG251RX, MAG274QRX |
+| Hex | ASCII | Name | Access | Values/Range | Monitors |
+|-----|-------|------|--------|--------------|----------|
+| 0x0200 | `00200` | game_mode | RW | user, fps, racing, rts, rpg | MAG321CURV, MAG321CQR, MAG272GRP, MAG271CQR, MAG241GRP, MAG274QRFQD, MAG274QRFQD16, MAG274R, MPG, MAG321QR, MAG251RX, MAG274QRX |
+| 0x0200 | `00200` | game_mode | RW | user, fps, racing, rts, rpg, premium_color | MAG274QRFQD20 |
+| 0x0210 | `00210` | black_tuner | RW | 0-20 (base -100) | MAG271CQR, MAG241GRP, MPG27CQ |
+| 0x0220 | `00220` | response_time | RW | normal, fast, fastest | ALL |
+| 0x0230 | `00230` | enable_dynamic | RW | on, off | MAG, MPG341CQR, MAG251RX |
+| 0x0240 | `00240` | hdcr | RW | off, on | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
+| 0x0250 | `00250` | refresh_display | RW | off, on | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
+| 0x0251 | `00251` | refresh_position | RW | left_top, right_top, left_bottom, right_bottom | MAG, MPG, MAG321QR, MAG251RX, MD272QP |
+| 0x0251 | `00251` | refresh_position | RW | left_top, right_top, left_bottom, right_bottom, custom | MAG274QRX |
+| 0x0260 | `00260` | alarm_clock | RW | off, 1, 2, 3, 4 | MAG, PS341WU, MPG273CQR, MPG27CQ, MAG321QR, MAG274QRX, MD272QP |
+| 0x0261 | `00261` | alarm_clock_index | RW | 1-4 | MAG321CURV |
+| 0x0262 | `00262` | alarm_clock_time | RW | 0-5999 (base -60) | MAG321CURV, MPG273CQR, MAG321QR |
+| 0x0263 | `00263` | alarm_position | RW | left_top, right_top, left_bottom, right_bottom | MAG, MPG27CQ, MD272QP |
+| 0x0263 | `00263` | alarm_position | RW | left_top, right_top, left_bottom, right_bottom, custom | PS341WU, MPG273CQR, MAG321QR, MAG251RX, MAG274QRX |
+| 0x001F | `001f` | alarm4x | W | a1,a2,a3,a4,n format | MAG321CURV |
+| 0x0270 | `00270` | screen_assistance | RW | off, red1-6, white1-6 (base 100) | MAG |
+| 0x0270 | `00270` | screen_assistance | RW | off, center, edge, scale_v, scale_h, line_v, line_h, grid, thirds, 3D_assistance | PS341WU |
+| 0x0270 | `00270` | screen_assistance | R | off, icon1-6 | MAG251RX |
+| 0x0270 | `00270` | smart_crosshair_icon | RW | off, icon1-6 | MPG273CQR, MAG321QR, MAG274QRX |
+| 0x0271 | `00271` | smart_crosshair_color | RW | white, red, auto | MPG273CQR, MAG321QR, MAG274QRX |
+| 0x0280 | `00280` | free_sync | RW | off, on | MAG321CQR, MAG272GRP, MAG271CQR, MAG241GRP, MAG274GRP, MPG341CQR, MPG273CQR, MPG27CQ, MAG321QR, MD272QP |
+| 0x0290 | `00290` | zero_latency | RW | off, on | MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ |
+| 0x02A0 | `002:0` | screen_size | RW | auto, 4:3, 16:9 | MAG272GRP, MPG273CQR, MAG321QR, MAG274R, MAG251RX, MD272QP |
+| 0x02A0 | `002:0` | screen_size | RW | auto, 4:3, 16:9, 1:1 | MAG274QRX |
+| 0x02A0 | `002:0` | screen_size | RW | 19, 24, 4:3, 16:9 | MAG321CURV, MAG321CQR, MAG271CQR, MPG27CQ |
+| 0x02A0 | `002:0` | screen_size | RW | auto, 4:3, 16:9, 21:9, 1:1 | PS341WU, MPG341CQR |
+| 0x02B0 | `002;0` | night_vision | RW | off, normal, strong, strongest, ai | MAG321CURV, MAG272GRP, MAG274GRP, MPG341CQR, MPG273CQR, MAG321QR, MAG251RX, MAG274QRX |
 
 ### Picture Settings
 
-| Code | Name | Access | Values/Range | Monitors |
-|------|------|--------|--------------|----------|
-| `00300` | pro_mode | RW | user, reader, cinema, designer, HDR | MAG272GRP, MAG251RX |
-| `00300` | pro_mode | RW | user, reader, cinema, office | MAG274QRFQD |
-| `00300` | pro_mode | RW | user, reader, cinema, office, srgb, adobe_rgb, dci_p3 | MAG274QRFQD16, MAG274QRFQD20 |
-| `00300` | pro_mode | RW | user, reader, cinema, designer | MAG321CURV, MAG321CQR, MAG271CQR, MAG241GRP, MPG341CQR, MPG27CQ, MAG274R |
-| `00300` | pro_mode | RW | user, adobe_rgb, dci_p3, srgb, hdr, cinema, reader, bw, dicom, eyecare, cal1, cal2, cal3 | PS341WU |
-| `00300` | pro_mode | RW | user, anti_blue, movie, office, srgb, eco | MPG273CQR, MAG321QR |
-| `00300` | pro_mode | RW | user, anti_blue, movie, office, srgb, adobe_rgb, dci_p3, eco | MAG274QRX |
-| `00300` | pro_mode | RW | eco, user, srgb, anti_blue, movie, office, black_white | MD272QP |
-| `00310` | eye_saver | RW | off, on | ALL |
-| `00340` | image_enhancement | RW | off, weak, medium, strong, strongest | ALL |
-| `00400` | brightness | RW | 0-100 | ALL |
-| `00410` | contrast | RW | 0-100 | ALL |
-| `00420` | sharpness | RW | 0-5 | ALL |
-| `00430` | color_preset | RW | cool, normal, warm, custom | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
-| `00430` | color_preset | RW | 5000K, 5500K, 6500K, 7500K, 9300K, 10000K, custom | PS341WU |
-| `00431` | color_red | RW | 0-100 | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
-| `00432` | color_green | RW | 0-100 | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
-| `00433` | color_blue | RW | 0-100 | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
-| `00434` | color_rgb | RW | Triple: v1,v2,v3 (v≤100) | ALL |
+| Hex | ASCII | Name | Access | Values/Range | Monitors |
+|-----|-------|------|--------|--------------|----------|
+| 0x0300 | `00300` | pro_mode | RW | user, reader, cinema, designer, HDR | MAG272GRP, MAG251RX |
+| 0x0300 | `00300` | pro_mode | RW | user, reader, cinema, office | MAG274QRFQD |
+| 0x0300 | `00300` | pro_mode | RW | user, reader, cinema, office, srgb, adobe_rgb, dci_p3 | MAG274QRFQD16, MAG274QRFQD20 |
+| 0x0300 | `00300` | pro_mode | RW | user, reader, cinema, designer | MAG321CURV, MAG321CQR, MAG271CQR, MAG241GRP, MPG341CQR, MPG27CQ, MAG274R |
+| 0x0300 | `00300` | pro_mode | RW | user, adobe_rgb, dci_p3, srgb, hdr, cinema, reader, bw, dicom, eyecare, cal1, cal2, cal3 | PS341WU |
+| 0x0300 | `00300` | pro_mode | RW | user, anti_blue, movie, office, srgb, eco | MPG273CQR, MAG321QR |
+| 0x0300 | `00300` | pro_mode | RW | user, anti_blue, movie, office, srgb, adobe_rgb, dci_p3, eco | MAG274QRX |
+| 0x0300 | `00300` | pro_mode | RW | eco, user, srgb, anti_blue, movie, office, black_white | MD272QP |
+| 0x0310 | `00310` | eye_saver | RW | off, on | ALL |
+| 0x0340 | `00340` | image_enhancement | RW | off, weak, medium, strong, strongest | ALL |
+| 0x0400 | `00400` | brightness | RW | 0-100 | ALL |
+| 0x0410 | `00410` | contrast | RW | 0-100 | ALL |
+| 0x0420 | `00420` | sharpness | RW | 0-5 | ALL |
+| 0x0430 | `00430` | color_preset | RW | cool, normal, warm, custom | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
+| 0x0430 | `00430` | color_preset | RW | 5000K, 5500K, 6500K, 7500K, 9300K, 10000K, custom | PS341WU |
+| 0x0431 | `00431` | color_red | RW | 0-100 | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
+| 0x0432 | `00432` | color_green | RW | 0-100 | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
+| 0x0433 | `00433` | color_blue | RW | 0-100 | MAG, MPG, MAG321QR, MAG251RX, MAG274QRX, MD272QP |
+| 0x0434 | `00434` | color_rgb | RW | Triple: v1,v2,v3 (v≤100) | ALL |
 
 ### PS341WU-Specific Picture Settings
 
-| Code | Name | Access | Values/Range | Monitors |
-|------|------|--------|--------------|----------|
-| `00460` | gray_level | RW | 0-20 | PS341WU |
-| `00480` | low_blue_light | RW | off, on | PS341WU |
-| `00490` | local_dimming | RW | off, on | PS341WU |
-| `004<0` | hue_rgb | RW | Triple | PS341WU |
-| `004<1` | hue_cmy | RW | Triple | PS341WU |
-| `004=0` | zoom | RW | off, on | PS341WU |
-| `004=1` | zoom_location | RW | center, left_top, right_top, left_bottom, right_bottom | PS341WU |
-| `004;0` | saturation_rgb | RW | Triple | PS341WU |
-| `004;1` | saturation_cmy | RW | Triple | PS341WU |
-| `004:0` | gamma | RW | 1.8, 2, 2.2, 2.4, 2.6 | PS341WU |
+| Hex | ASCII | Name | Access | Values/Range | Monitors |
+|-----|-------|------|--------|--------------|----------|
+| 0x0460 | `00460` | gray_level | RW | 0-20 | PS341WU |
+| 0x0480 | `00480` | low_blue_light | RW | off, on | PS341WU |
+| 0x0490 | `00490` | local_dimming | RW | off, on | PS341WU |
+| 0x04C0 | `004<0` | hue_rgb | RW | Triple | PS341WU |
+| 0x04C1 | `004<1` | hue_cmy | RW | Triple | PS341WU |
+| 0x04D0 | `004=0` | zoom | RW | off, on | PS341WU |
+| 0x04D1 | `004=1` | zoom_location | RW | center, left_top, right_top, left_bottom, right_bottom | PS341WU |
+| 0x04B0 | `004;0` | saturation_rgb | RW | Triple | PS341WU |
+| 0x04B1 | `004;1` | saturation_cmy | RW | Triple | PS341WU |
+| 0x04A0 | `004:0` | gamma | RW | 1.8, 2, 2.2, 2.4, 2.6 | PS341WU |
 
 ### Input Selection
 
-| Code | Name | Access | Values | Monitors |
-|------|------|--------|--------|----------|
-| `00500` | input | RW | hdmi1, hdmi2, dp, usbc | MAG321CURV, MAG272GRP, MAG274GRP, PS341WU, MPG341CQR, MPG273CQR, MAG321QR, MAG251RX, MAG274QRX |
-| `00500` | input | RW | hdmi1, dp, usbc | MD272QP |
-| `00500` | input | RW | hdmi1, hdmi2, dp | MAG321CQR, MAG271CQR, MAG241GRP, MPG27CQ |
-| `00510` | auto_scan | RW | off, on | MPG273CQR, MAG321QR, MAG274GRP, MAG274QRX, MD272QP |
+| Hex | ASCII | Name | Access | Values | Monitors |
+|-----|-------|------|--------|--------|----------|
+| 0x0500 | `00500` | input | RW | hdmi1, hdmi2, dp, usbc | MAG321CURV, MAG272GRP, MAG274GRP, PS341WU, MPG341CQR, MPG273CQR, MAG321QR, MAG251RX, MAG274QRX |
+| 0x0500 | `00500` | input | RW | hdmi1, dp, usbc | MD272QP |
+| 0x0500 | `00500` | input | RW | hdmi1, hdmi2, dp | MAG321CQR, MAG271CQR, MAG241GRP, MPG27CQ |
+| 0x0510 | `00510` | auto_scan | RW | off, on | MPG273CQR, MAG321QR, MAG274GRP, MAG274QRX, MD272QP |
 
 ### PIP/PBP (Picture-in-Picture / Picture-by-Picture)
 
-| Code | Name | Access | Values | Monitors |
-|------|------|--------|--------|----------|
-| `00600` | pip | RW | off, pip, pbp | MAG321CURV, MAG321CQR, MAG271CQR, MPG27CQ, MAG274QRX |
-| `00600` | pip | RW | off, pip, pbp_x2, pbp_x3, pbp_x4 | PS341WU, MPG341CQR |
-| `00610` | pip_input | RW | hdmi1, hdmi2, dp, usbc | MAG321CURV, MAG274QRX |
-| `00610` | pip_input | RW | hdmi1, hdmi2, dp | MAG271CQR, MAG321CQR, MPG27CQ |
-| `00620` | pbp_input | RW | hdmi1, hdmi2, dp, usbc | MAG321CURV, MAG274QRX |
-| `00620` | pbp_input | RW | hdmi1, hdmi2, dp | MAG271CQR, MAG321CQR, MPG27CQ |
-| `00620` | pip_input | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
-| `00630` | pip_size | RW | small, medium, large | PS341WU, MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ, MAG274QRX |
-| `00640` | pip_position | RW | left_top, right_top, left_bottom, right_bottom | PS341WU, MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ |
-| `00640` | pip_position | RW | left_top, right_top, left_bottom, right_bottom, custom | MAG274QRX |
-| `00650` | toggle_display | W | -off, on | PS341WU, MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ, MAG274QRX |
-| `00660` | toggle_sound | W | -off, on | MAG321CURV, MAG321CQR, MAG271CQR, MPG27CQ, MAG274QRX |
-| `00660` | pip_sound_source | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
-| `00670` | pbp_input1 | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
-| `00680` | pbp_input2 | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
-| `00690` | pbp_input3 | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
-| `006:0` | pbp_input4 | RW | hdmi1, hdmi2, dp, usbc | PS341WU |
-| `006;0` | pbp_sound_source | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
+| Hex | ASCII | Name | Access | Values | Monitors |
+|-----|-------|------|--------|--------|----------|
+| 0x0600 | `00600` | pip | RW | off, pip, pbp | MAG321CURV, MAG321CQR, MAG271CQR, MPG27CQ, MAG274QRX |
+| 0x0600 | `00600` | pip | RW | off, pip, pbp_x2, pbp_x3, pbp_x4 | PS341WU, MPG341CQR |
+| 0x0610 | `00610` | pip_input | RW | hdmi1, hdmi2, dp, usbc | MAG321CURV, MAG274QRX |
+| 0x0610 | `00610` | pip_input | RW | hdmi1, hdmi2, dp | MAG271CQR, MAG321CQR, MPG27CQ |
+| 0x0620 | `00620` | pbp_input | RW | hdmi1, hdmi2, dp, usbc | MAG321CURV, MAG274QRX |
+| 0x0620 | `00620` | pbp_input | RW | hdmi1, hdmi2, dp | MAG271CQR, MAG321CQR, MPG27CQ |
+| 0x0620 | `00620` | pip_input | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
+| 0x0630 | `00630` | pip_size | RW | small, medium, large | PS341WU, MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ, MAG274QRX |
+| 0x0640 | `00640` | pip_position | RW | left_top, right_top, left_bottom, right_bottom | PS341WU, MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ |
+| 0x0640 | `00640` | pip_position | RW | left_top, right_top, left_bottom, right_bottom, custom | MAG274QRX |
+| 0x0650 | `00650` | toggle_display | W | -off, on | PS341WU, MAG321CURV, MAG321CQR, MAG271CQR, MPG341CQR, MPG27CQ, MAG274QRX |
+| 0x0660 | `00660` | toggle_sound | W | -off, on | MAG321CURV, MAG321CQR, MAG271CQR, MPG27CQ, MAG274QRX |
+| 0x0660 | `00660` | pip_sound_source | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
+| 0x0670 | `00670` | pbp_input1 | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
+| 0x0680 | `00680` | pbp_input2 | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
+| 0x0690 | `00690` | pbp_input3 | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
+| 0x06A0 | `006:0` | pbp_input4 | RW | hdmi1, hdmi2, dp, usbc | PS341WU |
+| 0x06B0 | `006;0` | pbp_sound_source | RW | hdmi1, hdmi2, dp, usbc | PS341WU, MPG341CQR |
 
 ### OSD Settings
 
-| Code | Name | Access | Values/Range | Monitors |
-|------|------|--------|--------------|----------|
-| `00800` | osd_language | R | 0-19 (base -100) | MAG, MAG251RX, MAG274QRX, MD272QP |
-| `00800` | osd_language | R | 0-28 (base -100) | PS341WU |
-| `00810` | osd_transparency | RW | 0-5 | ALL |
-| `00820` | osd_timeout | RW | 0-30 | ALL |
-| `00830` | screen_info | RW | off, on | PS341WU, MAG274GRP, MAG251RX, MPG273CQR, MAG321QR, MAG274QRX, MD272QP |
-| `00850` | sound_enable | RW | off, on | MAG |
-| `00850` | audio_source | RW | analog, digital | PS341WU, MPG341CQR, MPG27CQ |
-| `00860` | rgb_led | RW | off, on | HAS_LED_SETTING |
-| `00880` | power_button | RW | off, standby | MPG273CQR, MAG321QR, MAG274GRP, MAG251RX, MAG274QRX, MD272QP |
-| `008:0` | hdmi_cec | RW | off, on | MPG273CQR, MAG321QR, MAG274QRFQD, MAG274QRFQD16, MAG274QRFQD20, MAG274QRX, MD272QP |
-| `008<0` | ambient_brightness | RW | off, auto, custom | MPG273CQR |
-| `008<2` | ambient_rgb | RW | off, on | MPG273CQR |
-| `008<3` | ambient_brightness_custom | RW | 0-100 | MPG273CQR |
-| `008>0` | kvm | RW | auto, upstream, type_c | MPG273CQR, MAG321QR, MAG274QRX, MD272QP |
-| `008=0` | sound_tune | RW | off, on | MPG273CQR |
+| Hex | ASCII | Name | Access | Values/Range | Monitors |
+|-----|-------|------|--------|--------------|----------|
+| 0x0800 | `00800` | osd_language | R | 0-19 (base -100) | MAG, MAG251RX, MAG274QRX, MD272QP |
+| 0x0800 | `00800` | osd_language | R | 0-28 (base -100) | PS341WU |
+| 0x0810 | `00810` | osd_transparency | RW | 0-5 | ALL |
+| 0x0820 | `00820` | osd_timeout | RW | 0-30 | ALL |
+| 0x0830 | `00830` | screen_info | RW | off, on | PS341WU, MAG274GRP, MAG251RX, MPG273CQR, MAG321QR, MAG274QRX, MD272QP |
+| 0x0850 | `00850` | sound_enable | RW | off, on | MAG |
+| 0x0850 | `00850` | audio_source | RW | analog, digital | PS341WU, MPG341CQR, MPG27CQ |
+| 0x0860 | `00860` | rgb_led | RW | off, on | HAS_LED_SETTING |
+| 0x0880 | `00880` | power_button | RW | off, standby | MPG273CQR, MAG321QR, MAG274GRP, MAG251RX, MAG274QRX, MD272QP |
+| 0x08A0 | `008:0` | hdmi_cec | RW | off, on | MPG273CQR, MAG321QR, MAG274QRFQD, MAG274QRFQD16, MAG274QRFQD20, MAG274QRX, MD272QP |
+| 0x08C0 | `008<0` | ambient_brightness | RW | off, auto, custom | MPG273CQR |
+| 0x08C2 | `008<2` | ambient_rgb | RW | off, on | MPG273CQR |
+| 0x08C3 | `008<3` | ambient_brightness_custom | RW | 0-100 | MPG273CQR |
+| 0x08E0 | `008>0` | kvm | RW | auto, upstream, type_c | MPG273CQR, MAG321QR, MAG274QRX, MD272QP |
+| 0x08D0 | `008=0` | sound_tune | RW | off, on | MPG273CQR |
 
 ### Navigation Key Shortcuts
 
-| Code | Name | Access | Monitors |
-|------|------|--------|----------|
-| `00900` | navi_up | RW | Various (monitor-specific values) |
-| `00910` | navi_down | RW | Various (monitor-specific values) |
-| `00920` | navi_left | RW | Various (monitor-specific values) |
-| `00930` | navi_right | RW | Various (monitor-specific values) |
+| Hex | ASCII | Name | Access | Monitors |
+|-----|-------|------|--------|----------|
+| 0x0900 | `00900` | navi_up | RW | Various (monitor-specific values) |
+| 0x0910 | `00910` | navi_down | RW | Various (monitor-specific values) |
+| 0x0920 | `00920` | navi_left | RW | Various (monitor-specific values) |
+| 0x0930 | `00930` | navi_right | RW | Various (monitor-specific values) |
 
 **MPG273CQR Navigation Values:** off, brightness, game_mode, smart_crosshair, alarm_clock, input, refresh_rate, info, night_vision, kvm
 
@@ -446,12 +468,12 @@ static std::string msi_utos(unsigned v, int base, int width) {
 
 ### Known Quirks
 
-1. **Alarm clock (00260):** Does not properly set return buffer
-2. **Game mode (00200):** On MPG341CQR always returns `5b00000`
-3. **OSD language (00800):** Writing wrong values can harm monitor (read-only)
-4. **Screen info (00830):** MPG341CQR returns `__0`
-5. **Reset (00840):** Considered dangerous, completely disabled in msigd
-6. **Power (00100):** Only verified on MAG321CURV
+1. **Alarm clock (0x0260):** Does not properly set return buffer
+2. **Game mode (0x0200):** On MPG341CQR always returns `5b00000`
+3. **OSD language (0x0800):** Writing wrong values can harm monitor (read-only)
+4. **Screen info (0x0830):** MPG341CQR returns `__0`
+5. **Reset (0x0840):** Considered dangerous, completely disabled in msigd
+6. **Power (0x0100):** Only verified on MAG321CURV
 
 ### Response Parsing Notes
 
@@ -492,23 +514,18 @@ LED groups for SteelSeries:
 
 ---
 
-## Feature Code Format Analysis
+## Feature Code Summary by Hex Range
 
-The feature code format appears to be:
-
-```
-Position: 0  1  2  3  4
-Example:  0  0  4  0  0  = brightness (0x0400)
-          0  0  8  >  0  = kvm (0x08E0)
-```
-
-**Hex Encoding for Special Characters:**
-- Characters `:`, `;`, `<`, `=`, `>`, `?` appear in feature codes
-- These are ASCII values 0x3A-0x3F, suggesting hex nibble encoding where:
-  - `0`-`9` = 0x0-0x9
-  - `:`-`?` = 0xA-0xF
-
-This matches the encoding described in our project's existing documentation.
+| Hex Range | Category |
+|-----------|----------|
+| 0x0100-0x01FF | System (power, macro, identity, frequency) |
+| 0x0200-0x02FF | Gaming (game_mode, response, HDCR, refresh, alarms, crosshair, freesync, screen_size, night_vision) |
+| 0x0300-0x03FF | Picture modes (pro_mode, eye_saver, image_enhancement) |
+| 0x0400-0x04FF | Picture settings (brightness, contrast, sharpness, color, hue, saturation, gamma, zoom) |
+| 0x0500-0x05FF | Input (input selection, auto_scan) |
+| 0x0600-0x06FF | PIP/PBP |
+| 0x0800-0x08FF | OSD & System (language, transparency, timeout, audio, LED, power_button, HDMI CEC, ambient, **KVM**) |
+| 0x0900-0x09FF | Navigation keys |
 
 ---
 
@@ -519,19 +536,18 @@ This matches the encoding described in our project's existing documentation.
 1. The msigd project does not include the MPG 491CQP in its known models
 2. The MPG 491CQP uses the same USB VID/PID (0x1462/0x3FA4)
 3. Many feature codes likely overlap, particularly:
-   - Basic picture settings (brightness, contrast, sharpness)
-   - Input selection
-   - Response time
-   - Game mode settings
-4. The MPG 491CQP likely has KVM features similar to MPG273CQR (`008>0`)
+   - Basic picture settings (0x0400-0x04FF)
+   - Input selection (0x0500)
+   - Response time (0x0220)
+   - Game mode settings (0x0200)
+4. The MPG 491CQP likely has KVM features similar to MPG273CQR (0x08E0)
 5. LED control may use Mystic Optix format based on the monitor's age
 
 **Features to Investigate on MPG 491CQP:**
 - All feature codes from this document
-- Particularly KVM (`008>0`), input selection (`00500`), and PIP/PBP settings
+- Particularly KVM (0x08E0), input selection (0x0500), and PIP/PBP settings
 - LED control using Mystic Optix protocol (Request ID `0x72`)
 
 ---
 
 *Document generated from msigd v0.17 source code analysis*
-
