@@ -319,6 +319,18 @@ fn create_feature_list() -> Vec<Feature> {
             encoding: Encoding::String,
         },
         Feature {
+            code: FeatureCode::SERIAL_NUMBER_CHK,
+            name: "serial_number_chk",
+            display_name: "Serial Number (Checksummed)",
+            category: Category::System,
+            description: "Device serial number with checksum validation. Same content as serial_number but includes a trailing checksum byte (sum of ASCII bytes mod 256). Useful for verifying data integrity.",
+            constraint: Constraint::Any,
+            group: None,
+            read_only: true,
+            locked_when: LockCondition::Never,
+            encoding: Encoding::StringWithChecksum,
+        },
+        Feature {
             code: FeatureCode::UART_VERSION,
             name: "uart_version",
             display_name: "UART Version (p140)",
