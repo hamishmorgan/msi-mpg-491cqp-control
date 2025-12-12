@@ -1,6 +1,6 @@
 //! Application state and I/O message types
 
-use msi_core::features::{Category, FeatureCode, FeatureGroupId};
+use msi_core::features::{Category, DecodedValue, FeatureCode, FeatureGroupId};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Instant;
 
@@ -19,7 +19,9 @@ pub struct AppState {
     pub monitor_info: Option<String>,
     pub error_message: Option<String>,
     pub error_timestamp: Option<Instant>,
-    pub feature_values: HashMap<String, Option<u16>>,
+    /// Feature values keyed by name. Values are stored as DecodedValue to preserve
+    /// type information (integers, strings, triples, raw bytes).
+    pub feature_values: HashMap<String, Option<DecodedValue>>,
     pub selected_category: Option<Category>,
     pub search_query: String,
     /// Features currently loading (being refreshed or set)
@@ -159,16 +161,17 @@ pub enum MonitorResponse {
         error: String,
     },
     AllValues {
-        values: HashMap<String, Option<u16>>,
+        values: HashMap<String, Option<DecodedValue>>,
     },
     /// Response to RefreshFeature - single feature value
     FeatureValue {
         name: String,
-        value: Option<u16>,
+        value: Option<DecodedValue>,
     },
+    /// Response after setting a feature - returns the new decoded value
     FeatureSet {
         name: String,
-        value: u16,
+        value: DecodedValue,
     },
     FeatureError {
         name: String,

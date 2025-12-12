@@ -287,8 +287,10 @@ pub fn decode(bytes: &[u8]) -> Result<u64> {
 /// // Fixed width (3 digits, like p140)
 /// assert_eq!(base208::encode(0, 3), b"000");
 /// assert_eq!(base208::encode(1, 3), b"001");
+/// // 85 + 0x30 = 133 = 0x85
 /// assert_eq!(base208::encode(85, 3), b"00\x85");
-/// assert_eq!(base208::encode(207, 3), b"00\xcf");
+/// // 207 + 0x30 = 255 = 0xFF (max digit)
+/// assert_eq!(base208::encode(207, 3), b"00\xff");
 /// assert_eq!(base208::encode(208, 3), b"010");
 ///
 /// // Value exceeds width - extends as needed
@@ -296,7 +298,7 @@ pub fn decode(bytes: &[u8]) -> Result<u64> {
 ///
 /// // Minimum width
 /// assert_eq!(base208::encode(0, 1), b"0");
-/// assert_eq!(base208::encode(207, 1), b"\xcf");
+/// assert_eq!(base208::encode(207, 1), b"\xff");
 /// ```
 pub fn encode(value: u64, min_width: usize) -> Vec<u8> {
     if value == 0 {
