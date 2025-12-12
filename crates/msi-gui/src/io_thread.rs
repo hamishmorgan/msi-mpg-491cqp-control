@@ -5,7 +5,7 @@
 //! via a sync channel and sends responses via a tokio channel.
 
 use crate::state::{MonitorCommand, MonitorResponse};
-use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
+use msi_core::features::{DecodedValue, FEATURE_GROUPS, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
@@ -108,7 +108,14 @@ fn handle_refresh_feature(
     code: msi_core::features::FeatureCode,
     name: String,
 ) {
-    let value = monitor.get_feature(code).ok();
+    // Use encoding-aware decoding
+    let value = match monitor.get_feature_decoded(code) {
+        Ok((decoded, _raw)) => decoded_value_to_u16(&name, decoded),
+        Err(e) => {
+            tracing::debug!("Failed to get feature {}: {}", name, e);
+            None
+        }
+    };
     let _ = resp_tx.send(MonitorResponse::FeatureValue { name, value });
 }
 
@@ -141,16 +148,62 @@ fn refresh_group_values(
             values.insert(sub_name, value);
         }
     } else if let Some(_group) = FEATURE_GROUPS.get(&group_id) {
-        // Simple group - refresh all features with this group_id
+        // Simple group - refresh all features with this group_id using encoding-aware decoding
         for feature in FEATURE_REGISTRY.all() {
             if feature.group == Some(group_id) {
-                let value = monitor.get_feature(feature.code).ok();
+                let value = match monitor.get_feature_decoded(feature.code) {
+                    Ok((decoded, _raw)) => {
+                        decoded_value_to_u16(feature.name, decoded)
+                    }
+                    Err(_) => None,
+                };
                 values.insert(feature.name.to_string(), value);
             }
         }
     }
 
     values
+}
+
+/// Convert a DecodedValue to u16 for the GUI
+///
+/// The GUI currently stores all values as u16. This helper extracts the numeric
+/// value from DecodedValue, or returns None for non-numeric types (strings, triples, raw).
+fn decoded_value_to_u16(name: &str, decoded: DecodedValue) -> Option<u16> {
+    match decoded {
+        DecodedValue::Integer(v) => {
+            if v <= u16::MAX as u64 {
+                Some(v as u16)
+            } else {
+                tracing::warn!(
+                    "Feature {} has value {} which exceeds u16::MAX",
+                    name,
+                    v
+                );
+                None
+            }
+        }
+        DecodedValue::String(s) => {
+            // String features (serial, panel model) can't be displayed as u16
+            tracing::trace!("Feature {} has string value: {}", name, s);
+            None
+        }
+        DecodedValue::Triple(a, b, c) => {
+            // Triple values need special handling - for now just log
+            tracing::trace!("Feature {} has triple value: ({}, {}, {})", name, a, b, c);
+            None
+        }
+        DecodedValue::Raw(bytes) => {
+            // Raw bytes - try to interpret as decimal if printable ASCII
+            let s = std::str::from_utf8(&bytes).ok();
+            if let Some(v) = s.and_then(|s| s.trim().parse::<u16>().ok()) {
+                Some(v)
+            } else {
+                tracing::trace!("Feature {} has raw bytes: {:?}", name, bytes);
+                None
+            }
+        }
+    }
 }
 
 /// Decode the UI value from the raw HID value for sub-features
