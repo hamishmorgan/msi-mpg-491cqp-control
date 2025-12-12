@@ -220,7 +220,7 @@ std::string cmd("\001" + prefix + "\r");
 | 0x0261 | `00261` | alarm_clock_index     | RW     | 1-4                                   | MAG321CURV      |
 | 0x0262 | `00262` | alarm_clock_time      | RW     | 0-5999 (base -60)                     | MAG321CURV      |
 | 0x0263 | `00263` | alarm_position        | RW     | left_top, right_top, etc.             | MAG, MPG27CQ    |
-| 0x001F | `001f`  | alarm4x               | W      | a1,a2,a3,a4,n format                  | MAG321CURV      |
+| ⚠️ ?   | `001f`  | alarm4x               | W      | a1,a2,a3,a4,n format                  | MAG321CURV      |
 | 0x0270 | `00270` | screen_assistance     | RW     | off, red1-6, white1-6                 | MAG             |
 | 0x0270 | `00270` | smart_crosshair_icon  | RW     | off, icon1-6                          | MPG273, MAG321QR|
 | 0x0271 | `00271` | smart_crosshair_color | RW     | white, red, auto                      | MPG273, MAG321QR|
@@ -456,6 +456,10 @@ static std::string msi_utos(unsigned v, int base, int width) {
 4. **Screen info (0x0830):** MPG341CQR returns `__0`
 5. **Reset (0x0840):** Considered dangerous, completely disabled in msigd
 6. **Power (0x0100):** Only verified on MAG321CURV
+7. **alarm4x (`001f`):** ⚠️ Likely a typo in msigd.cpp - this is the ONLY 4-character
+   command (all others are 5 chars), and uses lowercase 'f' which doesn't match the
+   BCD-ASCII encoding. Probably should be `0026?` (0x26F) to fit with other alarm
+   features (0x260-0x263). Write-only, only on MAG321CURV.
 
 ### Response Parsing Notes
 
