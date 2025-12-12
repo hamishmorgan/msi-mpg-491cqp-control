@@ -526,20 +526,82 @@ LED groups for SteelSeries:
 
 1. The msigd project does not include the MPG 491CQP in its known models
 2. The MPG 491CQP uses the same USB VID/PID (0x1462/0x3FA4)
-3. Many feature codes likely overlap, particularly:
-   - Basic picture settings (0x0400-0x04FF)
-   - Input selection (0x0500)
-   - Response time (0x0220)
-   - Game mode settings (0x0200)
-4. The MPG 491CQP likely has KVM features similar to MPG273CQR (0x08E0)
-5. LED control may use Mystic Optix format based on the monitor's age
+3. Many feature codes overlap, particularly:
+   - Basic picture settings (0x0400-0x04FF) ✅ Verified
+   - Input selection (0x0500) ✅ Verified
+   - Response time (0x0220) ✅ Verified
+   - Game mode settings (0x0200) ✅ Verified
+   - KVM features (0x08E0) ✅ Verified
+4. **LED control: LT_NONE** - The MPG 491CQP has no RGB LEDs (confirmed via testing)
+5. **Model identification:** s140=`0x9B`, s150=`V59` (places it in the QD-OLED range)
 
-**Features to Investigate on MPG 491CQP:**
+**MPG 491CQP-Specific Features:**
 
-- All feature codes from this document
-- Particularly KVM (0x08E0), input selection (0x0500), and PIP/PBP settings
-- LED control using Mystic Optix protocol (Request ID `0x72`)
+The MPG 491CQP has unique OLED protection features NOT present in msigd:
+
+| Code | Feature | Range | Notes |
+|------|---------|-------|-------|
+| 0xB00 | PIXEL_SHIFT | 0-2 | Slow/Normal/Fast |
+| 0xB10 | OLED_PROTECTION_B10 | 0-1 | Unknown purpose |
+| 0xB11 | OLED_PROTECTION_B11 | 0-1 | Unknown purpose |
+| 0xB20 | ALARM_CLOCK | Multi | Timer system |
+| 0xB50 | MULTI_LOGO_DETECT | 0-1 | Multi-logo detection |
+| 0xB51 | MULTI_LOGO_LEVEL | 0-1 | Detection intensity |
+| 0xB60 | LOGO_DETECTION | Multi | Logo burn-in protection |
+| 0xB70 | BOUNDARY_DETECT | Multi | Letterbox detection |
+| 0xB90 | TASKBAR_DETECT | 0-1 | Windows taskbar protection |
+
+**QD-OLED Family Monitors (from GitHub issues):**
+
+| Monitor | Model ID (s140) | Firmware (s150) |
+|---------|-----------------|-----------------|
+| MPG 491CQP | 0x9B | V59 |
+| MEG 342C QD-OLED | 0x8B (0x5B) | V58 |
+| MPG 321URX QD-OLED | 0x9F (0x6F) | V21 |
+| MPG 271QRX QD-OLED | 0x9F (0x6F) | V22 |
 
 ---
 
-Document generated from msigd v0.17 source code analysis
+## Updates from GitHub Analysis (December 2025)
+
+### New Monitor Models Discovered
+
+From issues #55-#65 and PRs #53-#64:
+
+| Model | s140 | s150 | LED Type | Status |
+|-------|------|------|----------|--------|
+| MAG271C | 003 | V18 | None | PR #53 |
+| MAG301RF | 00n | V43 | None | #55 |
+| MAG281URF | 00\x87 | V61 | None | #59 |
+| MD272XP | 00\x96 | V52 | None | #61 |
+| MPG321URX QD-OLED | 00\x9F | V21 | ? | #62 |
+| MPG341CQPX QD-OLED | ? | V20 | ? | #65 |
+| MEG342C QD-OLED | 00\x8B | V58 | None | #56 |
+| MPG271QRX QD-OLED | 00\x9F | V22 | ? | PR #64 |
+
+### New Debug Commands
+
+The following debug commands appear in all msigd outputs but aren't documented:
+
+```
+\x01\xb0 → Hardware identifier (16 bytes)
+\x01\xb4 → Firmware identifier (16 bytes)
+\x01\xd0 b00100000\r → Special query (may timeout)
+```
+
+### Navigation Key Errors
+
+Some monitors (MD272QP) return different codes for navigation:
+- 0x0960, 0x0970 instead of expected 0x0900-0x0930
+- This may indicate remapped codes on newer monitors
+
+### Critical Note: Reset Command
+
+Code 0x0840 is **DANGEROUS** and completely disabled in msigd:
+> "Writing a wrong value can harm the monitor"
+
+Our scan confirmed 0x0840 is NOT in the live response set (good - avoided).
+
+---
+
+Document generated from msigd v0.17 source code analysis + GitHub issues/PRs analysis (December 2025)
