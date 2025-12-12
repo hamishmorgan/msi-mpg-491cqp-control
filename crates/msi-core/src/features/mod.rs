@@ -1,12 +1,14 @@
 //! Feature definitions and types
 
 pub mod code;
+pub mod encoding;
 pub mod registry;
 pub mod value;
 
 pub use code::FeatureCode;
+pub use encoding::Encoding;
 pub use registry::{
     Category, EnableCondition, FEATURE_GROUPS, FEATURE_REGISTRY, Feature, FeatureGroup,
     FeatureGroupId, FeatureRegistry, SubFeature,
 };
-pub use value::{Constraint, ControlMetadata, ControlType, FeatureValue, ValueHint, WireEncoding};
+pub use value::{Constraint, ControlMetadata, ControlType, FeatureValue, ValueHint};
