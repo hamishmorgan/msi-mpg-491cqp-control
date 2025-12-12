@@ -1,7 +1,7 @@
 //! Feature registry with metadata and validation
 
 use crate::error::{MonitorError, Result};
-use crate::features::{Constraint, Encoding, FeatureCode};
+use crate::features::{Constraint, Encoding, FeatureCode, ValueSpec};
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
 
@@ -198,6 +198,51 @@ impl Feature {
     /// Returns `Some(reason)` if locked, `None` if editable
     pub fn check_locked(&self, get_value: impl Fn(&str) -> Option<u16>) -> Option<&'static str> {
         self.locked_when.check(get_value)
+    }
+
+    /// Get the value specification for this feature
+    ///
+    /// This derives a [`ValueSpec`] from the feature's constraint and encoding,
+    /// providing a unified view of how the value should be handled.
+    pub fn spec(&self) -> ValueSpec {
+        // First check encoding for type hints
+        match self.encoding {
+            Encoding::String => return ValueSpec::String,
+            Encoding::StringWithChecksum => return ValueSpec::ChecksummedString,
+            Encoding::Base208 => return ValueSpec::Base208,
+            Encoding::Triple => {
+                // Get bounds from constraint if Range, otherwise default to 0-100
+                let (min, max) = match &self.constraint {
+                    Constraint::Range { min, max } => (*min, *max),
+                    _ => (0, 100),
+                };
+                return ValueSpec::Triple { min, max };
+            }
+            Encoding::RawBytes => return ValueSpec::Raw,
+            // For Decimal, AlarmTime, Alarm4x - fall through to constraint-based logic
+            _ => {}
+        }
+
+        // Derive from constraint
+        match &self.constraint {
+            Constraint::Range { min: 0, max: 100 } => ValueSpec::Percentage,
+            Constraint::Range { min, max } => ValueSpec::Bounded { min: *min, max: *max },
+            Constraint::Enum { values, names } => ValueSpec::Enum { values, names },
+            Constraint::EnumWithDisabled { values, names, .. } => {
+                // For now, treat as regular enum (UI can handle disabled separately)
+                ValueSpec::Enum { values, names }
+            }
+            Constraint::Boolean => ValueSpec::Boolean,
+            Constraint::Any => {
+                // Check encoding for hints
+                match self.encoding {
+                    Encoding::Base208 => ValueSpec::Base208,
+                    Encoding::String => ValueSpec::String,
+                    Encoding::StringWithChecksum => ValueSpec::ChecksummedString,
+                    _ => ValueSpec::Raw,
+                }
+            }
+        }
     }
 }
 
@@ -2261,5 +2306,31 @@ mod tests {
     fn test_pro_mode_locked_values_constant() {
         // Verify the constant contains the expected values
         assert_eq!(PRO_MODE_LOCKED_VALUES, &[4, 5, 6]);
+    }
+
+    #[test]
+    fn test_feature_spec_derivation() {
+        // Brightness should derive to Percentage (0-100 range)
+        let brightness = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+        let spec = brightness.spec();
+        assert!(matches!(spec, ValueSpec::Percentage));
+        assert_eq!(spec.min(), Some(0));
+        assert_eq!(spec.max(), Some(100));
+
+        // Serial number should derive to String
+        let serial = FEATURE_REGISTRY.get_by_name("serial_number").unwrap();
+        assert!(matches!(serial.spec(), ValueSpec::String));
+
+        // Serial with checksum should derive to ChecksummedString
+        let serial_chk = FEATURE_REGISTRY.get_by_name("serial_number_chk").unwrap();
+        assert!(matches!(serial_chk.spec(), ValueSpec::ChecksummedString));
+
+        // FPS counter should derive to Boolean
+        let fps = FEATURE_REGISTRY.get_by_name("fps_counter").unwrap();
+        assert!(matches!(fps.spec(), ValueSpec::Boolean));
+
+        // KVM mode should derive to Enum
+        let kvm = FEATURE_REGISTRY.get_by_name("kvm_mode").unwrap();
+        assert!(matches!(kvm.spec(), ValueSpec::Enum { .. }));
     }
 }

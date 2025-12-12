@@ -1,0 +1,441 @@
+//! Value specification for features
+//!
+//! This module defines [`ValueSpec`], which is the single source of truth
+//! for how a feature's value is:
+//! - Decoded from wire bytes
+//! - Encoded to wire bytes
+//! - Validated
+//! - Presented in basic text form
+//!
+//! This replaces the previous split between `Constraint` and `Encoding`.
+
+use crate::values::{
+    AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, Percentage, RawBytes, Triple,
+    Value,
+};
+
+/// Specification for a feature's value type.
+///
+/// This is the single source of truth for:
+/// - Wire encoding/decoding
+/// - Value validation
+/// - Basic text representation
+///
+/// UI-specific rendering is handled by each UI layer.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ValueSpec {
+    /// Percentage 0-100, displayed as "X%"
+    Percentage,
+
+    /// Bounded integer with explicit range
+    Bounded {
+        min: u16,
+        max: u16,
+    },
+
+    /// Named enumeration with values and human-readable names
+    Enum {
+        values: &'static [u16],
+        names: &'static [&'static str],
+    },
+
+    /// Boolean on/off (wire: 0 or 1)
+    Boolean,
+
+    /// Plain ASCII string
+    String,
+
+    /// String with trailing checksum byte
+    ChecksummedString,
+
+    /// Triple comma-separated values (e.g., RGB)
+    Triple {
+        min: u16,
+        max: u16,
+    },
+
+    /// Base-208 encoded value (for model IDs, versions)
+    Base208,
+
+    /// Raw bytes, no interpretation (fallback/unknown)
+    Raw,
+}
+
+impl ValueSpec {
+    /// Decode wire bytes according to this spec
+    pub fn decode(&self, bytes: &[u8]) -> Result<AnyValue, DecodeError> {
+        match self {
+            Self::Percentage => {
+                let p = Percentage::from_wire(bytes)?;
+                Ok(AnyValue::Percentage(p))
+            }
+
+            Self::Bounded { min, max } => {
+                let b = BoundedValue::from_wire_ranged(bytes, *min, *max)?;
+                Ok(AnyValue::Bounded(b))
+            }
+
+            Self::Enum { values, names } => {
+                let e = EnumValue::from_wire_enum(bytes, values, names)?;
+                Ok(AnyValue::Enum(e))
+            }
+
+            Self::Boolean => {
+                let s = std::str::from_utf8(bytes)?.trim_matches(['\0', '\r', ' ']);
+                let v: u16 = s.parse()?;
+                Ok(AnyValue::Boolean(v != 0))
+            }
+
+            Self::String => {
+                let s: String = bytes
+                    .iter()
+                    .filter(|&&b| b != 0 && b != b'\r')
+                    .filter_map(|&b| {
+                        if b.is_ascii_graphic() || b == b' ' {
+                            Some(b as char)
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                Ok(AnyValue::String(s))
+            }
+
+            Self::ChecksummedString => {
+                let cs = ChecksummedString::from_wire_bytes(bytes);
+                Ok(AnyValue::Checksummed(cs))
+            }
+
+            Self::Triple { min, max } => {
+                let t = Triple::from_wire_bounded(bytes, *min, *max)?;
+                Ok(AnyValue::Triple(t))
+            }
+
+            Self::Base208 => {
+                // Decode using base208 encoding
+                match crate::encoding::base208::decode(bytes) {
+                    Ok(v) => Ok(AnyValue::Bounded(BoundedValue::new_clamped(
+                        v.min(u16::MAX as u64) as u16,
+                        0,
+                        u16::MAX,
+                    ))),
+                    Err(_) => Ok(AnyValue::Raw(RawBytes::new(bytes.to_vec()))),
+                }
+            }
+
+            Self::Raw => Ok(AnyValue::Raw(RawBytes::new(bytes.to_vec()))),
+        }
+    }
+
+    /// Encode a value to wire bytes according to this spec
+    pub fn encode(&self, value: &AnyValue) -> Option<Vec<u8>> {
+        Some(value.to_wire())
+    }
+
+    /// Encode a u16 value to wire bytes
+    pub fn encode_u16(&self, value: u16) -> Option<Vec<u8>> {
+        match self {
+            Self::Percentage => {
+                Percentage::new(value.min(100) as u8).map(|p| p.to_wire())
+            }
+
+            Self::Bounded { min, max } => {
+                Some(BoundedValue::new_clamped(value, *min, *max).to_wire())
+            }
+
+            Self::Enum { values, names } => {
+                Some(EnumValue::new_unchecked(value, values, names).to_wire())
+            }
+
+            Self::Boolean => {
+                Some(format!("{:03}", if value != 0 { 1 } else { 0 }).into_bytes())
+            }
+
+            Self::Triple { .. } => None, // Can't encode single u16 as triple
+
+            Self::Base208 => {
+                Some(crate::encoding::base208::encode(value as u64, 3).to_vec())
+            }
+
+            Self::String | Self::ChecksummedString => None, // Can't encode u16 as string
+
+            Self::Raw => None, // Can't encode u16 as raw
+        }
+    }
+
+    /// Validate a u16 value according to this spec
+    pub fn validate(&self, value: u16) -> Result<(), String> {
+        match self {
+            Self::Percentage => {
+                if value > 100 {
+                    Err(format!("value {} exceeds maximum 100", value))
+                } else {
+                    Ok(())
+                }
+            }
+
+            Self::Bounded { min, max } => {
+                if value < *min || value > *max {
+                    Err(format!("value {} not in range [{}, {}]", value, min, max))
+                } else {
+                    Ok(())
+                }
+            }
+
+            Self::Enum { values, names: _ } => {
+                if values.contains(&value) {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "value {} not in allowed values {:?}",
+                        value, values
+                    ))
+                }
+            }
+
+            Self::Boolean => {
+                if value > 1 {
+                    Err(format!("boolean value must be 0 or 1, got {}", value))
+                } else {
+                    Ok(())
+                }
+            }
+
+            Self::Triple { .. } => Err("cannot validate single value for triple".to_string()),
+
+            Self::String | Self::ChecksummedString => {
+                Err("cannot validate numeric value for string type".to_string())
+            }
+
+            Self::Base208 | Self::Raw => Ok(()), // Accept any value
+        }
+    }
+
+    /// Check if this spec represents a numeric type
+    pub fn is_numeric(&self) -> bool {
+        matches!(
+            self,
+            Self::Percentage | Self::Bounded { .. } | Self::Enum { .. } | Self::Boolean | Self::Base208
+        )
+    }
+
+    /// Check if this spec represents a string type
+    pub fn is_string(&self) -> bool {
+        matches!(self, Self::String | Self::ChecksummedString)
+    }
+
+    /// Check if this spec represents a composite type
+    pub fn is_composite(&self) -> bool {
+        matches!(self, Self::Triple { .. })
+    }
+
+    /// Get the minimum value if applicable
+    pub fn min(&self) -> Option<u16> {
+        match self {
+            Self::Percentage => Some(0),
+            Self::Bounded { min, .. } => Some(*min),
+            Self::Boolean => Some(0),
+            Self::Triple { min, .. } => Some(*min),
+            _ => None,
+        }
+    }
+
+    /// Get the maximum value if applicable
+    pub fn max(&self) -> Option<u16> {
+        match self {
+            Self::Percentage => Some(100),
+            Self::Bounded { max, .. } => Some(*max),
+            Self::Boolean => Some(1),
+            Self::Triple { max, .. } => Some(*max),
+            _ => None,
+        }
+    }
+
+    /// Get enum values if applicable
+    pub fn enum_values(&self) -> Option<&'static [u16]> {
+        match self {
+            Self::Enum { values, .. } => Some(values),
+            _ => None,
+        }
+    }
+
+    /// Get enum names if applicable
+    pub fn enum_names(&self) -> Option<&'static [&'static str]> {
+        match self {
+            Self::Enum { names, .. } => Some(names),
+            _ => None,
+        }
+    }
+
+    /// Get the name for an enum value
+    pub fn enum_name(&self, value: u16) -> Option<&'static str> {
+        match self {
+            Self::Enum { values, names } => {
+                values
+                    .iter()
+                    .position(|&v| v == value)
+                    .and_then(|i| names.get(i).copied())
+            }
+            Self::Boolean => match value {
+                0 => Some("Off"),
+                1 => Some("On"),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Format a value for display
+    pub fn format_value(&self, value: u16) -> String {
+        match self {
+            Self::Percentage => format!("{}%", value),
+            Self::Boolean => {
+                if value != 0 { "On" } else { "Off" }.to_string()
+            }
+            Self::Enum { values, names } => {
+                values
+                    .iter()
+                    .position(|&v| v == value)
+                    .and_then(|i| names.get(i))
+                    .map(|s| s.to_string())
+                    .unwrap_or_else(|| format!("Unknown({})", value))
+            }
+            _ => value.to_string(),
+        }
+    }
+
+    /// Get control type for UI rendering
+    pub fn control_type(&self) -> ControlType {
+        match self {
+            Self::Percentage | Self::Bounded { .. } => ControlType::Slider,
+            Self::Boolean => ControlType::Checkbox,
+            Self::Enum { .. } => ControlType::Dropdown,
+            Self::String | Self::ChecksummedString => ControlType::Text,
+            Self::Triple { .. } => ControlType::Triple,
+            Self::Base208 | Self::Raw => ControlType::Text,
+        }
+    }
+}
+
+/// Control type hint for UI rendering
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ControlType {
+    Slider,
+    Checkbox,
+    Dropdown,
+    Text,
+    Triple,
+}
+
+impl Default for ValueSpec {
+    fn default() -> Self {
+        Self::Raw
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decode_percentage() {
+        let spec = ValueSpec::Percentage;
+        let result = spec.decode(b"075").unwrap();
+        assert_eq!(result.as_u16(), Some(75));
+    }
+
+    #[test]
+    fn decode_bounded() {
+        let spec = ValueSpec::Bounded { min: 0, max: 5 };
+        let result = spec.decode(b"003").unwrap();
+        assert_eq!(result.as_u16(), Some(3));
+    }
+
+    #[test]
+    fn decode_enum() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::Enum {
+            values: VALUES,
+            names: NAMES,
+        };
+        let result = spec.decode(b"001").unwrap();
+        assert_eq!(result.as_text(), "On");
+    }
+
+    #[test]
+    fn decode_boolean() {
+        let spec = ValueSpec::Boolean;
+        
+        let result = spec.decode(b"001").unwrap();
+        assert!(matches!(result, AnyValue::Boolean(true)));
+        
+        let result = spec.decode(b"000").unwrap();
+        assert!(matches!(result, AnyValue::Boolean(false)));
+    }
+
+    #[test]
+    fn decode_string() {
+        let spec = ValueSpec::String;
+        let result = spec.decode(b"Hello\r\0").unwrap();
+        assert_eq!(result.as_string(), Some("Hello"));
+    }
+
+    #[test]
+    fn decode_checksummed() {
+        let spec = ValueSpec::ChecksummedString;
+        let result = spec.decode(b"hello\x14").unwrap();
+        let cs = result.as_checksummed().unwrap();
+        assert_eq!(cs.as_str(), "hello");
+        assert!(cs.is_valid());
+    }
+
+    #[test]
+    fn decode_triple() {
+        let spec = ValueSpec::Triple { min: 0, max: 100 };
+        let result = spec.decode(b"50,50,50").unwrap();
+        let t = result.as_triple().unwrap();
+        assert_eq!(t.components(), (50, 50, 50));
+    }
+
+    #[test]
+    fn encode_u16() {
+        assert_eq!(ValueSpec::Percentage.encode_u16(75), Some(b"075".to_vec()));
+        assert_eq!(ValueSpec::Boolean.encode_u16(1), Some(b"001".to_vec()));
+        assert_eq!(ValueSpec::Boolean.encode_u16(0), Some(b"000".to_vec()));
+    }
+
+    #[test]
+    fn validate() {
+        assert!(ValueSpec::Percentage.validate(50).is_ok());
+        assert!(ValueSpec::Percentage.validate(101).is_err());
+
+        assert!(ValueSpec::Boolean.validate(0).is_ok());
+        assert!(ValueSpec::Boolean.validate(1).is_ok());
+        assert!(ValueSpec::Boolean.validate(2).is_err());
+
+        let spec = ValueSpec::Bounded { min: 10, max: 20 };
+        assert!(spec.validate(15).is_ok());
+        assert!(spec.validate(5).is_err());
+        assert!(spec.validate(25).is_err());
+    }
+
+    #[test]
+    fn min_max() {
+        assert_eq!(ValueSpec::Percentage.min(), Some(0));
+        assert_eq!(ValueSpec::Percentage.max(), Some(100));
+
+        let spec = ValueSpec::Bounded { min: 10, max: 50 };
+        assert_eq!(spec.min(), Some(10));
+        assert_eq!(spec.max(), Some(50));
+
+        assert_eq!(ValueSpec::String.min(), None);
+        assert_eq!(ValueSpec::String.max(), None);
+    }
+
+    #[test]
+    fn default_is_raw() {
+        assert_eq!(ValueSpec::default(), ValueSpec::Raw);
+    }
+}
+

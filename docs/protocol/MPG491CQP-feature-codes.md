@@ -51,7 +51,7 @@
 | 0x140 | UART_VERSION | 107 (0x9B) | R/O | UART firmware version |
 | 0x150 | DISPLAY_CONTROLLER | "V59" | R/O | Display controller ID |
 | 0x160 | FREESYNC_STATUS | 0 | R/O | VRR status (0=inactive) |
-| 0x170 | INFORMATION | 144 | R/O | System info (meaning TBD) |
+| 0x170 | INFORMATION | 144 | R/O | System info (TODO this obviously the refresh rate!) |
 | 0x190 | HDR_STATUS | 0 | R/O | HDR mode (0=SDR) |
 | 0x1B0 | UNKNOWN_1B0 | 15 (0x0F) | R/O | Unknown (encoded as "00?" = 0x30 0x30 0x3F) |
 | 0x1C0 | FW_VERSION | 13 | R/O | Firmware version |
