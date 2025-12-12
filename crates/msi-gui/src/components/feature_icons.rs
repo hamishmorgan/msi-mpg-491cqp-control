@@ -3,7 +3,7 @@
 //! This module provides visual icons for each feature in the MSI monitor control app.
 
 use dioxus::prelude::*;
-use lucide_dioxus::{
+use crate::icons::{
     AlarmClock, Battery, CircleDot, Clock, Contrast, Cpu, Crosshair, Droplet, Eye, FileText, Focus,
     Gauge, Image, Info, Layers, Lightbulb, Maximize, Menu, Moon, PanelBottom, Power, Ratio, Scan,
     Search, Shield, SlidersHorizontal, Sparkles, Speaker, Split, Sun, Thermometer, Timer, Volume2,

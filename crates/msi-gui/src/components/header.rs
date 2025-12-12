@@ -1,7 +1,7 @@
 //! Header component
 
 use dioxus::prelude::*;
-use lucide_dioxus::{MonitorCog, RefreshCw};
+use crate::icons::{MonitorCog, RefreshCw};
 
 /// Application header with title, monitor info, and refresh button
 #[component]
