@@ -191,7 +191,7 @@ sudo usermod -a -G plugdev $USER
 - **refresh_rate** - Current refresh rate (read-only)
 - **freesync_status** - FreeSync status (read-only)
 - **hdr_status** - HDR mode status (read-only)
-- **model_id** - Monitor model identifier (read-only)
+- **power_status** - Power state (1=on, 0=standby presumed)
 - **fw_version** - Firmware version (read-only)
 - **uart_version** - UART controller version (read-only)
 

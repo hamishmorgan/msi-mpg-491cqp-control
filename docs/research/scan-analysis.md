@@ -17,7 +17,7 @@
 
 | Code | Payload | Decoded | Notes |
 |------|---------|---------|-------|
-| 0x100 | `30 30 31` | 1 | Unknown |
+| 0x100 | `30 30 31` | 1 | Power status (1=on) |
 | 0x110 | `30 30 30` | 0 | Unknown |
 | 0x130 | `46 41 38 54...` | "FA8T034100037" | **Serial number** ✅ CONFIRMED |
 | 0x131 | `46 41 38 54... d5` | Serial + 0xD5 | Serial with checksum (see below) |

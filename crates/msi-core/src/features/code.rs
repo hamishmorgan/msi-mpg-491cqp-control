@@ -119,8 +119,10 @@ impl FeatureCode {
     // System Information Features (0x100-0x1F0)
     // ========================================================================
 
-    /// Model ID (0x100) - Read-only
-    pub const MODEL_ID: Self = Self(0x100);
+    /// Power Status (0x100) - Read (write untested)
+    /// Returns 1 when monitor is on. Presumably 0 when in standby.
+    /// Writing to control power state has not been tested.
+    pub const POWER_STATUS: Self = Self(0x100);
 
     /// Unknown system code (0x110) - Read-only
     /// Discovered in scan, purpose unknown. Returns 0 at factory reset.

@@ -26,8 +26,9 @@ pub fn feature_icon(name: &str) -> Element {
     let stroke_width = STROKE_WIDTH;
 
     match name {
+        // === Power Features ===
+        "power_status" => rsx! { Power { size, stroke_width } },
         // === System Features ===
-        "model_id" => rsx! { Info { size, stroke_width } },
         "uart_version" => rsx! { Info { size, stroke_width } },
         "fw_version" => rsx! { FileText { size, stroke_width } },
         "cur_mode" => rsx! { SlidersHorizontal { size, stroke_width } },

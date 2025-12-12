@@ -76,8 +76,11 @@ impl Monitor {
         // Get USB device info
         let usb_info = dev.device_info()?;
 
-        // Get model ID
-        let model_response = dev.get_feature(FeatureCode::MODEL_ID)?;
+        // Get power status (0x100) - historically misnamed as "model_id"
+        // TODO: This value (typically 1 = on) is stored as model_id but doesn't
+        // identify the monitor model. USB PID is the actual identifier.
+        // Consider removing this field or renaming to power_status.
+        let model_response = dev.get_feature(FeatureCode::POWER_STATUS)?;
         let model_id =
             Response::parse(&model_response)?
                 .value()
