@@ -2,6 +2,63 @@
 //!
 //! Specifies how feature values are encoded/decoded on the USB HID protocol.
 
+use crate::encoding::base208;
+
+/// Decoded value from wire format
+#[derive(Debug, Clone, PartialEq)]
+pub enum DecodedValue {
+    /// Numeric value (from Decimal, Base208, AlarmTime)
+    Integer(u64),
+    /// String value (from String, StringWithChecksum)
+    String(std::string::String),
+    /// Triple values (from Triple encoding: r,g,b)
+    Triple(u16, u16, u16),
+    /// Raw bytes (from RawBytes or failed decode)
+    Raw(Vec<u8>),
+}
+
+impl DecodedValue {
+    /// Get as integer if this is an Integer variant
+    pub fn as_integer(&self) -> Option<u64> {
+        match self {
+            Self::Integer(v) => Some(*v),
+            _ => None,
+        }
+    }
+
+    /// Get as u16 if this is an Integer variant and fits
+    pub fn as_u16(&self) -> Option<u16> {
+        match self {
+            Self::Integer(v) if *v <= u16::MAX as u64 => Some(*v as u16),
+            _ => None,
+        }
+    }
+
+    /// Get as string if this is a String variant
+    pub fn as_string(&self) -> Option<&str> {
+        match self {
+            Self::String(s) => Some(s.as_str()),
+            _ => None,
+        }
+    }
+
+    /// Get as triple if this is a Triple variant
+    pub fn as_triple(&self) -> Option<(u16, u16, u16)> {
+        match self {
+            Self::Triple(a, b, c) => Some((*a, *b, *c)),
+            _ => None,
+        }
+    }
+
+    /// Get as raw bytes
+    pub fn as_raw(&self) -> Option<&[u8]> {
+        match self {
+            Self::Raw(bytes) => Some(bytes),
+            _ => None,
+        }
+    }
+}
+
 /// Wire encoding for feature values on the USB HID protocol.
 ///
 /// Specifies how a feature's value is encoded/decoded on the wire.
@@ -98,6 +155,164 @@ impl Encoding {
     pub fn is_composite(&self) -> bool {
         matches!(self, Self::Triple | Self::Alarm4x)
     }
+
+    /// Decode wire bytes to a semantic value
+    ///
+    /// # Arguments
+    /// * `bytes` - Raw bytes from the wire (after stripping protocol framing)
+    ///
+    /// # Returns
+    /// Decoded value appropriate for this encoding type
+    pub fn decode(&self, bytes: &[u8]) -> DecodedValue {
+        match self {
+            Self::RawBytes => DecodedValue::Raw(bytes.to_vec()),
+
+            Self::Decimal => {
+                // Parse ASCII decimal: "070" → 70
+                let s = std::str::from_utf8(bytes)
+                    .ok()
+                    .map(|s| s.trim_end_matches('\0').trim_end_matches('\r'));
+                match s.and_then(|s| s.parse::<u64>().ok()) {
+                    Some(v) => DecodedValue::Integer(v),
+                    None => DecodedValue::Raw(bytes.to_vec()),
+                }
+            }
+
+            Self::Base208 => {
+                // Decode base-208: each byte - 0x30 is a digit
+                match base208::decode(bytes) {
+                    Ok(v) => DecodedValue::Integer(v),
+                    Err(_) => DecodedValue::Raw(bytes.to_vec()),
+                }
+            }
+
+            Self::String => {
+                // Return as string, filtering non-printable
+                let s: std::string::String = bytes
+                    .iter()
+                    .filter(|&&b| b != 0 && b != b'\r')
+                    .filter_map(|&b| {
+                        if b.is_ascii_graphic() || b == b' ' {
+                            Some(b as char)
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                DecodedValue::String(s)
+            }
+
+            Self::StringWithChecksum => {
+                // String followed by 1-byte checksum - strip checksum
+                if bytes.is_empty() {
+                    return DecodedValue::String(std::string::String::new());
+                }
+                let string_bytes = &bytes[..bytes.len().saturating_sub(1)];
+                let s: std::string::String = string_bytes
+                    .iter()
+                    .filter(|&&b| b != 0 && b != b'\r')
+                    .filter_map(|&b| {
+                        if b.is_ascii_graphic() || b == b' ' {
+                            Some(b as char)
+                        } else {
+                            None
+                        }
+                    })
+                    .collect();
+                DecodedValue::String(s)
+            }
+
+            Self::Triple => {
+                // Parse "50,50,50" format
+                let s = std::str::from_utf8(bytes)
+                    .ok()
+                    .map(|s| s.trim_end_matches('\0').trim_end_matches('\r'));
+                if let Some(s) = s {
+                    let parts: Vec<&str> = s.split(',').collect();
+                    if parts.len() == 3 {
+                        if let (Ok(a), Ok(b), Ok(c)) = (
+                            parts[0].parse::<u16>(),
+                            parts[1].parse::<u16>(),
+                            parts[2].parse::<u16>(),
+                        ) {
+                            return DecodedValue::Triple(a, b, c);
+                        }
+                    }
+                }
+                DecodedValue::Raw(bytes.to_vec())
+            }
+
+            Self::AlarmTime => {
+                // Base-60 encoded time: value = minutes * 60 + seconds
+                // Wire format is decimal ASCII of the combined value
+                let s = std::str::from_utf8(bytes)
+                    .ok()
+                    .map(|s| s.trim_end_matches('\0').trim_end_matches('\r'));
+                match s.and_then(|s| s.parse::<u64>().ok()) {
+                    Some(v) => DecodedValue::Integer(v),
+                    None => DecodedValue::Raw(bytes.to_vec()),
+                }
+            }
+
+            Self::Alarm4x => {
+                // Write-only format, decode not meaningful
+                DecodedValue::Raw(bytes.to_vec())
+            }
+        }
+    }
+
+    /// Encode a semantic value to wire bytes
+    ///
+    /// # Arguments
+    /// * `value` - The value to encode (interpretation depends on encoding type)
+    ///
+    /// # Returns
+    /// Encoded bytes for the wire, or None if encoding fails
+    pub fn encode_u16(&self, value: u16) -> Option<Vec<u8>> {
+        match self {
+            Self::RawBytes => None, // Can't encode arbitrary u16 as raw
+
+            Self::Decimal => {
+                // Encode as 3 or 4 digit ASCII decimal
+                if value > 9999 {
+                    None
+                } else if value > 999 {
+                    Some(format!("{:04}", value).into_bytes())
+                } else {
+                    Some(format!("{:03}", value).into_bytes())
+                }
+            }
+
+            Self::Base208 => {
+                // Encode as 3-byte base-208
+                Some(base208::encode(value as u64, 3).to_vec())
+            }
+
+            Self::String | Self::StringWithChecksum => {
+                // Can't encode u16 as string
+                None
+            }
+
+            Self::Triple => {
+                // Can't encode single u16 as triple
+                None
+            }
+
+            Self::AlarmTime => {
+                // Encode as decimal ASCII (value is minutes*60 + seconds)
+                if value > 5999 {
+                    None
+                } else {
+                    Some(format!("{:04}", value).into_bytes())
+                }
+            }
+
+            Self::Alarm4x => {
+                // Complex format, not supported via u16
+                None
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -136,6 +351,171 @@ mod tests {
 
         assert!(!Encoding::Decimal.is_composite());
         assert!(!Encoding::String.is_composite());
+    }
+
+    // ========================================================================
+    // Decode tests
+    // ========================================================================
+
+    #[test]
+    fn decode_raw_bytes() {
+        let bytes = b"\x01\x02\x03";
+        let result = Encoding::RawBytes.decode(bytes);
+        assert_eq!(result.as_raw(), Some(&[0x01, 0x02, 0x03][..]));
+    }
+
+    #[test]
+    fn decode_decimal() {
+        // Standard 3-digit
+        assert_eq!(Encoding::Decimal.decode(b"070").as_integer(), Some(70));
+        assert_eq!(Encoding::Decimal.decode(b"000").as_integer(), Some(0));
+        assert_eq!(Encoding::Decimal.decode(b"999").as_integer(), Some(999));
+
+        // 4-digit
+        assert_eq!(Encoding::Decimal.decode(b"3001").as_integer(), Some(3001));
+
+        // With trailing \r or \0
+        assert_eq!(Encoding::Decimal.decode(b"075\r").as_integer(), Some(75));
+        assert_eq!(Encoding::Decimal.decode(b"075\0").as_integer(), Some(75));
+
+        // Invalid falls back to raw
+        assert!(Encoding::Decimal.decode(b"abc").as_raw().is_some());
+    }
+
+    #[test]
+    fn decode_base208() {
+        // MPG 491CQP UART version: 0x30 0x30 0x9B = 107
+        assert_eq!(
+            Encoding::Base208.decode(&[0x30, 0x30, 0x9B]).as_integer(),
+            Some(107)
+        );
+
+        // Simple cases
+        assert_eq!(
+            Encoding::Base208.decode(&[0x30, 0x30, 0x30]).as_integer(),
+            Some(0)
+        );
+        assert_eq!(
+            Encoding::Base208.decode(&[0x30, 0x30, 0x31]).as_integer(),
+            Some(1)
+        );
+    }
+
+    #[test]
+    fn decode_string() {
+        assert_eq!(
+            Encoding::String.decode(b"FA8T034100037").as_string(),
+            Some("FA8T034100037")
+        );
+
+        // With trailing null/cr
+        assert_eq!(
+            Encoding::String.decode(b"V59\r\0").as_string(),
+            Some("V59")
+        );
+    }
+
+    #[test]
+    fn decode_string_with_checksum() {
+        // Serial + checksum byte 0xD5
+        let bytes = b"FA8T034100037\xD5";
+        assert_eq!(
+            Encoding::StringWithChecksum.decode(bytes).as_string(),
+            Some("FA8T034100037")
+        );
+    }
+
+    #[test]
+    fn decode_triple() {
+        assert_eq!(
+            Encoding::Triple.decode(b"50,50,50").as_triple(),
+            Some((50, 50, 50))
+        );
+        assert_eq!(
+            Encoding::Triple.decode(b"0,100,50\r").as_triple(),
+            Some((0, 100, 50))
+        );
+
+        // Invalid format falls back to raw
+        assert!(Encoding::Triple.decode(b"50,50").as_raw().is_some());
+    }
+
+    #[test]
+    fn decode_alarm_time() {
+        // 3661 = 61 minutes + 1 second (61*60 + 1)
+        assert_eq!(
+            Encoding::AlarmTime.decode(b"3661").as_integer(),
+            Some(3661)
+        );
+    }
+
+    // ========================================================================
+    // Encode tests
+    // ========================================================================
+
+    #[test]
+    fn encode_decimal() {
+        assert_eq!(Encoding::Decimal.encode_u16(70), Some(b"070".to_vec()));
+        assert_eq!(Encoding::Decimal.encode_u16(0), Some(b"000".to_vec()));
+        assert_eq!(Encoding::Decimal.encode_u16(999), Some(b"999".to_vec()));
+        assert_eq!(Encoding::Decimal.encode_u16(1000), Some(b"1000".to_vec()));
+        assert_eq!(Encoding::Decimal.encode_u16(9999), Some(b"9999".to_vec()));
+    }
+
+    #[test]
+    fn encode_base208() {
+        // 107 should encode to [0x30, 0x30, 0x9B]
+        let encoded = Encoding::Base208.encode_u16(107).unwrap();
+        assert_eq!(encoded, vec![0x30, 0x30, 0x9B]);
+    }
+
+    #[test]
+    fn encode_alarm_time() {
+        assert_eq!(
+            Encoding::AlarmTime.encode_u16(3661),
+            Some(b"3661".to_vec())
+        );
+        // Out of range
+        assert_eq!(Encoding::AlarmTime.encode_u16(6000), None);
+    }
+
+    #[test]
+    fn encode_unsupported() {
+        // These encodings don't support u16 encoding
+        assert_eq!(Encoding::RawBytes.encode_u16(0), None);
+        assert_eq!(Encoding::String.encode_u16(0), None);
+        assert_eq!(Encoding::Triple.encode_u16(0), None);
+        assert_eq!(Encoding::Alarm4x.encode_u16(0), None);
+    }
+
+    // ========================================================================
+    // DecodedValue accessor tests
+    // ========================================================================
+
+    #[test]
+    fn decoded_value_accessors() {
+        let int_val = DecodedValue::Integer(42);
+        assert_eq!(int_val.as_integer(), Some(42));
+        assert_eq!(int_val.as_u16(), Some(42));
+        assert_eq!(int_val.as_string(), None);
+
+        let str_val = DecodedValue::String("test".to_string());
+        assert_eq!(str_val.as_string(), Some("test"));
+        assert_eq!(str_val.as_integer(), None);
+
+        let triple_val = DecodedValue::Triple(10, 20, 30);
+        assert_eq!(triple_val.as_triple(), Some((10, 20, 30)));
+
+        let raw_val = DecodedValue::Raw(vec![1, 2, 3]);
+        assert_eq!(raw_val.as_raw(), Some(&[1, 2, 3][..]));
+    }
+
+    #[test]
+    fn decoded_value_u16_overflow() {
+        // Value too large for u16
+        let big = DecodedValue::Integer(u16::MAX as u64 + 1);
+        assert_eq!(big.as_u16(), None);
+        assert_eq!(big.as_integer(), Some(u16::MAX as u64 + 1));
     }
 }
 
