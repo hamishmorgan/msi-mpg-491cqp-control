@@ -9,4 +9,4 @@ pub use registry::{
     Category, EnableCondition, FEATURE_GROUPS, FEATURE_REGISTRY, Feature, FeatureGroup,
     FeatureGroupId, FeatureRegistry, SubFeature,
 };
-pub use value::{Constraint, ControlMetadata, ControlType, FeatureValue, ValueHint};
+pub use value::{Constraint, ControlMetadata, ControlType, FeatureValue, ValueHint, WireEncoding};
