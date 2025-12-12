@@ -35,6 +35,7 @@ pub mod logging;
 pub mod monitor;
 pub mod protocol;
 pub mod types;
+pub mod values;
 
 // Re-export commonly used types
 pub use device::{DeviceInfo as UsbDeviceInfo, HidDevice};
