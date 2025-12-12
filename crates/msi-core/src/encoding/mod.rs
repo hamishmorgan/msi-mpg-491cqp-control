@@ -1,8 +1,12 @@
 //! Encoding utilities for MSI monitor protocol
 //!
-//! This module provides encoding/decoding functions for the BCD-to-ASCII
-//! format used by MSI monitors.
+//! This module provides encoding/decoding functions for various formats
+//! used by MSI monitors:
+//!
+//! - [`bcd_ascii`]: BCD-to-ASCII encoding for feature codes (4-bit nibbles, range 0x30-0x3F)
+//! - [`base208`]: Base-208 encoding for model identifiers (full byte range 0x30-0xFF)
 
+pub mod base208;
 pub mod bcd_ascii;
 
 pub use bcd_ascii::{
