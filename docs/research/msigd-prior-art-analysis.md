@@ -82,33 +82,33 @@ msigd defines the following monitor series with bitmask identifiers:
 Models are identified by two parameters returned from feature codes
 `0x0140` (p140) and `0x0150` (p150):
 
-| Model          | p140     | p150 | LED Type    |
-| -------------- | -------- | ---- | ----------- |
-| MAG321CURV     | `00;`    | V18  | Mystic      |
-| MAG321CURV     | `00;`    | V43  | Mystic      |
-| MAG321CQR      | `00:`    | V18  | Mystic      |
-| MAG321QR       | `00{`    | V51  | None        |
-| MAG241C        | `002`    | V18  | None        |
-| MAG241C        | `002`    | V49  | None        |
-| MAG241CR       | `004`    | V18  | Mystic      |
-| MAG271CR       | `005`    | V18  | Mystic      |
-| MAG271CQR      | `006`    | V19  | Mystic      |
-| MAG272CQR      | `00E`    | V18  | Mystic      |
-| MAG272CQR      | `00E`    | V41  | Mystic      |
-| MAG272QR       | `00G`    | V18  | None        |
-| MAG272         | `00L`    | V18  | None        |
-| MAG272QP       | `00O`    | V18  | Mystic      |
-| MPG27CQ        | `001`    | V18  | Steel       |
-| MPG273CQR      | `00[`    | V51  | MysticOptix |
-| MPG341CQR      | `00>`    | V09  | Steel       |
-| MAG274R        | `00Z`    | V41  | MysticOptix |
-| MAG251RX       | `00B`    | V18  | Mystic      |
-| MAG274QRF-QD   | `00e`    | V43  | MysticOptix |
-| MAG274QRF-QD   | `00e`    | V48  | MysticOptix |
-| MAG274QRF-QD   | `00e`    | V56  | MysticOptix |
-| PS341WU        | `00?`    | V06  | None        |
-| MAG274QRX      | `00\|`   | V43  | MysticOptix |
-| MD272QP        | `00\x85` | V51  | None        |
+| Model          | p140 (ASCII) | p140 (Hex) | p150 | LED Type    |
+| -------------- | ------------ | ---------- | ---- | ----------- |
+| MAG321CURV     | `00;`        | 0x00B      | V18  | Mystic      |
+| MAG321CURV     | `00;`        | 0x00B      | V43  | Mystic      |
+| MAG321CQR      | `00:`        | 0x00A      | V18  | Mystic      |
+| MAG321QR       | `00{`        | 0x04B      | V51  | None        |
+| MAG241C        | `002`        | 0x002      | V18  | None        |
+| MAG241C        | `002`        | 0x002      | V49  | None        |
+| MAG241CR       | `004`        | 0x004      | V18  | Mystic      |
+| MAG271CR       | `005`        | 0x005      | V18  | Mystic      |
+| MAG271CQR      | `006`        | 0x006      | V19  | Mystic      |
+| MAG272CQR      | `00E`        | 0x015      | V18  | Mystic      |
+| MAG272CQR      | `00E`        | 0x015      | V41  | Mystic      |
+| MAG272QR       | `00G`        | 0x017      | V18  | None        |
+| MAG272         | `00L`        | 0x01C      | V18  | None        |
+| MAG272QP       | `00O`        | 0x01F      | V18  | Mystic      |
+| MPG27CQ        | `001`        | 0x001      | V18  | Steel       |
+| MPG273CQR      | `00[`        | 0x02B      | V51  | MysticOptix |
+| MPG341CQR      | `00>`        | 0x00E      | V09  | Steel       |
+| MAG274R        | `00Z`        | 0x02A      | V41  | MysticOptix |
+| MAG251RX       | `00B`        | 0x012      | V18  | Mystic      |
+| MAG274QRF-QD   | `00e`        | 0x035      | V43  | MysticOptix |
+| MAG274QRF-QD   | `00e`        | 0x035      | V48  | MysticOptix |
+| MAG274QRF-QD   | `00e`        | 0x035      | V56  | MysticOptix |
+| PS341WU        | `00?`        | 0x00F      | V06  | None        |
+| MAG274QRX      | `00\|`       | 0x04C      | V43  | MysticOptix |
+| MD272QP        | `00\x85`     | 0x055      | V51  | None        |
 
 ---
 
