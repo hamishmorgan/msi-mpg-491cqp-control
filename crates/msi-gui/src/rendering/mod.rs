@@ -14,6 +14,7 @@ use msi_core::values::{AnyValue, Value};
 ///
 /// This is the main entry point for value display in the GUI.
 /// Returns a formatted string suitable for display in read-only contexts.
+#[allow(dead_code)] // Available for future rich rendering
 pub fn format_value(value: &AnyValue) -> String {
     match value {
         AnyValue::Percentage(p) => format!("{}%", p.value()),
@@ -30,6 +31,7 @@ pub fn format_value(value: &AnyValue) -> String {
 /// Render a value as a Dioxus element (for rich display)
 ///
 /// Use this when you need interactive or styled rendering.
+#[allow(dead_code)] // Available for future rich rendering
 pub fn render_value(value: &AnyValue) -> Element {
     match value {
         AnyValue::Checksummed(cs) => checksummed::render_checksummed(cs),

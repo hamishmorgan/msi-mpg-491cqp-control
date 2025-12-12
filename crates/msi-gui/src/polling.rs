@@ -254,7 +254,7 @@ pub fn try_dismiss_errors(state: &mut AppState, now: Instant, timeout: Duration)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use msi_core::features::DecodedValue;
+    use msi_core::values::{AnyValue, BoundedValue};
 
     mod apply_response {
         use super::*;
@@ -300,19 +300,25 @@ mod tests {
             };
 
             let mut values = HashMap::new();
-            values.insert("brightness".to_string(), Some(DecodedValue::Integer(50)));
-            values.insert("contrast".to_string(), Some(DecodedValue::Integer(75)));
+            values.insert(
+                "brightness".to_string(),
+                Some(AnyValue::Bounded(BoundedValue::new_clamped(50, 0, 100))),
+            );
+            values.insert(
+                "contrast".to_string(),
+                Some(AnyValue::Bounded(BoundedValue::new_clamped(75, 0, 100))),
+            );
             values.insert("unknown_feature".to_string(), None);
 
             apply_response(&mut state, MonitorResponse::AllValues { values });
 
             assert_eq!(
                 state.feature_values.get("brightness"),
-                Some(&Some(DecodedValue::Integer(50)))
+                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(50, 0, 100))))
             );
             assert_eq!(
                 state.feature_values.get("contrast"),
-                Some(&Some(DecodedValue::Integer(75)))
+                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(75, 0, 100))))
             );
             assert_eq!(state.feature_values.get("unknown_feature"), Some(&None));
             assert!(!state.is_refreshing);
@@ -330,13 +336,13 @@ mod tests {
                 &mut state,
                 MonitorResponse::FeatureSet {
                     name: "brightness".to_string(),
-                    value: DecodedValue::Integer(80),
+                    value: AnyValue::Bounded(BoundedValue::new_clamped(80, 0, 100)),
                 },
             );
 
             assert_eq!(
                 state.feature_values.get("brightness"),
-                Some(&Some(DecodedValue::Integer(80)))
+                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(80, 0, 100))))
             );
             assert!(!state.loading_features.contains("brightness"));
             assert!(!state.feature_errors.contains_key("brightness"));

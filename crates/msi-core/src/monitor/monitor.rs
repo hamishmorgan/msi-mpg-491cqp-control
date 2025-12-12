@@ -3,12 +3,12 @@
 use crate::device::HidDevice;
 use crate::error::{MonitorError, Result};
 use crate::features::{
-    DecodedValue, Encoding, FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, FeatureValue,
-    SubFeature,
+    FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, FeatureValue, SubFeature, ValueSpec,
 };
 use crate::monitor::{DeviceInfo, MonitorConfig};
 use crate::protocol::Response;
 use crate::types::DeviceIndex;
+use crate::values::AnyValue;
 use parking_lot::Mutex;
 use std::sync::Arc;
 
@@ -254,45 +254,45 @@ impl Monitor {
         Ok(response.to_vec())
     }
 
-    /// Get feature with encoding-aware decoding
+    /// Get feature with spec-aware decoding
     ///
-    /// This method uses the feature's wire encoding from the registry to properly
-    /// decode the response. Returns a `DecodedValue` which can be an integer,
-    /// string, triple, or raw bytes depending on the encoding.
+    /// This method uses the feature's value specification from the registry to properly
+    /// decode the response. Returns an `AnyValue` which can be a percentage, bounded,
+    /// enum, string, triple, or raw bytes depending on the spec.
     ///
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
-    /// # use msi_core::features::{FeatureCode, DecodedValue};
+    /// # use msi_core::features::FeatureCode;
+    /// # use msi_core::values::AnyValue;
     /// # use msi_core::types::DeviceIndex;
     /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// let (value, raw) = monitor.get_feature_decoded(FeatureCode::BRIGHTNESS).unwrap();
-    /// match value {
-    ///     DecodedValue::Integer(v) => println!("Brightness: {}", v),
-    ///     _ => println!("Unexpected value type"),
+    /// if let Some(v) = value.as_u16() {
+    ///     println!("Brightness: {}", v);
     /// }
     /// ```
-    pub fn get_feature_decoded(&self, code: FeatureCode) -> Result<(DecodedValue, Vec<u8>)> {
+    pub fn get_feature_decoded(&self, code: FeatureCode) -> Result<(AnyValue, Vec<u8>)> {
         let feature = FEATURE_REGISTRY.get(&code);
         let feature_name = feature.map(|f| f.name).unwrap_or("unknown");
-        let encoding = feature.map(|f| f.encoding).unwrap_or(Encoding::RawBytes);
+        let spec = feature.map(|f| f.spec()).unwrap_or(ValueSpec::Raw);
 
-        tracing::debug!(feature = %code, name = feature_name, encoding = ?encoding, "Reading feature (encoded)");
+        tracing::debug!(feature = %code, name = feature_name, spec = ?spec, "Reading feature (decoded)");
         let start = std::time::Instant::now();
 
         let dev = self.device.lock();
         let response = dev.get_feature(code)?;
-        let parsed = Response::parse_with_encoding(&response, encoding)?;
+        let parsed = Response::parse_with_spec(&response, &spec)?;
 
         let elapsed_ms = start.elapsed().as_millis();
 
         match parsed {
-            Response::DecodedValue { value, raw, .. } => {
+            Response::Decoded { value, raw, .. } => {
                 tracing::info!(
                     feature = %code,
                     name = feature_name,
                     value = ?value,
-                    encoding = ?encoding,
+                    spec = ?spec,
                     elapsed_ms = elapsed_ms,
                     "Feature read (decoded)"
                 );
@@ -305,26 +305,26 @@ impl Monitor {
             _ => {
                 tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response type");
                 Err(MonitorError::ProtocolError(
-                    "Expected DecodedValue response".into(),
+                    "Expected Decoded response".into(),
                 ))
             }
         }
     }
 
-    /// Get feature by name with encoding-aware decoding
+    /// Get feature by name with spec-aware decoding
     ///
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
-    /// # use msi_core::features::DecodedValue;
+    /// # use msi_core::values::AnyValue;
     /// # use msi_core::types::DeviceIndex;
     /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
     /// let (value, _raw) = monitor.get_feature_decoded_by_name("brightness").unwrap();
-    /// if let DecodedValue::Integer(v) = value {
+    /// if let Some(v) = value.as_u16() {
     ///     println!("Brightness: {}", v);
     /// }
     /// ```
-    pub fn get_feature_decoded_by_name(&self, name: &str) -> Result<(DecodedValue, Vec<u8>)> {
+    pub fn get_feature_decoded_by_name(&self, name: &str) -> Result<(AnyValue, Vec<u8>)> {
         let feature = FEATURE_REGISTRY
             .get_by_name(name)
             .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;

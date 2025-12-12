@@ -5,9 +5,10 @@
 //! via a sync channel and sends responses via a tokio channel.
 
 use crate::state::{MonitorCommand, MonitorResponse};
-use msi_core::features::{DecodedValue, FEATURE_GROUPS, FEATURE_REGISTRY};
+use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
+use msi_core::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 use tokio::sync::mpsc::UnboundedSender;
@@ -79,8 +80,8 @@ fn handle_set_feature(
             let decoded_value = match monitor.get_feature_decoded(code) {
                 Ok((decoded, _raw)) => decoded,
                 Err(_) => {
-                    // Fallback: return the value we set as an integer
-                    DecodedValue::Integer(value as u64)
+                    // Fallback: return the value we set as a bounded integer
+                    AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(value, 0, 65535))
                 }
             };
 
@@ -114,7 +115,7 @@ fn handle_refresh_feature(
     code: msi_core::features::FeatureCode,
     name: String,
 ) {
-    // Use encoding-aware decoding - return full DecodedValue
+    // Use spec-aware decoding - return full AnyValue
     let value = match monitor.get_feature_decoded(code) {
         Ok((decoded, _raw)) => Some(decoded),
         Err(e) => {
@@ -138,7 +139,7 @@ fn handle_refresh_group(
 fn refresh_group_values(
     monitor: &Monitor,
     group_id: msi_core::features::FeatureGroupId,
-) -> HashMap<String, Option<DecodedValue>> {
+) -> HashMap<String, Option<AnyValue>> {
     let mut values = HashMap::new();
 
     // Check if this is a composite group with sub-features
@@ -148,17 +149,16 @@ fn refresh_group_values(
         // Composite group - decode sub-features from parent
         // IMPORTANT: Always add ALL sub-features to the response, even if read fails.
         // This ensures the loading state is cleared for all sub-features.
-        // Sub-features are always integers
+        // Sub-features are always integers (bounded values)
         for sub_feature in &group.sub_features {
             let sub_name = format!("{}_{}", group.name, sub_feature.name);
-            let value = monitor
-                .get_sub_feature(sub_feature)
-                .ok()
-                .map(|v| DecodedValue::Integer(v as u64));
+            let value = monitor.get_sub_feature(sub_feature).ok().map(|v| {
+                AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(v, 0, 100))
+            });
             values.insert(sub_name, value);
         }
     } else if let Some(_group) = FEATURE_GROUPS.get(&group_id) {
-        // Simple group - refresh all features with this group_id using encoding-aware decoding
+        // Simple group - refresh all features with this group_id using spec-aware decoding
         for feature in FEATURE_REGISTRY.all() {
             if feature.group == Some(group_id) {
                 let value = monitor.get_feature_decoded(feature.code).ok().map(|(d, _)| d);

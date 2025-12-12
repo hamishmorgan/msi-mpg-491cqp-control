@@ -19,6 +19,7 @@ pub fn format_checksummed(cs: &ChecksummedString) -> String {
 /// Render a checksummed string as a Dioxus element
 ///
 /// Displays the string content with a colored badge showing checksum status.
+#[allow(dead_code)] // Available for future rich rendering
 pub fn render_checksummed(cs: &ChecksummedString) -> Element {
     let content = cs.as_str().to_string();
     let checksum = cs.received_checksum();
