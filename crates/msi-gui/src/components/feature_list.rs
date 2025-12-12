@@ -4,7 +4,7 @@ use crate::components::{CompositeFeatureGroup, FeatureRow};
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
-use msi_core::features::{Category, DecodedValue, FEATURE_GROUPS, Feature};
+use msi_core::features::{Category, ChecksummedString, DecodedValue, FEATURE_GROUPS, Feature};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
@@ -182,6 +182,7 @@ fn render_regular_feature(
     let formatted = match &decoded {
         Some(DecodedValue::Integer(v)) => feature.constraint.format_value(*v as u16),
         Some(DecodedValue::String(s)) => s.clone(),
+        Some(DecodedValue::ChecksummedString(cs)) => format_checksummed_string(cs),
         Some(DecodedValue::Triple(a, b, c)) => format!("{}, {}, {}", a, b, c),
         Some(DecodedValue::Raw(bytes)) => {
             // Try to display as string, fallback to hex
@@ -251,4 +252,14 @@ fn render_regular_feature(
             },
         }
     }
+}
+
+/// Format a checksummed string for display.
+///
+/// Shows the string content with a checksum indicator:
+/// - `"FA8T034100037 [chk: 213 ✓]"` - valid checksum
+/// - `"FA8T034100037 [chk: 255 ✗]"` - invalid checksum
+fn format_checksummed_string(cs: &ChecksummedString) -> String {
+    let status = if cs.is_valid() { "✓" } else { "✗" };
+    format!("{} [chk: {} {}]", cs.as_str(), cs.received_checksum(), status)
 }
