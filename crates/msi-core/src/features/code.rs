@@ -122,11 +122,21 @@ impl FeatureCode {
     /// Model ID (0x100) - Read-only
     pub const MODEL_ID: Self = Self(0x100);
 
+    /// Unknown system code (0x110) - Read-only
+    /// Discovered in scan, purpose unknown. Returns 0 at factory reset.
+    pub const UNKNOWN_110: Self = Self(0x110);
+
     /// Serial Number (0x130) - Read-only
     ///
     /// Returns the device serial number as an ASCII string (e.g., "FA8T034100037").
     /// This matches the serial number printed on the back of the monitor.
     pub const SERIAL_NUMBER: Self = Self(0x130);
+
+    /// Serial Number with Checksum (0x131) - Read-only
+    ///
+    /// Same as SERIAL_NUMBER but with appended checksum byte.
+    /// Checksum = sum of ASCII bytes mod 256.
+    pub const SERIAL_NUMBER_CHK: Self = Self(0x131);
 
     /// UART Controller Version (0x140) - Read-only, Device Identifier (p140)
     ///
@@ -151,8 +161,19 @@ impl FeatureCode {
     /// HDR Status (0x190)
     pub const HDR_STATUS: Self = Self(0x190);
 
+    /// Unknown system code (0x1B0) - Read-only
+    /// Discovered in scan, returns 15 (0x0F) at factory reset.
+    pub const UNKNOWN_1B0: Self = Self(0x1B0);
+
     /// Firmware Version (0x1C0) - Read-only
     pub const FW_VERSION: Self = Self(0x1C0);
+
+    /// Panel Model (0x1F0) - Read-only
+    ///
+    /// Returns panel manufacturer and model string.
+    /// Example: "SDC QMC490EE01_D01" for Samsung Display QD-OLED panel.
+    /// Response includes binary prefix byte (0x12) before ASCII.
+    pub const PANEL_MODEL: Self = Self(0x1F0);
 
     // ========================================================================
     // Gaming Features (0x200-0x2F0)
@@ -181,6 +202,18 @@ impl FeatureCode {
 
     /// Game Timer (0x260)
     pub const GAME_TIMER: Self = Self(0x260);
+
+    /// Game Timer sub-setting (0x261)
+    /// Purpose unknown, returns 0 at factory reset.
+    pub const GAME_TIMER_261: Self = Self(0x261);
+
+    /// Game Timer sub-setting (0x262)
+    /// Purpose unknown, returns 108 (0x6C) at factory reset.
+    pub const GAME_TIMER_262: Self = Self(0x262);
+
+    /// Game Timer sub-setting (0x263)
+    /// Purpose unknown, returns 0 at factory reset.
+    pub const GAME_TIMER_263: Self = Self(0x263);
 
     /// Crosshair (0x270)
     pub const CROSSHAIR: Self = Self(0x270);
@@ -251,6 +284,10 @@ impl FeatureCode {
     /// Contrast (0x410)
     pub const CONTRAST: Self = Self(0x410);
 
+    /// Unknown display setting (0x415)
+    /// Discovered in scan, returns 1 at factory reset.
+    pub const UNKNOWN_415: Self = Self(0x415);
+
     /// Sharpness (0x420)
     pub const SHARPNESS: Self = Self(0x420);
 
@@ -265,6 +302,14 @@ impl FeatureCode {
 
     /// Blue Gain (0x433)
     pub const COLOR_B: Self = Self(0x433);
+
+    /// Unknown color calibration (0x434)
+    /// Discovered in scan, returns ASCII "bbb" (0x62 0x62 0x62) at factory reset.
+    pub const UNKNOWN_434: Self = Self(0x434);
+
+    /// Unknown display setting (0x490)
+    /// Discovered in scan, returns 1 at factory reset.
+    pub const UNKNOWN_490: Self = Self(0x490);
 
     /// Display HDR (0x4A0)
     pub const DISPLAY_HDR: Self = Self(0x4A0);
@@ -282,8 +327,16 @@ impl FeatureCode {
     /// PIP/PBP Mode (0x600)
     pub const PIP_PBP_MODE: Self = Self(0x600);
 
+    /// Unknown PIP/PBP setting (0x610)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const UNKNOWN_610: Self = Self(0x610);
+
     /// PBP Source Assignment (0x611)
     pub const PBP_SOURCE_ASSIGNMENT: Self = Self(0x611);
+
+    /// Unknown PIP/PBP setting (0x612)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const UNKNOWN_612: Self = Self(0x612);
 
     /// PIP Source (0x620)
     pub const PIP_SOURCE: Self = Self(0x620);
@@ -307,8 +360,12 @@ impl FeatureCode {
     pub const UNKNOWN_6E: Self = Self(0x6E0);
 
     // ========================================================================
-    // OSD Settings (0x810-0x820)
+    // OSD Settings (0x800-0x830)
     // ========================================================================
+
+    /// Unknown OSD/system setting (0x800)
+    /// Discovered in scan, returns 1 at factory reset.
+    pub const UNKNOWN_800: Self = Self(0x800);
 
     /// OSD Transparency (0x810)
     pub const OSD_TRANSPARENCY: Self = Self(0x810);
@@ -367,6 +424,10 @@ impl FeatureCode {
     /// DisplayPort KVM Setting (0x8E3)
     pub const DP_KVM: Self = Self(0x8E3);
 
+    /// Unknown KVM-area setting (0x8F0)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const UNKNOWN_8F0: Self = Self(0x8F0);
+
     // ========================================================================
     // RGB/LED Features (0x900-0x930)
     // ========================================================================
@@ -394,8 +455,32 @@ impl FeatureCode {
     /// OLED burn-in prevention - shifts image periodically
     pub const PIXEL_SHIFT: Self = Self(0xB00);
 
+    /// Unknown OLED protection (0xB10)
+    /// Discovered in scan, returns 1 at factory reset.
+    pub const UNKNOWN_B10: Self = Self(0xB10);
+
+    /// Unknown OLED protection (0xB11)
+    /// Discovered in scan, returns 1 at factory reset.
+    pub const UNKNOWN_B11: Self = Self(0xB11);
+
     /// Alarm Clock System (0xB20)
     pub const ALARM_CLOCK: Self = Self(0xB20);
+
+    /// Alarm sub-setting (0xB21)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const ALARM_B21: Self = Self(0xB21);
+
+    /// Alarm sub-setting (0xB22)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const ALARM_B22: Self = Self(0xB22);
+
+    /// Alarm sub-setting (0xB23)
+    /// Discovered in scan, returns 3 at factory reset.
+    pub const ALARM_B23: Self = Self(0xB23);
+
+    /// Unknown OLED protection (0xB30)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const UNKNOWN_B30: Self = Self(0xB30);
 
     /// Multi Logo Detection Enable (0xB50)
     pub const MULTI_LOGO_DETECTION: Self = Self(0xB50);
@@ -406,8 +491,16 @@ impl FeatureCode {
     /// Logo Detection (0xB60)
     pub const LOGO_DETECTION: Self = Self(0xB60);
 
+    /// Logo Detection sub-setting (0xB61)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const LOGO_B61: Self = Self(0xB61);
+
     /// Boundary Detection (0xB70)
     pub const BOUNDARY_DETECTION: Self = Self(0xB70);
+
+    /// Boundary Detection sub-setting (0xB71)
+    /// Discovered in scan, returns 0 at factory reset.
+    pub const BOUNDARY_B71: Self = Self(0xB71);
 
     /// Taskbar Detection (0xB90)
     pub const TASKBAR_DETECTION: Self = Self(0xB90);
