@@ -4,6 +4,7 @@ mod components;
 mod icons;
 mod io_thread;
 mod polling;
+mod rendering;
 mod state;
 
 use components::{Header, SearchBar, Sidebar, render_feature_list};
