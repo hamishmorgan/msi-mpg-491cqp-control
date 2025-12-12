@@ -4,7 +4,7 @@ use crate::components::{CompositeFeatureGroup, FeatureRow};
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
-use msi_core::features::{Category, FEATURE_GROUPS, Feature};
+use msi_core::features::{Category, DecodedValue, FEATURE_GROUPS, Feature};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
@@ -167,16 +167,40 @@ fn render_regular_feature(
     let fdesc = feature.description.to_string();
     let freadonly = feature.read_only;
     let ferror = current_state.feature_errors.get(feature.name).cloned();
-    let fvalue = current_state
+    let floading = current_state.is_loading(feature.name);
+
+    // Get the decoded value and extract what we need for display
+    let decoded = current_state
         .feature_values
         .get(feature.name)
-        .and_then(|v| *v);
-    let floading = current_state.is_loading(feature.name);
-    let formatted = feature.constraint.format_value(fvalue.unwrap_or(0));
+        .and_then(|v| v.clone());
+
+    // Extract u16 for numeric controls, None for non-numeric types
+    let fvalue = decoded.as_ref().and_then(|d| d.as_u16());
+
+    // Format value based on type
+    let formatted = match &decoded {
+        Some(DecodedValue::Integer(v)) => feature.constraint.format_value(*v as u16),
+        Some(DecodedValue::String(s)) => s.clone(),
+        Some(DecodedValue::Triple(a, b, c)) => format!("{}, {}, {}", a, b, c),
+        Some(DecodedValue::Raw(bytes)) => {
+            // Try to display as string, fallback to hex
+            String::from_utf8(bytes.clone())
+                .unwrap_or_else(|_| format!("{:02X?}", bytes))
+        }
+        None => "—".to_string(),
+    };
 
     // Check if this feature is locked due to another feature's value
+    // Lock checking needs u16 values
     let lock_reason = feature
-        .check_locked(|name| current_state.feature_values.get(name).and_then(|v| *v))
+        .check_locked(|name| {
+            current_state
+                .feature_values
+                .get(name)
+                .and_then(|v| v.as_ref())
+                .and_then(|d| d.as_u16())
+        })
         .map(|s| s.to_string());
 
     // Capture feature code for refresh handler
@@ -211,7 +235,10 @@ fn render_regular_feature(
                 }
 
                 // Update local state immediately for responsive UI
-                state.write().feature_values.insert(name, Some(value));
+                state
+                    .write()
+                    .feature_values
+                    .insert(name, Some(DecodedValue::Integer(value as u64)));
             },
             on_refresh: move |name: String| {
                 let mut app_state = state.write();

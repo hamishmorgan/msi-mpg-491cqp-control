@@ -5,7 +5,7 @@ use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::AppState;
 use crate::state::MonitorCommand;
 use dioxus::prelude::*;
-use msi_core::features::{Constraint, EnableCondition, FeatureGroupId, SubFeature};
+use msi_core::features::{Constraint, DecodedValue, EnableCondition, FeatureGroupId, SubFeature};
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
@@ -34,12 +34,14 @@ pub fn CompositeFeatureGroup(
             div { class: "sub-features",
                 {
                     // Build a map of sub-feature values for enable condition checking
+                    // Sub-features are always integers
                     let current_state = state.read();
                     let sub_feature_values: HashMap<String, u16> = sub_features.iter()
                         .filter_map(|sf| {
                             let key = format!("{}_{}", group_name, sf.name);
                             current_state.feature_values.get(&key)
-                                .and_then(|v| *v)
+                                .and_then(|v| v.as_ref())
+                                .and_then(|d| d.as_u16())
                                 .map(|v| (sf.name.to_string(), v))
                         })
                         .collect();
@@ -55,12 +57,13 @@ pub fn CompositeFeatureGroup(
                         // Determine if this sub-feature should be disabled based on EnableCondition
                         let is_disabled = compute_disabled_state(&enabled_when, &sub_features, &sub_feature_values);
 
-                        // Get current value for this sub-feature
+                        // Get current value for this sub-feature (always integer for sub-features)
                         let current_state = state.read();
                         let full_name = format!("{}_{}", group_name, sub_name);
                         let value = current_state.feature_values
                             .get(&full_name)
-                            .and_then(|v| *v);
+                            .and_then(|v| v.as_ref())
+                            .and_then(|d| d.as_u16());
                         let is_loading = current_state.is_loading(&full_name);
                         let error_msg = current_state.feature_errors.get(&full_name).cloned();
                         drop(current_state);
@@ -108,8 +111,11 @@ pub fn CompositeFeatureGroup(
                                             db.queue(name.clone(), encoded_value);
                                         }
 
-                                        // Store the UI value in feature_values (for display)
-                                        state.write().feature_values.insert(name, Some(value));
+                                        // Store the UI value as DecodedValue::Integer
+                                        state.write().feature_values.insert(
+                                            name,
+                                            Some(DecodedValue::Integer(value as u64)),
+                                        );
                                     }
                                 },
                                 on_refresh: {
