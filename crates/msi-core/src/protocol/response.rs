@@ -120,38 +120,38 @@ impl Response {
         let content_start = if data.first() == Some(&0x01) { 1 } else { 0 };
         let content_end = data
             .iter()
+            .skip(content_start)
             .position(|&b| b == b'\r' || b == 0)
+            .map(|p| content_start + p)
             .unwrap_or(data.len());
         let content = &data[content_start..content_end];
 
-        let s = std::str::from_utf8(content).unwrap_or("");
-        tracing::debug!("Parsing response with encoding {:?}: {:?}", encoding, s);
+        tracing::debug!(
+            "Parsing response with encoding {:?}: {:02x?}",
+            encoding,
+            &content[..content.len().min(16)]
+        );
 
         // Handle control responses (Ack/Error/NotSupported)
-        if s.starts_with("5600+") {
+        // These are always ASCII, so check as bytes
+        if content.starts_with(b"5600+") {
             return Ok(Self::Ack);
-        } else if s.starts_with("5600-") {
+        } else if content.starts_with(b"5600-") {
             return Ok(Self::Error);
-        } else if s.starts_with("5600") {
+        } else if content.starts_with(b"5600") {
             return Ok(Self::NotSupported);
         }
 
         // Parse GET response: "5b{feature}{value}"
-        if s.starts_with("5b") && s.len() >= 7 {
-            let feature_bytes: [u8; 5] = s.as_bytes()[2..7]
+        // The "5b" and feature code are always ASCII, value may contain arbitrary bytes
+        if content.starts_with(b"5b") && content.len() >= 7 {
+            let feature_bytes: [u8; 5] = content[2..7]
                 .try_into()
                 .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
             let feature = FeatureCode::decode(&feature_bytes)?;
 
-            // Extract raw value bytes (everything after "5b" + feature)
-            let value_start = content_start + 7; // Skip report ID + "5b" + 5-char feature
-            let value_end = data
-                .iter()
-                .skip(value_start)
-                .position(|&b| b == b'\r' || b == 0)
-                .map(|p| value_start + p)
-                .unwrap_or(content_end);
-            let raw_bytes = data[value_start..value_end].to_vec();
+            // Extract raw value bytes (everything after "5b" + feature, up to \r or null)
+            let raw_bytes = content[7..].to_vec();
 
             // Decode using the specified encoding
             let decoded = encoding.decode(&raw_bytes);
@@ -171,8 +171,8 @@ impl Response {
         }
 
         Err(MonitorError::ProtocolError(format!(
-            "Unknown response format: {}",
-            s
+            "Unknown response format: {:02x?}",
+            &content[..content.len().min(20)]
         )))
     }
 

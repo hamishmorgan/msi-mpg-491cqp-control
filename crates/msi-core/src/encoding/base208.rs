@@ -561,8 +561,12 @@ mod tests {
         fn decode_single_digit() {
             assert_eq!(decode(b"0").unwrap(), 0);
             assert_eq!(decode(b"9").unwrap(), 9);
+            // 0x85 - 0x30 = 133 - 48 = 85
             assert_eq!(decode(b"\x85").unwrap(), 85);
-            assert_eq!(decode(b"\xcf").unwrap(), 207);
+            // 0xCF - 0x30 = 207 - 48 = 159
+            assert_eq!(decode(b"\xcf").unwrap(), 159);
+            // 0xFF - 0x30 = 255 - 48 = 207 (max digit)
+            assert_eq!(decode(b"\xff").unwrap(), 207);
         }
 
         #[test]
@@ -580,9 +584,11 @@ mod tests {
 
         #[test]
         fn decode_boundary_values() {
-            // Last single-position value
-            assert_eq!(decode(b"00\xcf").unwrap(), 207);
-            // First two-position value
+            // 0xCF - 0x30 = 159
+            assert_eq!(decode(b"00\xcf").unwrap(), 159);
+            // 0xFF - 0x30 = 207 (max single digit value)
+            assert_eq!(decode(b"00\xff").unwrap(), 207);
+            // First two-position value: 1*208 + 0 = 208
             assert_eq!(decode(b"010").unwrap(), 208);
             assert_eq!(decode(b"011").unwrap(), 209);
             // First three-position value
@@ -602,10 +608,14 @@ mod tests {
 
         #[test]
         fn encode_single_digit() {
-            assert_eq!(encode(0, 1), b"0");
-            assert_eq!(encode(9, 1), b"9");
+            assert_eq!(encode(0, 1), b"0");   // 0 + 0x30 = 0x30 = '0'
+            assert_eq!(encode(9, 1), b"9");   // 9 + 0x30 = 0x39 = '9'
+            // 85 + 0x30 = 85 + 48 = 133 = 0x85
             assert_eq!(encode(85, 1), b"\x85");
-            assert_eq!(encode(207, 1), b"\xcf");
+            // 159 + 0x30 = 159 + 48 = 207 = 0xCF
+            assert_eq!(encode(159, 1), b"\xcf");
+            // 207 + 0x30 = 207 + 48 = 255 = 0xFF (max digit)
+            assert_eq!(encode(207, 1), b"\xff");
         }
 
         #[test]
@@ -613,17 +623,18 @@ mod tests {
             assert_eq!(encode(0, 3), b"000");
             assert_eq!(encode(1, 3), b"001");
             assert_eq!(encode(85, 3), b"00\x85");
-            assert_eq!(encode(207, 3), b"00\xcf");
+            assert_eq!(encode(159, 3), b"00\xcf");
+            assert_eq!(encode(207, 3), b"00\xff");
         }
 
         #[test]
         fn encode_boundary_values() {
-            // Last value fitting in one digit
-            assert_eq!(encode(207, 3), b"00\xcf");
-            // First value needing two digits
+            // Last value fitting in one digit (207 + 0x30 = 0xFF)
+            assert_eq!(encode(207, 3), b"00\xff");
+            // First value needing two digits (1*208 + 0)
             assert_eq!(encode(208, 3), b"010");
             assert_eq!(encode(209, 3), b"011");
-            // First value needing three digits
+            // First value needing three digits (1*208^2)
             assert_eq!(encode(43264, 3), b"100");
         }
 

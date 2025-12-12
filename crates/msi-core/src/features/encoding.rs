@@ -517,5 +517,174 @@ mod tests {
         assert_eq!(big.as_u16(), None);
         assert_eq!(big.as_integer(), Some(u16::MAX as u64 + 1));
     }
+
+    // ========================================================================
+    // Roundtrip tests (encode -> decode)
+    // ========================================================================
+
+    #[test]
+    fn roundtrip_decimal() {
+        for value in [0, 1, 50, 99, 100, 255, 500, 999, 1000, 5000, 9999] {
+            let encoded = Encoding::Decimal.encode_u16(value).unwrap();
+            let decoded = Encoding::Decimal.decode(&encoded);
+            assert_eq!(
+                decoded.as_u16(),
+                Some(value),
+                "Roundtrip failed for {}",
+                value
+            );
+        }
+    }
+
+    #[test]
+    fn roundtrip_base208() {
+        for value in [0, 1, 100, 207, 208, 500, 1000, 5000, 10000, 40000] {
+            let encoded = Encoding::Base208.encode_u16(value).unwrap();
+            let decoded = Encoding::Base208.decode(&encoded);
+            assert_eq!(
+                decoded.as_u16(),
+                Some(value),
+                "Roundtrip failed for {}",
+                value
+            );
+        }
+    }
+
+    #[test]
+    fn roundtrip_alarm_time() {
+        // Alarm time values 0-5999 (99:59)
+        for value in [0, 1, 60, 61, 100, 1000, 3600, 5999] {
+            let encoded = Encoding::AlarmTime.encode_u16(value).unwrap();
+            let decoded = Encoding::AlarmTime.decode(&encoded);
+            assert_eq!(
+                decoded.as_u16(),
+                Some(value),
+                "Roundtrip failed for {}",
+                value
+            );
+        }
+    }
+
+    // ========================================================================
+    // Edge cases and error handling
+    // ========================================================================
+
+    #[test]
+    fn decode_decimal_leading_zeros() {
+        // Leading zeros should be handled correctly
+        assert_eq!(Encoding::Decimal.decode(b"000").as_integer(), Some(0));
+        assert_eq!(Encoding::Decimal.decode(b"001").as_integer(), Some(1));
+        assert_eq!(Encoding::Decimal.decode(b"010").as_integer(), Some(10));
+        assert_eq!(Encoding::Decimal.decode(b"0001").as_integer(), Some(1));
+    }
+
+    #[test]
+    fn decode_decimal_whitespace() {
+        // Trailing whitespace/null/CR should be trimmed
+        assert_eq!(Encoding::Decimal.decode(b"070\r\0").as_integer(), Some(70));
+        assert_eq!(Encoding::Decimal.decode(b"070\0\0\0").as_integer(), Some(70));
+    }
+
+    #[test]
+    fn decode_string_non_ascii() {
+        // Non-printable bytes should be filtered
+        let bytes = b"Hello\x00\x01World";
+        let decoded = Encoding::String.decode(bytes);
+        assert_eq!(decoded.as_string(), Some("HelloWorld"));
+    }
+
+    #[test]
+    fn decode_triple_whitespace() {
+        // Triple with trailing CR
+        assert_eq!(
+            Encoding::Triple.decode(b"10,20,30\r").as_triple(),
+            Some((10, 20, 30))
+        );
+    }
+
+    #[test]
+    fn decode_triple_zeros() {
+        assert_eq!(
+            Encoding::Triple.decode(b"0,0,0").as_triple(),
+            Some((0, 0, 0))
+        );
+    }
+
+    #[test]
+    fn decode_triple_max_values() {
+        // Each component can be u16
+        assert_eq!(
+            Encoding::Triple.decode(b"100,100,100").as_triple(),
+            Some((100, 100, 100))
+        );
+    }
+
+    #[test]
+    fn decode_triple_invalid_formats() {
+        // Wrong number of components
+        assert!(Encoding::Triple.decode(b"50,50").as_raw().is_some());
+        assert!(Encoding::Triple.decode(b"50,50,50,50").as_raw().is_some());
+        // Non-numeric
+        assert!(Encoding::Triple.decode(b"a,b,c").as_raw().is_some());
+    }
+
+    #[test]
+    fn encode_decimal_boundary() {
+        // Boundary between 3 and 4 digits
+        assert_eq!(Encoding::Decimal.encode_u16(999), Some(b"999".to_vec()));
+        assert_eq!(Encoding::Decimal.encode_u16(1000), Some(b"1000".to_vec()));
+    }
+
+    #[test]
+    fn encode_alarm_time_boundary() {
+        // Valid max value
+        assert_eq!(
+            Encoding::AlarmTime.encode_u16(5999),
+            Some(b"5999".to_vec())
+        );
+        // Invalid (exceeds 99:59)
+        assert_eq!(Encoding::AlarmTime.encode_u16(6000), None);
+    }
+
+    #[test]
+    fn decode_empty_bytes() {
+        // Empty input should return raw
+        assert!(Encoding::Decimal.decode(b"").as_raw().is_some());
+        assert!(Encoding::String.decode(b"").as_string().is_some()); // Empty string
+    }
+
+    // ========================================================================
+    // Real-world value tests (from actual monitor responses)
+    // ========================================================================
+
+    #[test]
+    fn decode_real_brightness_values() {
+        // Typical brightness responses
+        for (raw, expected) in [
+            (b"000".as_slice(), 0),
+            (b"050", 50),
+            (b"070", 70),
+            (b"100", 100),
+        ] {
+            let decoded = Encoding::Decimal.decode(raw);
+            assert_eq!(decoded.as_u16(), Some(expected), "Failed for {:?}", raw);
+        }
+    }
+
+    #[test]
+    fn decode_real_serial_number() {
+        // Serial number format from MPG 491CQP
+        let raw = b"FA8T034100037";
+        let decoded = Encoding::String.decode(raw);
+        assert_eq!(decoded.as_string(), Some("FA8T034100037"));
+    }
+
+    #[test]
+    fn decode_real_uart_version() {
+        // UART version 107 encoded as base-208
+        let raw = [0x30, 0x30, 0x9B]; // 0, 0, 107
+        let decoded = Encoding::Base208.decode(&raw);
+        assert_eq!(decoded.as_u16(), Some(107));
+    }
 }
 
