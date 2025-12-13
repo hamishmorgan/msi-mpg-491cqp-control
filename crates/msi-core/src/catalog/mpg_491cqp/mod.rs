@@ -8,9 +8,7 @@ pub mod groups;
 
 use super::Definition;
 use crate::device::{ProductId, VendorId};
-use crate::features::{FeatureGroup, FeatureGroupId, FeatureRegistry};
-use std::collections::HashMap;
-use std::sync::LazyLock;
+use crate::features::FeatureRegistry;
 
 /// USB Vendor ID for MSI
 const VID: u16 = 0x1462;
@@ -18,66 +16,68 @@ const VID: u16 = 0x1462;
 /// USB Product ID for MSI MPG 491CQP
 const PID: u16 = 0x3FA4;
 
-/// Feature registry for MPG 491CQP (lazily initialized)
-static REGISTRY: LazyLock<FeatureRegistry> =
-    LazyLock::new(|| FeatureRegistry::new(features::create_features()));
-
-/// Feature groups for MPG 491CQP (lazily initialized)
-static GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
-    groups::create_groups()
+/// Create the complete definition for MSI MPG 491CQP
+pub fn create_definition() -> Definition {
+    let registry = FeatureRegistry::new(features::create_features());
+    let groups = groups::create_groups()
         .into_iter()
         .map(|g| (g.id, g))
-        .collect()
-});
+        .collect();
 
-/// Complete definition for MSI MPG 491CQP
-pub static DEFINITION: Definition = Definition::new(
-    VendorId::new(VID),
-    ProductId::new(PID),
-    "MSI MPG 491CQP",
-    &REGISTRY,
-    &GROUPS,
-);
+    Definition::new(
+        VendorId::new(VID),
+        ProductId::new(PID),
+        "MSI MPG 491CQP",
+        registry,
+        groups,
+    )
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::features::FeatureGroupId;
 
     #[test]
     fn test_definition_basic_info() {
-        assert_eq!(DEFINITION.name, "MSI MPG 491CQP");
-        assert_eq!(*DEFINITION.vid, 0x1462);
-        assert_eq!(*DEFINITION.pid, 0x3FA4);
+        let def = create_definition();
+        assert_eq!(def.name, "MSI MPG 491CQP");
+        assert_eq!(*def.vid, 0x1462);
+        assert_eq!(*def.pid, 0x3FA4);
     }
 
     #[test]
     fn test_definition_features() {
-        let features = DEFINITION.features();
+        let def = create_definition();
+        let features = def.features();
         assert!(!features.is_empty());
         assert!(features.len() >= 60); // We have 66+ features
     }
 
     #[test]
     fn test_definition_feature_lookup() {
+        let def = create_definition();
+
         // By name
-        let brightness = DEFINITION.get_feature_by_name("brightness");
+        let brightness = def.get_feature_by_name("brightness");
         assert!(brightness.is_some());
         assert_eq!(brightness.unwrap().display_name, "Brightness");
 
         // By code
         let code = brightness.unwrap().code;
-        let brightness2 = DEFINITION.get_feature(&code);
+        let brightness2 = def.get_feature(&code);
         assert!(brightness2.is_some());
         assert_eq!(brightness2.unwrap().name, "brightness");
     }
 
     #[test]
     fn test_definition_groups() {
-        let groups = DEFINITION.groups();
+        let def = create_definition();
+        let groups = def.groups();
         assert!(!groups.is_empty());
 
         // Check specific group exists
-        let color_cal = DEFINITION.get_group(FeatureGroupId::ColorCalibration);
+        let color_cal = def.get_group(FeatureGroupId::ColorCalibration);
         assert!(color_cal.is_some());
         assert_eq!(color_cal.unwrap().display_name, "Color Calibration");
     }

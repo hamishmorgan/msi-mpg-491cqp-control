@@ -5,14 +5,11 @@ use crate::features::{
     Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId, FeatureRegistry,
 };
 use std::collections::HashMap;
-use std::sync::LazyLock;
 
 /// Definition of a supported monitor model
 ///
 /// Contains all configuration for a specific monitor: USB IDs, name,
 /// and the complete list of features and groups it supports.
-///
-/// Feature and group data is lazily cached on first access.
 pub struct Definition {
     /// USB Vendor ID
     pub vid: VendorId,
@@ -20,20 +17,20 @@ pub struct Definition {
     pub pid: ProductId,
     /// Human-readable monitor name
     pub name: &'static str,
-    /// Reference to lazily-initialized feature registry
-    registry: &'static LazyLock<FeatureRegistry>,
-    /// Reference to lazily-initialized feature groups
-    groups: &'static LazyLock<HashMap<FeatureGroupId, FeatureGroup>>,
+    /// Feature registry (lookup by code or name)
+    registry: FeatureRegistry,
+    /// Feature groups
+    groups: HashMap<FeatureGroupId, FeatureGroup>,
 }
 
 impl Definition {
     /// Create a new monitor definition
-    pub const fn new(
+    pub fn new(
         vid: VendorId,
         pid: ProductId,
         name: &'static str,
-        registry: &'static LazyLock<FeatureRegistry>,
-        groups: &'static LazyLock<HashMap<FeatureGroupId, FeatureGroup>>,
+        registry: FeatureRegistry,
+        groups: HashMap<FeatureGroupId, FeatureGroup>,
     ) -> Self {
         Self {
             vid,
@@ -81,7 +78,7 @@ impl Definition {
 
     /// Get all feature groups
     pub fn groups(&self) -> &HashMap<FeatureGroupId, FeatureGroup> {
-        self.groups
+        &self.groups
     }
 
     /// Get a specific feature group by ID

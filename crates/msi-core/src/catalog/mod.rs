@@ -32,12 +32,17 @@ pub mod mpg_491cqp;
 
 use crate::device::{HidDevice, ProductId};
 use crate::error::{Error, Result};
+use std::sync::LazyLock;
 
 pub use definition::Definition;
 
 // =============================================================================
 // Catalog type
 // =============================================================================
+
+/// All known monitor definitions (initialized once on first access)
+static ALL_DEFINITIONS: LazyLock<Vec<Definition>> =
+    LazyLock::new(|| vec![mpg_491cqp::create_definition()]);
 
 /// The monitor catalog - single point of access to all monitor definitions
 ///
@@ -64,32 +69,29 @@ pub use definition::Definition;
 /// ```
 #[derive(Debug, Clone, Copy)]
 pub struct Catalog {
-    definitions: &'static [&'static Definition],
+    definitions: &'static LazyLock<Vec<Definition>>,
 }
 
 impl Catalog {
-    /// All known monitor definitions
-    ///
-    /// To add a new monitor, add its definition here.
-    const ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
-
     /// Create a new catalog with all known monitor definitions
     pub fn new() -> Self {
         Self {
-            definitions: Self::ALL_DEFINITIONS,
+            definitions: &ALL_DEFINITIONS,
         }
     }
 
     /// Get all known monitor definitions
-    pub fn definitions(&self) -> &'static [&'static Definition] {
-        self.definitions
+    pub fn definitions(&self) -> &'static [Definition] {
+        // Safe: ALL_DEFINITIONS is a static LazyLock
+        ALL_DEFINITIONS.as_slice()
     }
 
     /// Look up a monitor definition by USB Product ID
     ///
     /// Returns `None` if the product ID is not recognized.
     pub fn lookup(&self, pid: ProductId) -> Option<&'static Definition> {
-        self.definitions.iter().find(|d| d.pid == pid).copied()
+        // Safe: ALL_DEFINITIONS is a static LazyLock
+        ALL_DEFINITIONS.iter().find(|d| d.pid == pid)
     }
 
     /// Enumerate all connected monitors that have a known definition
@@ -162,7 +164,7 @@ mod tests {
     #[test]
     fn test_catalog_is_copy() {
         let catalog = Catalog::new();
-        let catalog2 = catalog; // Copy
+        let catalog2 = catalog; // Copy - Catalog just holds a static reference
         assert_eq!(catalog.definitions().len(), catalog2.definitions().len());
     }
 }
