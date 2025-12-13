@@ -1,7 +1,7 @@
 //! Sub-feature row component for composite feature groups
 
-use dioxus::prelude::*;
 use crate::icons::RefreshCw;
+use dioxus::prelude::*;
 use msi_core::features::ControlType;
 
 use super::crosshair_icons::{CrosshairStyleIcon, crosshair_style_name};

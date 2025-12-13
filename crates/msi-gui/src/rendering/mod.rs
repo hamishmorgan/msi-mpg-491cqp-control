@@ -42,4 +42,3 @@ pub fn render_value(value: &AnyValue) -> Element {
         }
     }
 }
-

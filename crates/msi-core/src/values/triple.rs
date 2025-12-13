@@ -173,4 +173,3 @@ mod tests {
         assert_eq!(t.bounds(), (0, 100));
     }
 }
-

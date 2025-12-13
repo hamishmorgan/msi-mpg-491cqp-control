@@ -1007,4 +1007,3 @@ pub fn ZoomIn(props: IconProps) -> Element {
         }
     }
 }
-

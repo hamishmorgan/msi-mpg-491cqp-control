@@ -10,8 +10,8 @@
 //! This replaces the previous split between `Constraint` and `Encoding`.
 
 use crate::values::{
-    AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, Percentage, RawBytes, Triple,
-    Value,
+    AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, Percentage, RawBytes,
+    Triple, Value,
 };
 
 /// Specification for a feature's value type.
@@ -28,10 +28,7 @@ pub enum ValueSpec {
     Percentage,
 
     /// Bounded integer with explicit range
-    Bounded {
-        min: u16,
-        max: u16,
-    },
+    Bounded { min: u16, max: u16 },
 
     /// Named enumeration with values and human-readable names
     Enum {
@@ -49,10 +46,7 @@ pub enum ValueSpec {
     ChecksummedString,
 
     /// Triple comma-separated values (e.g., RGB)
-    Triple {
-        min: u16,
-        max: u16,
-    },
+    Triple { min: u16, max: u16 },
 
     /// Base-208 encoded value (for model IDs, versions)
     Base208,
@@ -135,9 +129,7 @@ impl ValueSpec {
     /// Encode a u16 value to wire bytes
     pub fn encode_u16(&self, value: u16) -> Option<Vec<u8>> {
         match self {
-            Self::Percentage => {
-                Percentage::new(value.min(100) as u8).map(|p| p.to_wire())
-            }
+            Self::Percentage => Percentage::new(value.min(100) as u8).map(|p| p.to_wire()),
 
             Self::Bounded { min, max } => {
                 Some(BoundedValue::new_clamped(value, *min, *max).to_wire())
@@ -147,15 +139,11 @@ impl ValueSpec {
                 Some(EnumValue::new_unchecked(value, values, names).to_wire())
             }
 
-            Self::Boolean => {
-                Some(format!("{:03}", if value != 0 { 1 } else { 0 }).into_bytes())
-            }
+            Self::Boolean => Some(format!("{:03}", if value != 0 { 1 } else { 0 }).into_bytes()),
 
             Self::Triple { .. } => None, // Can't encode single u16 as triple
 
-            Self::Base208 => {
-                Some(crate::encoding::base208::encode(value as u64, 3).to_vec())
-            }
+            Self::Base208 => Some(crate::encoding::base208::encode(value as u64, 3).to_vec()),
 
             Self::String | Self::ChecksummedString => None, // Can't encode u16 as string
 
@@ -215,7 +203,11 @@ impl ValueSpec {
     pub fn is_numeric(&self) -> bool {
         matches!(
             self,
-            Self::Percentage | Self::Bounded { .. } | Self::Enum { .. } | Self::Boolean | Self::Base208
+            Self::Percentage
+                | Self::Bounded { .. }
+                | Self::Enum { .. }
+                | Self::Boolean
+                | Self::Base208
         )
     }
 
@@ -270,12 +262,10 @@ impl ValueSpec {
     /// Get the name for an enum value
     pub fn enum_name(&self, value: u16) -> Option<&'static str> {
         match self {
-            Self::Enum { values, names } => {
-                values
-                    .iter()
-                    .position(|&v| v == value)
-                    .and_then(|i| names.get(i).copied())
-            }
+            Self::Enum { values, names } => values
+                .iter()
+                .position(|&v| v == value)
+                .and_then(|i| names.get(i).copied()),
             Self::Boolean => match value {
                 0 => Some("Off"),
                 1 => Some("On"),
@@ -289,17 +279,13 @@ impl ValueSpec {
     pub fn format_value(&self, value: u16) -> String {
         match self {
             Self::Percentage => format!("{}%", value),
-            Self::Boolean => {
-                if value != 0 { "On" } else { "Off" }.to_string()
-            }
-            Self::Enum { values, names } => {
-                values
-                    .iter()
-                    .position(|&v| v == value)
-                    .and_then(|i| names.get(i))
-                    .map(|s| s.to_string())
-                    .unwrap_or_else(|| format!("Unknown({})", value))
-            }
+            Self::Boolean => if value != 0 { "On" } else { "Off" }.to_string(),
+            Self::Enum { values, names } => values
+                .iter()
+                .position(|&v| v == value)
+                .and_then(|i| names.get(i))
+                .map(|s| s.to_string())
+                .unwrap_or_else(|| format!("Unknown({})", value)),
             _ => value.to_string(),
         }
     }
@@ -366,10 +352,10 @@ mod tests {
     #[test]
     fn decode_boolean() {
         let spec = ValueSpec::Boolean;
-        
+
         let result = spec.decode(b"001").unwrap();
         assert!(matches!(result, AnyValue::Boolean(true)));
-        
+
         let result = spec.decode(b"000").unwrap();
         assert!(matches!(result, AnyValue::Boolean(false)));
     }
@@ -438,4 +424,3 @@ mod tests {
         assert_eq!(ValueSpec::default(), ValueSpec::Raw);
     }
 }
-

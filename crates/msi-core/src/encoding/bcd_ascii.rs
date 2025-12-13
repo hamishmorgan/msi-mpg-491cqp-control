@@ -294,7 +294,10 @@ pub fn decode_nibble(byte: u8) -> Result<Nibble> {
 /// ```
 #[inline]
 pub const fn encode_u8(value: u8) -> [u8; 2] {
-    [Nibble::high(value).to_ascii(), Nibble::low(value).to_ascii()]
+    [
+        Nibble::high(value).to_ascii(),
+        Nibble::low(value).to_ascii(),
+    ]
 }
 
 /// Decode 2 ASCII-hex bytes to a `u8` value.
@@ -850,12 +853,7 @@ mod tests {
         #[test]
         fn roundtrip_sample() {
             let test_values = [
-                0x00000000,
-                0x00000001,
-                0x12345678,
-                0xDEADBEEF,
-                0xCAFEBABE,
-                0xFFFFFFFF,
+                0x00000000, 0x00000001, 0x12345678, 0xDEADBEEF, 0xCAFEBABE, 0xFFFFFFFF,
             ];
             for &value in &test_values {
                 let encoded = encode_u32(value);
@@ -1014,4 +1012,3 @@ mod tests {
         }
     }
 }
-

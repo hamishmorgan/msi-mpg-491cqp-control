@@ -239,4 +239,3 @@ mod tests {
         assert_eq!(v.to_wire(), b"000");
     }
 }
-

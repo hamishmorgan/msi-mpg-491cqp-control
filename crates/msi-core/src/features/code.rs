@@ -567,9 +567,18 @@ mod tests {
 
     #[test]
     fn test_decode() {
-        assert_eq!(FeatureCode::decode(b"00400").unwrap(), FeatureCode::BRIGHTNESS);
-        assert_eq!(FeatureCode::decode(b"008>0").unwrap(), FeatureCode::KVM_MODE);
-        assert_eq!(FeatureCode::decode(b"001<0").unwrap(), FeatureCode::FW_VERSION);
+        assert_eq!(
+            FeatureCode::decode(b"00400").unwrap(),
+            FeatureCode::BRIGHTNESS
+        );
+        assert_eq!(
+            FeatureCode::decode(b"008>0").unwrap(),
+            FeatureCode::KVM_MODE
+        );
+        assert_eq!(
+            FeatureCode::decode(b"001<0").unwrap(),
+            FeatureCode::FW_VERSION
+        );
     }
 
     #[test]
@@ -643,8 +652,14 @@ mod tests {
 
     #[test]
     fn test_debug_format() {
-        assert_eq!(format!("{:?}", FeatureCode::BRIGHTNESS), "FeatureCode(0x00400)");
-        assert_eq!(format!("{:?}", FeatureCode::KVM_MODE), "FeatureCode(0x008E0)");
+        assert_eq!(
+            format!("{:?}", FeatureCode::BRIGHTNESS),
+            "FeatureCode(0x00400)"
+        );
+        assert_eq!(
+            format!("{:?}", FeatureCode::KVM_MODE),
+            "FeatureCode(0x008E0)"
+        );
     }
 
     #[test]
@@ -658,11 +673,14 @@ mod tests {
             FeatureCode::CONTRAST,
         ];
         codes.sort();
-        assert_eq!(codes, vec![
-            FeatureCode::BRIGHTNESS,
-            FeatureCode::CONTRAST,
-            FeatureCode::KVM_MODE,
-        ]);
+        assert_eq!(
+            codes,
+            vec![
+                FeatureCode::BRIGHTNESS,
+                FeatureCode::CONTRAST,
+                FeatureCode::KVM_MODE,
+            ]
+        );
     }
 
     #[test]

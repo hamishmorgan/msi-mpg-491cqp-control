@@ -134,4 +134,3 @@ mod tests {
         assert_eq!(Percentage::from_number(-1), None);
     }
 }
-

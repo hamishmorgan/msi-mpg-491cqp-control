@@ -1,10 +1,10 @@
 //! Dangerous raw protocol access commands
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
+use msi_core::Result;
 use msi_core::features::FeatureCode;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 use serde_json::json;
 use std::time::Duration;
 
@@ -36,7 +36,9 @@ pub fn cmd_dangerous_raw_read(
     } else {
         code_str.parse::<u32>()
     }
-    .map_err(|e| msi_core::MonitorError::ParseError(format!("Invalid code '{}': {}", code_str, e)))?;
+    .map_err(|e| {
+        msi_core::MonitorError::ParseError(format!("Invalid code '{}': {}", code_str, e))
+    })?;
 
     let feature_code = FeatureCode::try_new(code_value).ok_or_else(|| {
         msi_core::MonitorError::ParseError(format!(
@@ -80,8 +82,7 @@ pub fn cmd_dangerous_raw_read(
 fn parse_code_value(s: &str) -> std::result::Result<u32, String> {
     let s = s.trim();
     if let Some(hex_str) = s.strip_prefix("0x").or_else(|| s.strip_prefix("0X")) {
-        u32::from_str_radix(hex_str, 16)
-            .map_err(|e| format!("Invalid hex '{}': {}", s, e))
+        u32::from_str_radix(hex_str, 16).map_err(|e| format!("Invalid hex '{}': {}", s, e))
     } else {
         s.parse::<u32>()
             .map_err(|e| format!("Invalid number '{}': {}", s, e))
@@ -105,21 +106,22 @@ fn scan_range(
         ));
     }
 
-    let start = parse_code_value(parts[0])
-        .map_err(|e| msi_core::MonitorError::ParseError(e))?;
-    let end = parse_code_value(parts[1])
-        .map_err(|e| msi_core::MonitorError::ParseError(e))?;
+    let start = parse_code_value(parts[0]).map_err(|e| msi_core::MonitorError::ParseError(e))?;
+    let end = parse_code_value(parts[1]).map_err(|e| msi_core::MonitorError::ParseError(e))?;
 
     if start > end {
-        return Err(msi_core::MonitorError::ParseError(
-            format!("Start (0x{:X}) must be <= end (0x{:X})", start, end),
-        ));
+        return Err(msi_core::MonitorError::ParseError(format!(
+            "Start (0x{:X}) must be <= end (0x{:X})",
+            start, end
+        )));
     }
 
     if end > FeatureCode::MAX_VALUE {
-        return Err(msi_core::MonitorError::ParseError(
-            format!("End 0x{:X} exceeds maximum 0x{:X}", end, FeatureCode::MAX_VALUE),
-        ));
+        return Err(msi_core::MonitorError::ParseError(format!(
+            "End 0x{:X} exceeds maximum 0x{:X}",
+            end,
+            FeatureCode::MAX_VALUE
+        )));
     }
 
     let count = end - start + 1;
@@ -127,7 +129,10 @@ fn scan_range(
     if !json {
         eprintln!(
             "⚠️  WARNING: Scanning {} codes from 0x{:X} to 0x{:X} (timeout: {}ms)",
-            count, start, end, timeout.as_millis()
+            count,
+            start,
+            end,
+            timeout.as_millis()
         );
         eprintln!();
     }
@@ -136,8 +141,8 @@ fn scan_range(
 
     // Known dangerous codes to skip
     const DANGEROUS_CODES: &[u32] = &[
-        0x40A,  // Causes device to stop responding (requires monitor reboot)
-        0x960,  // Causes USB disconnect
+        0x40A, // Causes device to stop responding (requires monitor reboot)
+        0x960, // Causes USB disconnect
     ];
 
     for code_value in start..=end {
@@ -197,7 +202,7 @@ fn scan_pattern(
         .or_else(|| pattern.strip_prefix("0X"))
         .ok_or_else(|| {
             msi_core::MonitorError::ParseError(
-                "Pattern must start with 0x (e.g., 0x14?, 0x2?0)".to_string()
+                "Pattern must start with 0x (e.g., 0x14?, 0x2?0)".to_string(),
             )
         })?;
 
@@ -217,8 +222,12 @@ fn scan_pattern(
     }
 
     if !json {
-        eprintln!("⚠️  WARNING: Scanning {} codes matching pattern '{}' (timeout: {}ms)",
-                  codes.len(), pattern, timeout.as_millis());
+        eprintln!(
+            "⚠️  WARNING: Scanning {} codes matching pattern '{}' (timeout: {}ms)",
+            codes.len(),
+            pattern,
+            timeout.as_millis()
+        );
         eprintln!();
     }
 
@@ -226,8 +235,8 @@ fn scan_pattern(
 
     // Known dangerous codes to skip (cause device to become unresponsive)
     const DANGEROUS_CODES: &[u32] = &[
-        0x40A,  // Causes device to stop responding (requires monitor reboot)
-        0x960,  // Causes USB disconnect
+        0x40A, // Causes device to stop responding (requires monitor reboot)
+        0x960, // Causes USB disconnect
     ];
 
     for code_value in codes {
@@ -368,7 +377,13 @@ fn parse_raw_response(raw: &[u8]) -> serde_json::Value {
     // Get printable ASCII content for display
     let ascii_content: String = content
         .iter()
-        .map(|&b| if b >= 0x20 && b <= 0x7E { b as char } else { '.' })
+        .map(|&b| {
+            if b >= 0x20 && b <= 0x7E {
+                b as char
+            } else {
+                '.'
+            }
+        })
         .collect();
 
     json!({
@@ -464,10 +479,15 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
             format!("Decimal: {} | Hex: {}", val, payload_hex.join(" "))
         } else {
             // Try BCD-ASCII decoding (each byte - 0x30 = nibble)
-            let decoded_result: Option<u32> = if let Ok(array) = <&[u8; 2]>::try_from(payload_bytes) {
-                msi_core::encoding::bcd_ascii::decode_u8(array).ok().map(|v| v as u32)
+            let decoded_result: Option<u32> = if let Ok(array) = <&[u8; 2]>::try_from(payload_bytes)
+            {
+                msi_core::encoding::bcd_ascii::decode_u8(array)
+                    .ok()
+                    .map(|v| v as u32)
             } else if let Ok(array) = <&[u8; 4]>::try_from(payload_bytes) {
-                msi_core::encoding::bcd_ascii::decode_u16(array).ok().map(|v| v as u32)
+                msi_core::encoding::bcd_ascii::decode_u16(array)
+                    .ok()
+                    .map(|v| v as u32)
             } else if let Ok(array) = <&[u8; 8]>::try_from(payload_bytes) {
                 msi_core::encoding::bcd_ascii::decode_u32(array).ok()
             } else {
@@ -488,7 +508,12 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
             };
 
             if let Some(decoded) = decoded_result {
-                format!("BCD-ASCII decoded: {} (0x{:X}) | Raw hex: {}", decoded, decoded, payload_hex.join(" "))
+                format!(
+                    "BCD-ASCII decoded: {} (0x{:X}) | Raw hex: {}",
+                    decoded,
+                    decoded,
+                    payload_hex.join(" ")
+                )
             } else {
                 format!("Non-decodable | Hex: {}", payload_hex.join(" "))
             }
@@ -522,7 +547,7 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
 fn is_error_response(raw: &[u8]) -> bool {
     // Error responses have prefix "56" at bytes 1-2 (after report ID)
     // Success responses have prefix "5b" (91 = 0x5B)
-    raw.len() >= 3 && raw[1] == 0x35 && raw[2] == 0x36  // "56"
+    raw.len() >= 3 && raw[1] == 0x35 && raw[2] == 0x36 // "56"
 }
 
 /// Print compact single-line response (for scanning)
@@ -562,17 +587,26 @@ fn print_compact_response(raw: &[u8], requested_code: u32) {
     // Feature code (5 bytes for 5b responses, or rest for 56 errors)
     if meaningful.len() >= 8 && &meaningful[1..3] == b"5b" {
         // Value response - has feature code
-        let feature_hex: Vec<String> = meaningful[3..8].iter().map(|b| format!("{:02x}", b)).collect();
+        let feature_hex: Vec<String> = meaningful[3..8]
+            .iter()
+            .map(|b| format!("{:02x}", b))
+            .collect();
         parts.push(feature_hex.join(" "));
 
         // Payload (rest until end)
         if meaningful.len() > 8 {
-            let payload_hex: Vec<String> = meaningful[8..].iter().map(|b| format!("{:02x}", b)).collect();
+            let payload_hex: Vec<String> = meaningful[8..]
+                .iter()
+                .map(|b| format!("{:02x}", b))
+                .collect();
             parts.push(payload_hex.join(" "));
         }
     } else if meaningful.len() > 3 {
         // Error response or other - just show rest as one group
-        let rest_hex: Vec<String> = meaningful[3..].iter().map(|b| format!("{:02x}", b)).collect();
+        let rest_hex: Vec<String> = meaningful[3..]
+            .iter()
+            .map(|b| format!("{:02x}", b))
+            .collect();
         parts.push(rest_hex.join(" "));
     }
 
@@ -592,7 +626,8 @@ fn print_hex_dump_table(raw: &[u8]) {
     ]);
 
     // Find last non-zero byte
-    let last_nonzero = raw.iter()
+    let last_nonzero = raw
+        .iter()
         .rposition(|&b| b != 0)
         .map(|pos| pos + 1)
         .unwrap_or(raw.len());
@@ -623,14 +658,9 @@ fn print_hex_dump_table(raw: &[u8]) {
             })
             .collect();
 
-        dump_table.add_row(vec![
-            &format!("{:04x}", chunk_start),
-            &hex_str,
-            &ascii_str,
-        ]);
+        dump_table.add_row(vec![&format!("{:04x}", chunk_start), &hex_str, &ascii_str]);
     }
 
     println!("🔍 Hex Dump:");
     println!("{}", dump_table);
 }
-

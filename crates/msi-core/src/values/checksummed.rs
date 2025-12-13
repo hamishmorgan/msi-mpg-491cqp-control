@@ -149,10 +149,7 @@ mod tests {
         assert_eq!(ChecksummedString::compute_checksum(b""), 0);
         assert_eq!(ChecksummedString::compute_checksum(b"A"), 65);
         assert_eq!(ChecksummedString::compute_checksum(b"hello"), 20); // 532 mod 256
-        assert_eq!(
-            ChecksummedString::compute_checksum(b"FA8T034100037"),
-            0xD5
-        );
+        assert_eq!(ChecksummedString::compute_checksum(b"FA8T034100037"), 0xD5);
     }
 
     #[test]
@@ -223,4 +220,3 @@ mod tests {
         assert!(cs.is_valid());
     }
 }
-

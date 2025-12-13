@@ -55,13 +55,15 @@ mod tests {
     fn display_errors() {
         assert!(DecodeError::InvalidUtf8.to_string().contains("UTF-8"));
         assert!(DecodeError::InvalidNumber.to_string().contains("number"));
-        assert!(DecodeError::OutOfRange {
-            value: 150,
-            min: 0,
-            max: 100
-        }
-        .to_string()
-        .contains("150"));
+        assert!(
+            DecodeError::OutOfRange {
+                value: 150,
+                min: 0,
+                max: 100
+            }
+            .to_string()
+            .contains("150")
+        );
     }
 
     #[test]
@@ -78,4 +80,3 @@ mod tests {
         assert_eq!(decode_err, DecodeError::InvalidNumber);
     }
 }
-

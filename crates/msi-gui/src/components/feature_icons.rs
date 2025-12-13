@@ -2,13 +2,13 @@
 //!
 //! This module provides visual icons for each feature in the MSI monitor control app.
 
-use dioxus::prelude::*;
 use crate::icons::{
     AlarmClock, Battery, CircleDot, Clock, Contrast, Cpu, Crosshair, Droplet, Eye, FileText, Focus,
     Gauge, Image, Info, Layers, Lightbulb, Maximize, Menu, Moon, PanelBottom, Power, Ratio, Scan,
     Search, Shield, SlidersHorizontal, Sparkles, Speaker, Split, Sun, Thermometer, Timer, Volume2,
     Wind, ZoomIn,
 };
+use dioxus::prelude::*;
 
 /// Icon size for feature icons (matches text size via CSS, but base size for SVG)
 const ICON_SIZE: usize = 14;

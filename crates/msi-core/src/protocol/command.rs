@@ -266,12 +266,9 @@ mod tests {
 
     #[test]
     fn test_build_set_command_with_encoding_decimal() {
-        let packet = build_set_command_with_encoding(
-            FeatureCode::BRIGHTNESS,
-            75,
-            Encoding::Decimal,
-        )
-        .unwrap();
+        let packet =
+            build_set_command_with_encoding(FeatureCode::BRIGHTNESS, 75, Encoding::Decimal)
+                .unwrap();
 
         assert_eq!(packet[0], REPORT_ID);
         assert_eq!(&packet[1..3], b"5b");
@@ -283,12 +280,9 @@ mod tests {
     #[test]
     fn test_build_set_command_with_encoding_base208() {
         // 107 should encode to [0x30, 0x30, 0x9B]
-        let packet = build_set_command_with_encoding(
-            FeatureCode::UART_VERSION,
-            107,
-            Encoding::Base208,
-        )
-        .unwrap();
+        let packet =
+            build_set_command_with_encoding(FeatureCode::UART_VERSION, 107, Encoding::Base208)
+                .unwrap();
 
         assert_eq!(packet[0], REPORT_ID);
         assert_eq!(&packet[1..3], b"5b");
@@ -300,19 +294,13 @@ mod tests {
     #[test]
     fn test_build_set_command_with_encoding_unsupported() {
         // String encoding doesn't support u16 values
-        let result = build_set_command_with_encoding(
-            FeatureCode::SERIAL_NUMBER,
-            0,
-            Encoding::String,
-        );
+        let result =
+            build_set_command_with_encoding(FeatureCode::SERIAL_NUMBER, 0, Encoding::String);
         assert!(result.is_none());
 
         // RawBytes doesn't support u16 encoding
-        let result = build_set_command_with_encoding(
-            FeatureCode::BRIGHTNESS,
-            75,
-            Encoding::RawBytes,
-        );
+        let result =
+            build_set_command_with_encoding(FeatureCode::BRIGHTNESS, 75, Encoding::RawBytes);
         assert!(result.is_none());
     }
 

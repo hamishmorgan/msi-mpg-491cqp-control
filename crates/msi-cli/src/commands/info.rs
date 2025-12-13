@@ -1,10 +1,10 @@
 //! Monitor info command
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table, TableComponent};
-use msi_core::features::{FeatureCode, FEATURE_REGISTRY};
+use msi_core::Result;
+use msi_core::features::{FEATURE_REGISTRY, FeatureCode};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 
 /// Structured monitor information for display
 #[derive(Debug, Clone)]
@@ -165,7 +165,11 @@ fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
 
     // Feature support section
     add_section_header(&mut table, "Feature Support");
-    add_info_row(&mut table, "Total Features", &info.total_features.to_string());
+    add_info_row(
+        &mut table,
+        "Total Features",
+        &info.total_features.to_string(),
+    );
     add_info_row(&mut table, "Writable", &info.writable_features.to_string());
     add_info_row(&mut table, "Read-only", &info.readonly_features.to_string());
     add_info_row(&mut table, "Categories", &info.categories.join(", "));
@@ -335,5 +339,3 @@ mod tests {
         );
     }
 }
-
-

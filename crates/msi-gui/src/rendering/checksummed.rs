@@ -43,4 +43,3 @@ pub fn render_checksummed(cs: &ChecksummedString) -> Element {
         }
     }
 }
-

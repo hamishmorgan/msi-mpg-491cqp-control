@@ -226,7 +226,10 @@ impl Feature {
         // Derive from constraint
         match &self.constraint {
             Constraint::Range { min: 0, max: 100 } => ValueSpec::Percentage,
-            Constraint::Range { min, max } => ValueSpec::Bounded { min: *min, max: *max },
+            Constraint::Range { min, max } => ValueSpec::Bounded {
+                min: *min,
+                max: *max,
+            },
             Constraint::Enum { values, names } => ValueSpec::Enum { values, names },
             Constraint::EnumWithDisabled { values, names, .. } => {
                 // For now, treat as regular enum (UI can handle disabled separately)

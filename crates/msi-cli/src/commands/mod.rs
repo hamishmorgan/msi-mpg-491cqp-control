@@ -15,4 +15,3 @@ pub use hid_debug::cmd_hid_debug;
 pub use info::cmd_info;
 pub use list::cmd_list;
 pub use set::cmd_set;
-

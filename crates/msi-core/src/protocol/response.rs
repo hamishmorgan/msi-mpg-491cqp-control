@@ -511,7 +511,11 @@ mod tests {
         let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
 
         match &response {
-            Response::Decoded { feature, value, raw } => {
+            Response::Decoded {
+                feature,
+                value,
+                raw,
+            } => {
                 assert_eq!(*feature, FeatureCode::BRIGHTNESS);
                 assert_eq!(value.as_u16(), Some(70));
                 assert_eq!(raw.as_slice(), b"070");
@@ -539,7 +543,11 @@ mod tests {
         let response = Response::parse_with_spec(&data, &ValueSpec::Base208).unwrap();
 
         match &response {
-            Response::Decoded { feature, value, raw } => {
+            Response::Decoded {
+                feature,
+                value,
+                raw,
+            } => {
                 assert_eq!(*feature, FeatureCode::UART_VERSION);
                 assert_eq!(value.as_u16(), Some(107));
                 assert_eq!(*raw, vec![0x30, 0x30, 0x9B]);
