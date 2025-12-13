@@ -197,7 +197,6 @@ cargo test -p msi-core --doc
 - **hidapi** - Cross-platform USB HID library
 - **thiserror** - Error handling
 - **tracing** - Structured logging
-- **once_cell** - Lazy static initialization
 
 ## License
 

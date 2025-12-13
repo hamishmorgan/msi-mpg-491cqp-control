@@ -15,7 +15,6 @@ tracing = { workspace = true }
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
 tracing-appender = "0.2"
 parking_lot = "0.12"
-once_cell = "1.21"
 
 [dev-dependencies]
 mockall = "0.14"
