@@ -175,6 +175,7 @@ See [docs/protocol/usb-hid-reference.md](../../docs/protocol/usb-hid-reference.m
 ## Thread Safety
 
 The `Monitor` type is **not** thread-safe:
+
 - USB HID device requires exclusive access
 - Commands must be executed sequentially
 - Use channels for multi-threaded access (see `msi-gui` for example)

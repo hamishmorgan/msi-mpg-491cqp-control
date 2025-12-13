@@ -439,6 +439,7 @@ Example:  5b0040070\r  (brightness = 70)
 ```
 
 For some features, response may contain null bytes:
+
 - PS341WU: positions 5,6,7 may be null bytes
 - MPG341CQR: game_mode returns `5b00000`, language positions 5,6 are null
 
@@ -507,10 +508,10 @@ For some features, response may contain null bytes:
 ### Contributing Back
 
 Consider submitting a PR to msigd with:
+
 - MPG 491CQP support (model ID, supported features)
 - QD-OLED specific features (OLED protection codes)
 
 ---
 
 *Document generated from msigd v0.17 source code + GitHub issues/PRs (December 2025)*
-

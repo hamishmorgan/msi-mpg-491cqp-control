@@ -5,6 +5,7 @@ Hardware integration tests for validating all monitor features against real MSI 
 ## Overview
 
 This test suite provides comprehensive testing of:
+
 - **Read operations** - Verify all features can be read correctly
 - **Write operations** - Verify all features can be written and verified
 - **Value validation** - Test extreme values, enum values, and composite features
@@ -243,6 +244,7 @@ The test framework:
 5. Categorizes and organizes tests for easy filtering
 
 Each test:
+
 - Has a unique name
 - Belongs to a category and optional group
 - Tests a specific value for a specific feature

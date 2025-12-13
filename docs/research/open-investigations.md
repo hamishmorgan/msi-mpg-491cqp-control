@@ -21,19 +21,23 @@ Features and protocol details that need further research.
 ## Unknown Feature Codes
 
 ### 0x290 (Gaming Feature?)
+
 - **Status**: Responds to queries
 - **Observed value**: 0 (consistent across multiple tests)
 - **Tested**: Does not correlate with OptixScope state
 - **Purpose**: Unknown
 
 ### 0x66
+
 - **Status**: Unknown purpose
 - **Hypothesis**: Possibly PBP-related
 
 ### 0x6E
+
 - **Status**: Unknown purpose
 
 ### 0x93
+
 - **Status**: Unknown purpose
 - **Hypothesis**: Possibly HDR or dimming related
 
@@ -42,7 +46,7 @@ Features and protocol details that need further research.
 ## Protocol Issues
 
 ### High-byte String Values
+
 - **Issue**: p140 identifier contains high byte (0x9B) that gets filtered
 - **Details**: Monitor returns `0x30 0x30 0x9B` for uart_version, but non-ASCII byte is stripped
 - **Impact**: Device identification incomplete (shows "00" instead of full 3-byte sequence)
-

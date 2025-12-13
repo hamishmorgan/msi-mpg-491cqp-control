@@ -7,11 +7,13 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ## Quick Start
 
 ### For Users
+
 - **[Usage](guides/usage.md)** - Build and run the CLI/GUI
 - **[Troubleshooting](guides/troubleshooting.md)** - Permissions, timeouts, and common gotchas
 - **[Sleep Workarounds](guides/sleep-workarounds.md)** - Solutions for waking sleeping PCs
 
 ### For Developers
+
 - **[USB HID Protocol](protocol/usb-hid-reference.md)** - Protocol framing, command formats, response formats
 - **[Feature Codes (MPG491CQP)](protocol/MPG491CQP-feature-codes.md)** - Feature code reference for this monitor
 - **[Validated Commands](protocol/validated-commands.md)** - Windows-captured SET value ranges
@@ -22,11 +24,13 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ## Protocol Documentation
 
 ### Canonical Specification
+
 **Start here** for protocol framing and response parsing:
 
 📘 **[USB HID Protocol](protocol/usb-hid-reference.md)** - Canonical protocol framing doc
 
 ### Supporting Documentation
+
 - **[msigd Prior Art](research/msigd-prior-art.md)** - Analysis of the msigd project
 - **[Encoding Rationale](research/encoding-rationale.md)** - Why MSI uses this hex encoding
 - **[Open Investigations](research/open-investigations.md)** - Features needing research
@@ -36,23 +40,28 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ## Protocol Quick Reference
 
 ### Device Identification
+
 ```
 VID: 0x1462 (MSI)
 PID: 0x3FA4 (MSI Gaming Controller)
 ```
 
 ### Command Format
+
 ```
 GET: [0x01][58][feature_5chars][\r]
 SET: [0x01][5b][feature_5chars][value][\r]   (value is feature-dependent)
 ```
 
 ### Feature Code Encoding
+
 MSI uses `ASCII_char = hex_digit + 0x30`:
+
 - `0-9` → `'0'-'9'` (standard)
 - `A-F` → `':;<=>?'` (non-standard!)
 
 ### Common Features
+
 ```
 00400 - Brightness (0-100)
 00410 - Contrast (0-100)
@@ -67,6 +76,7 @@ MSI uses `ASCII_char = hex_digit + 0x30`:
 ## Validated Commands
 
 ### SET Commands
+
 - **[Validated SET Commands](protocol/validated-commands.md)** - Safe value ranges from Windows capture
 
 ---
@@ -101,15 +111,18 @@ docs/
 ## Contributing
 
 ### Found a New Feature?
+
 1. Use `msi-cli dangerously-read-raw-feature ...` to probe GET responses conservatively (start with shorter timeouts).
 2. Validate behaviour on hardware (for writes, consider `msi-hwtest --interactive`).
 3. Add/update the feature in `crates/msi-core/src/features/definitions.rs` (constraint + encoding).
 4. Document anything user-visible in `docs/guides/troubleshooting.md` and open investigations in `docs/research/open-investigations.md`.
 
 ### Protocol Questions?
+
 Check **[`protocol/usb-hid-reference.md`](protocol/usb-hid-reference.md)** first - it's the canonical framing doc.
 
 ### Report Issues
+
 See [project repository](https://github.com/hamishmorgan/msi-mpg-491cqp-control) for issue tracker.
 
 ---
@@ -117,10 +130,12 @@ See [project repository](https://github.com/hamishmorgan/msi-mpg-491cqp-control)
 ## Credits
 
 ### Prior Art
+
 - **[msigd](https://github.com/couriersud/msigd)** - Original MSI monitor control project (40+ models)
 - **ddcutil** - DDC/CI protocol implementation
 
 ### Our Contributions
+
 1. **KVM control documentation** - First to document USB HID KVM switching
 2. **OLED protection features** - Discovered screen protection settings
 3. **Timing notes** - Collected measured response timings and quirks (see protocol docs)

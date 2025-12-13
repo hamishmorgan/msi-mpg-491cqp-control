@@ -32,6 +32,7 @@ The MSI MPG 491CQP monitor uses a custom ASCII-based protocol over USB HID for a
 ### Discovery Method
 
 This protocol was reverse engineered through:
+
 1. **Decompilation** - MSI Gaming Intelligence .NET application (MonitorControlLibrary.dll)
 2. **USB Packet Capture** - Wireshark/USBPcap analysis
 3. **Protocol Analysis** - Command format extraction and testing
@@ -53,6 +54,7 @@ Device Name: "MSI Gaming Controller"
 ### HID Report Descriptor
 
 The device uses a simple HID report structure:
+
 - **Report ID:** 0x01 (CRITICAL - must be 0x01, not 0x00!)
 - **Report Type:** Output Report (host to device)
 - **Report Size:** 64 bytes payload
@@ -72,11 +74,13 @@ SUBSYSTEM=="usb", ATTRS{idVendor}=="1462", ATTRS{idProduct}=="3fa4", MODE="0666"
 ### Opening the Device
 
 **Linux (hidapi):**
+
 ```c
 hid_device *device = hid_open(0x1462, 0x3FA4, NULL);
 ```
 
 **Python (hidapi):**
+
 ```python
 import hid
 device = hid.device()
@@ -101,6 +105,7 @@ Bytes N+1-64: Zero padding
 ```
 
 **Example (KVM Auto mode):**
+
 ```
 Offset  Hex                                              ASCII
 ------  -----------------------------------------------  ---------------
@@ -124,6 +129,7 @@ Commands use an ASCII text protocol with three primary formats:
 **Common pitfall:** because most feature codes begin with `00`, many commands look like `5800...` on the wire. That `00` is part of the **feature code**, not a fixed prefix.
 
 **Examples:**
+
 ```
 5800110\r  - GET feature 0x11 (current mode)
 5800600\r  - GET feature 0x60 (input source)
@@ -132,6 +138,7 @@ Commands use an ASCII text protocol with three primary formats:
 
 **Feature Code Encoding:**
 Feature codes are encoded as ASCII characters, NOT binary. The characters may represent:
+
 - Hex digits: 0-9, A-F
 - Special symbols: `<`, `>`, `:`, `;`, `=`, `?` (ASCII 0x3A-0x3F)
 
@@ -147,6 +154,7 @@ Feature codes are encoded as ASCII characters, NOT binary. The characters may re
 - `\r` = Carriage return terminator (0x0D)
 
 **Examples:**
+
 ```
 5b008>0000\r  - SET KVM mode to Auto (0)
 5b008>0001\r  - SET KVM mode to Upstream (1)
@@ -160,6 +168,7 @@ Some feature codes include `>` because MSI encodes hex `E` as `>` (each nibble i
 For example, the KVM mode feature is `008>0` (hex `0x08E0`).
 
 These are normal SET commands; the `>` is part of the **feature code**, not a delimiter.
+
 ```
 5b008>0VVV\r - KVM mode (VVV = 000/001/002)
 5b008>1VVV\r - HDMI1 KVM setting (VVV = 000-999)
@@ -174,6 +183,7 @@ These are normal SET commands; the `>` is part of the **feature code**, not a de
 Some commands don't follow GET/SET format:
 
 **Example (Periodic Polling):**
+
 ```
 6800;30\r  - Unknown status/keepalive command (observed every ~1 second)
 ```
@@ -181,6 +191,7 @@ Some commands don't follow GET/SET format:
 ### Command Sending
 
 **Low-Level (C/hidapi):**
+
 ```c
 uint8_t report[65] = {0};
 report[0] = 0x01;  // Report ID
@@ -189,6 +200,7 @@ int result = hid_write(device, report, 65);
 ```
 
 **Python Example:**
+
 ```python
 def send_command(device, command_str):
     """Send ASCII command via HID"""
@@ -202,11 +214,13 @@ def send_command(device, command_str):
 ### Command Timing
 
 From captured traffic analysis:
+
 - **Periodic polling:** Every ~1 second
 - **Command spacing:** ~10-50ms between commands
 - **Pre-command sequence:** Multiple GETs before SET (see below)
 
 **Typical Command Sequence (KVM Mode Change):**
+
 ```
 Time(ms)   Command        Purpose
 --------   -----------    -------------------------
@@ -358,6 +372,7 @@ Format: `5b{feature_5chars}{value}\r`
 **Status**: ✅ **DOCUMENTED** (verified 2025-12-06)
 
 Responses use HID Input Reports:
+
 - **Report ID**: 0x01 (same as output)
 - **Data Format**: ASCII text with `\r` terminator
 - **Timing**: Immediate response (~200-250ms per command)
@@ -370,12 +385,14 @@ Responses use HID Input Reports:
 Format: `5b{feature}{value}\r`
 
 **Structure**:
+
 - Prefix: `5b` (fixed)
 - Feature code: 5 ASCII characters (hex-encoded)
 - Value: variable length, feature-dependent (often 3-digit ASCII decimal)
 - Terminator: `\r` (0x0D)
 
 **Example**:
+
 ```python
 # Query brightness (feature 00400)
 Command:  "5800400\r"
@@ -393,11 +410,13 @@ Response: "5b00400070\r"  # Brightness = 70
 Format: `5600+\r`
 
 **Structure**:
+
 - Prefix: `5600` (fixed)
 - Status: `+` (success) or `-` (error)
 - Terminator: `\r`
 
 **Example**:
+
 ```python
 # Set brightness to 50 (feature 00400)
 Command:  "5b00400050\r"
@@ -412,6 +431,7 @@ Response: "5600+\r"  # Success acknowledgment
 ### Response Timing
 
 From empirical testing:
+
 - **Single command**: ~200–250ms typical processing time
 - **Back-to-back commands**: The protocol does not require a fixed inter-command delay (this project does not enforce one), but some settings may apply asynchronously
 - **Read timeout**: 1000ms recommended
@@ -620,11 +640,13 @@ int main() {
 **Problem:** Monitor provides NO error feedback for invalid commands.
 
 **Implications:**
+
 - Commands with wrong Report ID (0x00 instead of 0x01) are silently ignored
 - Invalid feature codes cause no errors
 - Malformed commands are dropped
 
 **Best Practices:**
+
 1. Always use Report ID 0x01
 2. Validate command format before sending
 3. Test commands with known-working values first
@@ -633,6 +655,7 @@ int main() {
 ### Debugging
 
 **Check device access:**
+
 ```bash
 # Linux
 ls -l /dev/hidraw*
@@ -643,6 +666,7 @@ udevadm info /dev/hidraw2 | grep DEVNAME
 ```
 
 **Verify packet format:**
+
 ```python
 # Log packet before sending
 report = bytearray(65)
@@ -653,6 +677,7 @@ print(f"Packet: {report[:15].hex(' ')}")
 ```
 
 **Test with known-working command:**
+
 ```python
 # KVM Auto mode is verified working
 send_command("5b008>0000")  # Should work if setup is correct
@@ -674,6 +699,7 @@ send_command("5b008>0000")  # Should work if setup is correct
 **File:** `USBPcap3.pcapng` (2.8 MB, 44,079 packets, 90.1 seconds)
 
 **Key Findings:**
+
 - Frame 5648: `5b008>0001\r` (KVM Upstream) - **VERIFIED WORKING**
 - Frame 5954: `5b008>0000\r` (KVM Auto) - **VERIFIED WORKING**
 - Periodic polling: `6800;30\r` and `5800110\r` every ~1 second

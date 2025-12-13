@@ -23,6 +23,7 @@ Switch to sleeping PC → No video → USB doesn't switch → Can't wake with ke
 #### Setup
 
 1. **Enable WoL on each computer:**
+
    ```bash
    # Find network interface
    ip link
@@ -34,11 +35,13 @@ Switch to sleeping PC → No video → USB doesn't switch → Can't wake with ke
    ```
 
 2. **Install wakeonlan:**
+
    ```bash
    sudo apt install wakeonlan
    ```
 
 3. **Get MAC addresses:**
+
    ```bash
    ip link show | grep ether
    ```
@@ -76,10 +79,12 @@ msi-cli set input_source 1
 ```
 
 **Pros:**
+
 - Works reliably once configured
 - No manual intervention after setup
 
 **Cons:**
+
 - Requires WoL setup on each PC
 - Needs network connectivity
 - Doesn't work if PC network is off
@@ -91,20 +96,24 @@ msi-cli set input_source 1
 **Set KVM to specific upstream port via OSD**
 
 #### When to Use
+
 - One computer is always primary
 - Other computers stay awake
 - Don't mind occasional OSD adjustments
 
 #### Setup
+
 1. Go into monitor OSD
 2. Set KVM to "Upstream" (current port) or "Type-C"
 3. USB stays on that port regardless of video
 
 **Pros:**
+
 - No software needed
 - Works 100% reliably
 
 **Cons:**
+
 - Have to change via OSD when switching primary computer
 - Defeats automatic USB switching
 
@@ -122,10 +131,12 @@ sudo systemctl mask sleep.target suspend.target
 ```
 
 **Pros:**
+
 - Simple
 - No additional setup
 
 **Cons:**
+
 - Higher power consumption
 - Not environmentally friendly
 - Doesn't help with shut down computers
@@ -143,6 +154,7 @@ sudo systemctl mask sleep.target suspend.target
    - Configure MAC addresses in script
 
 2. **Daily use:**
+
    ```bash
    ./msi-kvm-wake.sh hdmi2  # Just works!
    ```
@@ -170,6 +182,7 @@ wakeonlan AA:BB:CC:DD:EE:FF
    - Enable "Resume by PCI/PCIe Device"
 
 2. **Network driver not configured**
+
    ```bash
    sudo ethtool eth0 | grep Wake-on
    # Should show: Wake-on: g

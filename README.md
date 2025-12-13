@@ -79,6 +79,7 @@ cargo run --bin msi-cli -- set fps_counter on
 ### Prerequisites
 
 **Linux:**
+
 ```bash
 # Debian/Ubuntu
 sudo apt install libusb-1.0-0-dev pkg-config libudev-dev
@@ -91,6 +92,7 @@ sudo pacman -S libusb systemd
 ```
 
 **macOS:**
+
 ```bash
 # Install Homebrew if needed
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -100,6 +102,7 @@ brew install libusb
 ```
 
 **Windows:**
+
 - No additional dependencies required
 - May need to install USB HID driver (usually automatic)
 
@@ -148,30 +151,38 @@ cargo run --bin msi-cli -- features
 Examples of commonly used features (not exhaustive):
 
 ### Display
+
 - **brightness**, **contrast**, **sharpness**
 - **color_temperature**, **color_red**, **color_green**, **color_blue**
 
 ### Gaming
+
 - **gaming_mode**, **black_equalizer**, **response_time**, **motion_blur_free**
 - **fps_counter**, **crosshair**, **game_timer**, **adaptive_sync**, **night_vision**
 
 ### Input / multi-input
+
 - **input_source**, **auto_scan**
 - **pip_pbp_mode**, **pip_source**, **pip_size**, **pip_location**, **pbp_split**
 
 ### KVM
+
 - **kvm_mode** (Auto / Upstream / Type-C)
 
 ### Audio
+
 - **audio_select**, **audio_volume**, **audio_picture_mode**
 
 ### RGB
+
 - **mystic_light**, **mystic_light_mode**, **rgb_brightness**
 
 ### OLED protection
+
 - **pixel_shift**, **logo_detection**, **multi_logo_detection**
 
 ### System information
+
 - **serial_number**, **display_controller**, **uart_version**, **fw_version**
 
 Run `msi-cli features` for the full list and current values.
@@ -220,16 +231,19 @@ The MSI MPG 491CQP uses a custom ASCII-based protocol over USB HID:
 ### Command Format
 
 **GET Command:**
+
 ```
 [58][feature_5chars]\r
 ```
 
 **SET Command:**
+
 ```
 [5b][feature_5chars][value]\r
 ```
 
 **Examples:**
+
 ```
 GET brightness: 5800400\r
 SET brightness: 5b00400075\r  (sets to 75; values are zero-padded decimal: 075)
@@ -238,6 +252,7 @@ SET brightness: 5b00400075\r  (sets to 75; values are zero-padded decimal: 075)
 ### Feature Code Encoding
 
 Feature codes are 5-hex-digit values (5 nibbles, up to 0xFFFFF) encoded as 5 ASCII characters:
+
 - Each hex digit encoded as ASCII 0x30-0x3F (offset by 0x30)
 - Example: Feature 0x0400 (brightness) → "00400"
   - 0x0 → '0' (0x30)
@@ -248,11 +263,13 @@ Feature codes are 5-hex-digit values (5 nibbles, up to 0xFFFFF) encoded as 5 ASC
 ### Response Format
 
 **GET Response:**
+
 ```
 [5b][feature_5chars][value]\r
 ```
 
 **SET Response:**
+
 ```
 5600+\r  (success)
 5600-\r  (failure)
@@ -273,16 +290,19 @@ See **[docs/protocol/usb-hid-reference.md](docs/protocol/usb-hid-reference.md)**
 ## Documentation
 
 ### User Guides
+
 - **[Usage](docs/guides/usage.md)** - CLI/GUI usage and examples
 - **[Troubleshooting](docs/guides/troubleshooting.md)** - Common issues
 
 ### Developer Documentation
+
 - **[USB HID Protocol](docs/protocol/usb-hid-reference.md)** - Complete protocol spec
 - **[Feature Codes](docs/protocol/MPG491CQP-feature-codes.md)** - MPG 491CQP feature code reference
 - **[Validated Commands](docs/protocol/validated-commands.md)** - Tested command reference
 - **[API Documentation](crates/msi-core/README.md)** - Rust library API
 
 ### Other Guides
+
 - **[Sleep Workarounds](docs/guides/sleep-workarounds.md)** - Solutions for waking sleeping PCs
 
 See **[docs/README.md](docs/README.md)** for complete documentation index.
@@ -292,12 +312,14 @@ See **[docs/README.md](docs/README.md)** for complete documentation index.
 This project builds on extensive reverse engineering work:
 
 ### Method
+
 1. Analysis of [msigd](https://github.com/couriersud/msigd) open-source project
 2. Windows USB packet capture (Wireshark/USBPcap)
 3. Protocol analysis and extensive testing
 4. Comprehensive validation on MPG 491CQP hardware
 
 ### Discoveries
+
 - ✅ **USB HID Protocol** - ASCII protocol reverse-engineered
 - ✅ **66+ Features** - Documented and validated on hardware
 - ✅ **KVM Control** - USB switching modes (Auto/Upstream/Type-C)
@@ -308,10 +330,12 @@ This project builds on extensive reverse engineering work:
 ## Credits & Prior Art
 
 **Protocol Foundation:**
+
 - **[msigd](https://github.com/couriersud/msigd)** by couriersud - Original MSI monitor control (40+ models)
 - Protocol encoding scheme and feature code structure
 
 **Our Contributions:**
+
 - Rust implementation with type safety
 - GUI application with async I/O
 - CLI tool with JSON output and filtering
@@ -322,6 +346,7 @@ This project builds on extensive reverse engineering work:
 - Cross-platform support (Linux, macOS, Windows)
 
 **Tools:**
+
 - **[ddcutil](https://www.ddcutil.com/)** - DDC/CI reference implementation
 - **Wireshark/USBPcap** - USB packet capture and analysis
 - MSI Gaming Intelligence (Windows utility) - Reverse engineering target
@@ -329,6 +354,7 @@ This project builds on extensive reverse engineering work:
 ## Contributing
 
 Contributions welcome! Areas of interest:
+
 - Testing on other MSI monitor models
 - Additional feature discovery
 - GUI improvements

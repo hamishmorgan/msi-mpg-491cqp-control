@@ -2,22 +2,14 @@
   // markdownlint-cli2 configuration
   // https://github.com/DavidAnson/markdownlint-cli2
 
-  // Rule configuration
+  // Rule configuration - only disable rules that are NOT auto-fixable or too noisy
   "config": {
-    "MD012": false,  // No multiple consecutive blank lines
-    "MD013": false,  // Line length
-    "MD022": false,  // Headings should be surrounded by blank lines
-    "MD024": false,  // No duplicate heading content
-    "MD026": false,  // No trailing punctuation in headings
-    "MD029": false,  // Ordered list item prefix
-    "MD031": false,  // Fenced code blocks surrounded by blank lines
-    "MD032": false,  // Lists surrounded by blank lines
-    "MD034": false,  // No bare URLs
-    "MD036": false,  // No emphasis as heading
-    "MD040": false,  // Fenced code blocks should have a language
-    "MD051": false,  // Link fragments should be valid
-    "MD058": false,  // Tables should be surrounded by blank lines
-    "MD060": false   // Table column style (compact/aligned)
+    "MD013": false,  // Line length - too restrictive for prose
+    "MD024": false,  // Duplicate headings - sometimes intentional in different sections
+    "MD034": false,  // Bare URLs - not auto-fixable, and bare URLs are fine
+    "MD036": false,  // Emphasis as heading - sometimes intentional
+    "MD040": false,  // Code blocks need language - not auto-fixable, will fix manually
+    "MD060": false   // Table column style - 590 issues, cosmetic only
   },
 
   // Ignore patterns
@@ -27,4 +19,3 @@
     "temp/"
   ]
 }
-

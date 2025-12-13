@@ -18,6 +18,7 @@
 ## Adding New Features
 
 1. Add constant to `msi-core/src/features/code.rs`:
+
    ```rust
    pub const NEW_FEATURE: Self = Self(0xNNN);
    ```
@@ -31,12 +32,14 @@
 ## Key Types
 
 **FeatureCode** - Use constants, not raw values:
+
 ```rust
 FeatureCode::BRIGHTNESS  // ✓ Good
 FeatureCode::new(0x400)  // ✗ Avoid in application code
 ```
 
 **Monitor** - High-level API:
+
 ```rust
 let monitor = Monitor::open(DeviceIndex::new(0))?;
 monitor.set_feature_by_name("brightness", 75)?;
