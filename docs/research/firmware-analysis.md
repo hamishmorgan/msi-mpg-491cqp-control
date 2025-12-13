@@ -50,7 +50,7 @@ The FOTG210 is an On-The-Go USB controller supporting:
 
 Debug messages found in firmware:
 
-```
+```text
 fotg210: cmd error
 fotg210: cmd abort
 fotg210: reset by host
@@ -79,7 +79,7 @@ fotg210: dma reset by host
 
 **GET Command** (read feature value):
 
-```
+```text
 58{feature_code_5chars}\r
 ```
 
@@ -87,7 +87,7 @@ Example: `5800400\r` reads brightness (0x0400)
 
 **SET Command** (write feature value):
 
-```
+```text
 5b{feature_code_5chars}{value_3digits}\r
 ```
 
@@ -364,7 +364,7 @@ The firmware also supports DDC/CI (Display Data Channel Command Interface) for m
 
 ### Capabilities String
 
-```
+```text
 (prot(monitor)type(lcd)model(FALCON)
  cmds(01 02 03 07 0C 4E F3 E3)
  vcp(02 04 05 06 08 0B 0C 0E 10 12 

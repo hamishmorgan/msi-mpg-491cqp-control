@@ -17,7 +17,7 @@ This document contains **ONLY validated SET commands** with value ranges confirm
 
 ## Command Format
 
-```
+```text
 5b{feature_5chars}{value}\r
 ```
 
@@ -32,7 +32,7 @@ This document contains **ONLY validated SET commands** with value ranges confirm
 
 **HID Packet:**
 
-```
+```text
 Byte 0: 0x01              - Report ID (REQUIRED)
 Byte 1-N: ASCII command   - "5b{feature}{value}\r"
 Byte N+1-64: 0x00         - Zero padding

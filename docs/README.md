@@ -41,14 +41,14 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 
 ### Device Identification
 
-```
+```text
 VID: 0x1462 (MSI)
 PID: 0x3FA4 (MSI Gaming Controller)
 ```
 
 ### Command Format
 
-```
+```text
 GET: [0x01][58][feature_5chars][\r]
 SET: [0x01][5b][feature_5chars][value][\r]   (value is feature-dependent)
 ```
@@ -62,7 +62,7 @@ MSI uses `ASCII_char = hex_digit + 0x30`:
 
 ### Common Features
 
-```
+```text
 00400 - Brightness (0-100)
 00410 - Contrast (0-100)
 00420 - Sharpness (0-5)
@@ -83,7 +83,7 @@ MSI uses `ASCII_char = hex_digit + 0x30`:
 
 ## File Organization
 
-```
+```text
 docs/
 ├── README.md                  # This file
 ├── AGENTS.md                  # Documentation maintenance guide
