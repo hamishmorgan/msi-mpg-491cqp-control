@@ -54,31 +54,24 @@ msi-mpg-491cqp-control/
 │   │       ├── polling.rs               # Response handling
 │   │       └── state.rs                 # Application state
 │   │
-│   └── msi-integration-tests/           # Hardware integration tests
+│   └── msi-hwtest/                      # Hardware validation tool
 │
 ├── docs/                                # Documentation
 │   ├── protocol/                        # Protocol specifications
-│   │   ├── usb-hid-reference.md         # Complete protocol spec
-│   │   ├── usb-hid-command-reference.md
-│   │   ├── kvm-control.md
-│   │   └── validated-commands.md
-│   ├── research/                        # Research notes
-│   │   ├── protocol-specification.md
-│   │   └── prior-art.md
+│   │   ├── usb-hid-reference.md         # Canonical protocol framing
+│   │   ├── MPG491CQP-feature-codes.md   # Feature code reference
+│   │   └── kvm-control.md               # KVM switching notes
+│   ├── research/                        # Research notes (prior-art, scans)
 │   └── guides/                          # User guides
 │       ├── usage.md
 │       └── troubleshooting.md
 │
-├── scripts/                             # Analysis scripts (Python)
-│   ├── analysis/                        # USB capture analysis
-│   └── exploratory/                     # Protocol exploration
-│
-├── tests/                               # Python test scripts (legacy)
-├── tools/                               # Python tools (legacy)
+├── scripts/shell/                       # Shell helper scripts
 │
 ├── data/                                # Research data
-│   ├── captures/                        # USB packet captures
-│   ├── test-results/                    # Test output JSON
+│   ├── captures/                        # USB packet captures (pcapng)
+│   ├── analysis/                        # Processed CSV/JSON outputs
+│   ├── test-results/                    # Hardware test output
 │   └── vendor/                          # Vendor reference data
 │
 └── config/udev/                         # Linux udev rules
@@ -231,5 +224,5 @@ Constraint::Enum { values: &[0, 1, 2], names: &["Auto", "Upstream", "Type-C"] }
 
 ---
 
-**Last Updated:** 2025-12-08
+**Last Updated:** 2025-12-13
 **Tech Stack:** Rust (hidapi, dioxus, clap)
