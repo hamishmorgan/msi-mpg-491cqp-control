@@ -6,9 +6,9 @@
 pub mod features;
 pub mod groups;
 
-use super::{Definition, FeatureRegistry};
+use super::Definition;
 use crate::device::{ProductId, VendorId};
-use crate::features::{FeatureGroup, FeatureGroupId};
+use crate::features::{FeatureGroup, FeatureGroupId, FeatureRegistry};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 

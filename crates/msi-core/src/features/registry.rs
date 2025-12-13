@@ -4,14 +4,13 @@
 //!
 //! Note: For new code, prefer using `catalog::Definition` which provides
 //! the same lookup functionality but tied to a specific monitor model.
-//! These global statics are kept for backward compatibility.
+//! Global statics (`FEATURE_REGISTRY`, `FEATURE_GROUPS`) are in `catalog`
+//! and re-exported here for backward compatibility.
 
-use super::{Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId};
-use crate::catalog::mpg_491cqp;
+use super::{Category, Feature, FeatureCode};
 use std::collections::HashMap;
-use std::sync::LazyLock;
 
-/// Global feature registry for looking up features by code or name
+/// Feature registry for looking up features by code or name
 pub struct FeatureRegistry {
     features: Vec<Feature>,
     by_code: HashMap<FeatureCode, usize>,
@@ -19,6 +18,27 @@ pub struct FeatureRegistry {
 }
 
 impl FeatureRegistry {
+    /// Create a new registry from a feature list
+    pub fn new(features: Vec<Feature>) -> Self {
+        let by_code: HashMap<_, _> = features
+            .iter()
+            .enumerate()
+            .map(|(idx, f)| (f.code, idx))
+            .collect();
+
+        let by_name: HashMap<_, _> = features
+            .iter()
+            .enumerate()
+            .map(|(idx, f)| (f.name, idx))
+            .collect();
+
+        Self {
+            features,
+            by_code,
+            by_name,
+        }
+    }
+
     /// Get feature by code
     pub fn get(&self, code: &FeatureCode) -> Option<&Feature> {
         self.by_code.get(code).map(|&idx| &self.features[idx])
@@ -75,48 +95,11 @@ impl FeatureRegistry {
     }
 }
 
-/// Global feature registry instance
-///
-/// Note: This uses the MPG 491CQP definition. For monitor-specific lookups,
-/// use `catalog::lookup(pid)` to get the appropriate definition.
-pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> = LazyLock::new(|| {
-    // Delegate to the MPG 491CQP definition
-    let features = mpg_491cqp::features::create_features();
-
-    let by_code: HashMap<_, _> = features
-        .iter()
-        .enumerate()
-        .map(|(idx, f)| (f.code, idx))
-        .collect();
-
-    let by_name: HashMap<_, _> = features
-        .iter()
-        .enumerate()
-        .map(|(idx, f)| (f.name, idx))
-        .collect();
-
-    FeatureRegistry {
-        features,
-        by_code,
-        by_name,
-    }
-});
-
-/// Global feature groups registry
-///
-/// Note: This uses the MPG 491CQP definition. For monitor-specific lookups,
-/// use `catalog::lookup(pid)` to get the appropriate definition.
-pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
-    mpg_491cqp::groups::create_groups()
-        .into_iter()
-        .map(|g| (g.id, g))
-        .collect()
-});
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::value_spec::ValueSpec;
+    use crate::catalog::{FEATURE_GROUPS, FEATURE_REGISTRY};
+    use crate::features::{FeatureGroupId, value_spec::ValueSpec};
 
     #[test]
     fn test_registry_get_by_code() {

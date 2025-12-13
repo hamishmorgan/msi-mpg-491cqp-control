@@ -7,12 +7,17 @@
 //!
 //! Use `lookup()` to find a definition by product ID.
 //! Use `enumerate_monitors()` to find connected supported monitors.
+//!
+//! Global statics `FEATURE_REGISTRY` and `FEATURE_GROUPS` are provided here
+//! for backward compatibility (they use the MPG 491CQP definition).
 
 pub mod mpg_491cqp;
 
 use crate::device::{HidDevice, ProductId, VendorId};
 use crate::error::{Error, Result};
-use crate::features::{Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId};
+use crate::features::{
+    Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId, FeatureRegistry,
+};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -109,87 +114,31 @@ impl std::fmt::Debug for Definition {
     }
 }
 
-/// Internal feature registry for a definition
-pub struct FeatureRegistry {
-    features: Vec<Feature>,
-    by_code: HashMap<FeatureCode, usize>,
-    by_name: HashMap<&'static str, usize>,
-}
+// =============================================================================
+// Global statics for backward compatibility
+// =============================================================================
 
-impl FeatureRegistry {
-    /// Create a new registry from a feature list
-    pub fn new(features: Vec<Feature>) -> Self {
-        let by_code: HashMap<_, _> = features
-            .iter()
-            .enumerate()
-            .map(|(idx, f)| (f.code, idx))
-            .collect();
+/// Global feature registry instance (uses MPG 491CQP definition)
+///
+/// For monitor-specific lookups, prefer using `catalog::lookup(pid)`
+/// to get the appropriate `Definition`.
+pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
+    LazyLock::new(|| FeatureRegistry::new(mpg_491cqp::features::create_features()));
 
-        let by_name: HashMap<_, _> = features
-            .iter()
-            .enumerate()
-            .map(|(idx, f)| (f.name, idx))
-            .collect();
+/// Global feature groups registry (uses MPG 491CQP definition)
+///
+/// For monitor-specific lookups, prefer using `catalog::lookup(pid)`
+/// to get the appropriate `Definition`.
+pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
+    mpg_491cqp::groups::create_groups()
+        .into_iter()
+        .map(|g| (g.id, g))
+        .collect()
+});
 
-        Self {
-            features,
-            by_code,
-            by_name,
-        }
-    }
-
-    /// Get feature by code
-    pub fn get(&self, code: &FeatureCode) -> Option<&Feature> {
-        self.by_code.get(code).map(|&idx| &self.features[idx])
-    }
-
-    /// Get feature by name
-    pub fn get_by_name(&self, name: &str) -> Option<&Feature> {
-        self.by_name.get(name).map(|&idx| &self.features[idx])
-    }
-
-    /// Get all features
-    pub fn all(&self) -> &[Feature] {
-        &self.features
-    }
-
-    /// Get features by category
-    pub fn by_category(&self, category: Category) -> Vec<&Feature> {
-        self.features
-            .iter()
-            .filter(|f| f.category == category)
-            .collect()
-    }
-
-    /// Get all writable features
-    pub fn writable(&self) -> Vec<&Feature> {
-        self.features.iter().filter(|f| !f.read_only).collect()
-    }
-
-    /// Get all read-only features
-    pub fn read_only(&self) -> Vec<&Feature> {
-        self.features.iter().filter(|f| f.read_only).collect()
-    }
-
-    /// Filter features by category and/or search query
-    pub fn filter(&self, category: Option<Category>, search: &str) -> Vec<&Feature> {
-        let mut features: Vec<&Feature> = if let Some(cat) = category {
-            self.by_category(cat)
-        } else {
-            self.features.iter().collect()
-        };
-
-        if !search.is_empty() {
-            let query = search.to_lowercase();
-            features.retain(|f| {
-                f.name.to_lowercase().contains(&query)
-                    || f.description.to_lowercase().contains(&query)
-            });
-        }
-
-        features
-    }
-}
+// =============================================================================
+// Lookup functions
+// =============================================================================
 
 /// Look up a monitor definition by USB Product ID
 ///

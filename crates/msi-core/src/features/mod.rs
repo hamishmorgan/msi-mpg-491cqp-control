@@ -27,5 +27,8 @@ pub use feature::Feature;
 pub use group::{FeatureGroup, FeatureGroupId, SubFeature};
 pub use input_kind::InputKind;
 pub use parsed_input::ParsedInput;
-pub use registry::{FEATURE_GROUPS, FEATURE_REGISTRY, FeatureRegistry};
+pub use registry::FeatureRegistry;
 pub use value_spec::ValueSpec;
+
+// Re-export global statics from catalog for backward compatibility
+pub use crate::catalog::{FEATURE_GROUPS, FEATURE_REGISTRY};
