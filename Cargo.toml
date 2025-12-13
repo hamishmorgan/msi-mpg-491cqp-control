@@ -25,3 +25,7 @@ cargo-husky = { version = "1", features = [
   "run-cargo-clippy",
   "run-cargo-test",
 ] }
+
+# Faster incremental builds on macOS by not bundling debug info into binary
+[profile.dev]
+split-debuginfo = "unpacked"
