@@ -1,4 +1,4 @@
-//! Feature types and registry
+//! Feature types and definitions
 //!
 //! This module provides:
 //! - `FeatureCode` - Type-safe feature code identifiers
@@ -16,7 +16,6 @@ mod feature;
 mod group;
 mod input_kind;
 mod parsed_input;
-pub mod registry;
 pub mod value_spec;
 
 // Re-export core types
@@ -27,5 +26,4 @@ pub use feature::Feature;
 pub use group::{FeatureGroup, FeatureGroupId, SubFeature};
 pub use input_kind::InputKind;
 pub use parsed_input::ParsedInput;
-pub use registry::FeatureRegistry;
 pub use value_spec::ValueSpec;
