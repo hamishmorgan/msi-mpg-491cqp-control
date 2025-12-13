@@ -66,9 +66,7 @@ msi-mpg-491cqp-control/
 │       └── troubleshooting.md
 │
 ├── data/                                # Research data
-│   ├── captures/                        # USB packet captures (pcapng)
 │   ├── analysis/                        # Processed CSV/JSON outputs
-│   ├── test-results/                    # Hardware test output
 │   └── vendor/                          # Vendor reference data
 │
 └── config/udev/                         # Linux udev rules
