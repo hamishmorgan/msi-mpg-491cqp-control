@@ -94,11 +94,8 @@ Response: 5600+\r  (Success)
 
 ### USB HID Report Format
 
-Commands are sent with Report ID `0x01`:
-
-```cpp
-std::string cmd("\001" + prefix + "\r");
-```
+Commands are sent with Report ID `0x01` (byte value `\x01`) prepended to the
+ASCII command string, followed by carriage return (`\r`).
 
 ---
 
