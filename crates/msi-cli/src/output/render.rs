@@ -4,7 +4,7 @@
 //! The core library provides basic text representation via `as_text()`,
 //! but the CLI can render values with ANSI colors, checkmarks, etc.
 
-use msi_core::values::{AnyValue, Value};
+use msi_core::values::{AnyValue, WireCodec};
 
 /// Format an AnyValue for CLI display
 ///

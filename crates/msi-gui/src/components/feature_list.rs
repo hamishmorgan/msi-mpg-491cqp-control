@@ -6,7 +6,7 @@ use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, MonitorCommand};
 use dioxus::prelude::*;
 use msi_core::features::{Category, FEATURE_GROUPS, Feature};
-use msi_core::values::{AnyValue, Value};
+use msi_core::values::{AnyValue, WireCodec};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 

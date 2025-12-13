@@ -25,14 +25,14 @@ pub use percentage::WirePercentage;
 pub use raw::RawBytes;
 pub use triple::Triple;
 
-/// A semantic value that can encode/decode from wire format.
+/// Wire encoding/decoding for value types.
 ///
-/// This trait defines the minimal interface for value types.
-/// Each type handles its own encoding/decoding logic.
+/// This trait defines how values are serialized to and from the USB HID wire format.
+/// Each concrete type handles its own encoding/decoding logic.
 ///
 /// NOTE: No Display impl required here - rendering is layer-specific.
 /// Core provides `as_text()` for basic output; GUI/CLI handle rich formatting.
-pub trait Value: Clone + Send + Sync + std::fmt::Debug {
+pub trait WireCodec: Clone + Send + Sync + std::fmt::Debug {
     /// Decode from wire bytes
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError>
     where

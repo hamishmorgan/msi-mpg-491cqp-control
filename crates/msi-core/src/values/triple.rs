@@ -1,6 +1,6 @@
 //! Triple value type for RGB-style composite values
 
-use super::{DecodeError, Value};
+use super::{DecodeError, WireCodec};
 
 /// Three related values, typically for RGB color adjustments.
 ///
@@ -87,7 +87,7 @@ impl Triple {
     }
 }
 
-impl Value for Triple {
+impl WireCodec for Triple {
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
         Self::from_wire_bounded(bytes, 0, 100)
     }

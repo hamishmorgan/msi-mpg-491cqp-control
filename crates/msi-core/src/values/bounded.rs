@@ -1,6 +1,6 @@
 //! Bounded integer value type with arbitrary range
 
-use super::{DecodeError, Value};
+use super::{DecodeError, WireCodec};
 
 /// An integer value with explicit min/max bounds.
 ///
@@ -67,7 +67,7 @@ impl BoundedValue {
     }
 }
 
-impl Value for BoundedValue {
+impl WireCodec for BoundedValue {
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
         // Without range context, accept any u16
         Self::from_wire_ranged(bytes, 0, u16::MAX)

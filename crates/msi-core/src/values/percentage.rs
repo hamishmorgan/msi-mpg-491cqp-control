@@ -3,7 +3,7 @@
 //! This type implements the `Value` trait for encoding/decoding percentage
 //! values to/from the USB HID wire format.
 
-use super::{DecodeError, Value};
+use super::{DecodeError, WireCodec};
 
 /// A percentage value in the range 0-100 for wire encoding.
 ///
@@ -31,7 +31,7 @@ impl WirePercentage {
     }
 }
 
-impl Value for WirePercentage {
+impl WireCodec for WirePercentage {
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
         let s = std::str::from_utf8(bytes)?.trim_matches(['\0', '\r', ' ']);
         if s.is_empty() {
