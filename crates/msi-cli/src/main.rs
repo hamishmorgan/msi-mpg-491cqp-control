@@ -159,7 +159,7 @@ fn main() -> Result<()> {
             category,
             writable,
             readable,
-        } => cmd_features(category, writable, readable, no_color, json),
+        } => cmd_features(device_index, category, writable, readable, no_color, json),
         Command::DangerouslyReadRawFeature {
             code,
             compact,

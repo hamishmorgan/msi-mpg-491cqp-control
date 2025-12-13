@@ -10,7 +10,6 @@ mod state;
 
 use components::{Header, SearchBar, Sidebar, render_feature_list};
 use dioxus::prelude::*;
-use msi_core::catalog::Catalog;
 use polling::{Debouncer, apply_response, process_refresh_queue, try_dismiss_errors};
 use state::{AppState, IoCommand, IoResponse};
 use std::sync::mpsc::{self, Sender};
@@ -47,18 +46,20 @@ fn App() -> Element {
         });
 
         // Spawn the response handler coroutine with access to cmd_tx for queue processing
+        // It will queue initial refresh when the monitor connects
         spawn_response_handler(resp_rx, state, debouncer, cmd_tx.clone());
-
-        // Queue initial refresh of all features
-        queue_all_features(&mut state.write(), &cmd_tx);
 
         cmd_tx
     });
 
     let current_state = state.read();
-    let features = Catalog::new()
-        .default_feature_registry()
-        .filter(current_state.selected_category, &current_state.search_query);
+    // Get features from the connected monitor's definition (if connected)
+    let features: Vec<_> = current_state
+        .definition
+        .map(|def| {
+            def.filter_features(current_state.selected_category, &current_state.search_query)
+        })
+        .unwrap_or_default();
 
     rsx! {
         style { {include_str!("style.css")} }
@@ -113,6 +114,12 @@ fn App() -> Element {
 /// Composite groups are queued as groups (one read, all sub-features decoded).
 /// Regular features are queued individually.
 fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<IoCommand>) {
+    // Only queue if we have a connected monitor with a definition
+    let Some(definition) = state.definition else {
+        tracing::debug!("Cannot queue features: no monitor connected yet");
+        return;
+    };
+
     tracing::info!("Refreshing all features");
     state.reset_refresh();
 
@@ -120,18 +127,14 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<IoCommand>) {
     let mut feature_count = 0;
     let mut group_count = 0;
 
-    let catalog = Catalog::new();
-    let registry = catalog.default_feature_registry();
-    let groups = catalog.default_feature_groups();
-
-    for feature in registry.all() {
+    for feature in definition.features() {
         // Check if feature belongs to a composite group with sub-features
         if let Some(group_id) = feature.group {
             if processed_groups.contains(&group_id) {
                 continue;
             }
 
-            if let Some(group) = groups.get(&group_id)
+            if let Some(group) = definition.get_group(group_id)
                 && !group.sub_features.is_empty()
             {
                 processed_groups.insert(group_id);
@@ -186,9 +189,14 @@ fn spawn_response_handler(
                 response = resp_rx.recv() => {
                     match response {
                         Some(resp) => {
+                            let is_connected = matches!(resp, IoResponse::Connected { .. });
                             let mut app_state = state.write();
                             let should_process_queue = apply_response(&mut app_state, resp);
-                            if should_process_queue {
+
+                            // When newly connected, queue all features for refresh
+                            if is_connected {
+                                queue_all_features(&mut app_state, &cmd_tx);
+                            } else if should_process_queue {
                                 process_refresh_queue(&mut app_state, &cmd_tx);
                             }
                         }

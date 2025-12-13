@@ -40,7 +40,6 @@
 
 use clap::{Parser, ValueEnum};
 use colored::*;
-use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::{Category, FeatureCode, SubFeature, ValueSpec};
 use msi_core::logging::init_logging_with_default;
@@ -153,8 +152,21 @@ fn main() {
     println!("{}", "=".repeat(50).bright_black());
     println!();
 
-    // Generate all test cases
-    let all_tests = generate_test_cases();
+    // Open monitor first (needed to get its definition for test generation)
+    println!("Opening monitor {}...", args.monitor);
+    let mut monitor = match Monitor::open(DeviceIndex::new(args.monitor)) {
+        Ok(m) => {
+            println!("{} Monitor opened successfully\n", "✓".green());
+            m
+        }
+        Err(e) => {
+            eprintln!("{} Failed to open monitor: {}", "✗".red(), e);
+            std::process::exit(1);
+        }
+    };
+
+    // Generate all test cases from the connected monitor's definition
+    let all_tests = generate_test_cases(monitor.definition());
 
     // Apply filters
     let filtered_tests = filter_tests(&all_tests, &args);
@@ -168,19 +180,6 @@ fn main() {
         println!("{}", "No tests match the specified filters".yellow());
         return;
     }
-
-    // Open monitor
-    println!("Opening monitor {}...", args.monitor);
-    let mut monitor = match Monitor::open(DeviceIndex::new(args.monitor)) {
-        Ok(m) => {
-            println!("{} Monitor opened successfully\n", "✓".green());
-            m
-        }
-        Err(e) => {
-            eprintln!("{} Failed to open monitor: {}", "✗".red(), e);
-            std::process::exit(1);
-        }
-    };
 
     // Run tests
     println!("Running {} test(s)...\n", filtered_tests.len());
@@ -201,18 +200,14 @@ fn main() {
     print_results(&results);
 }
 
-fn generate_test_cases() -> Vec<TestCase> {
+fn generate_test_cases(definition: &msi_core::catalog::Definition) -> Vec<TestCase> {
     let mut tests = Vec::new();
 
-    let catalog = Catalog::new();
-    let registry = catalog.default_feature_registry();
-    let groups = catalog.default_feature_groups();
-
-    // For each feature in the registry
-    for feature in registry.all() {
+    // For each feature in the monitor's definition
+    for feature in definition.features() {
         let group_name = feature
             .group
-            .and_then(|group_id| groups.get(&group_id).map(|g| g.name.to_string()));
+            .and_then(|group_id| definition.get_group(group_id).map(|g| g.name.to_string()));
 
         // Check if this feature is the parent of sub-features
         // A feature is composite if:
@@ -220,7 +215,7 @@ fn generate_test_cases() -> Vec<TestCase> {
         // 2. That group has sub-features
         // 3. This feature's code matches the parent_code of those sub-features
         let is_composite = feature.group.is_some_and(|group_id| {
-            groups.get(&group_id).is_some_and(|g| {
+            definition.get_group(group_id).is_some_and(|g| {
                 !g.sub_features.is_empty()
                     && g.sub_features
                         .iter()
@@ -231,7 +226,7 @@ fn generate_test_cases() -> Vec<TestCase> {
         if is_composite {
             // Generate tests for sub-features
             if let Some(group_id) = feature.group
-                && let Some(group) = groups.get(&group_id)
+                && let Some(group) = definition.get_group(group_id)
             {
                 for sub_feature in &group.sub_features {
                     generate_sub_feature_tests(
@@ -741,29 +736,31 @@ fn run_tests(
 }
 
 fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
-    let catalog = Catalog::new();
-    let registry = catalog.default_feature_registry();
-    let groups = catalog.default_feature_groups();
+    let definition = monitor.definition();
 
     match test.operation {
         TestOperation::Read => {
             // Determine if this is a sub-feature by checking if this feature is the parent
-            let is_sub_feature =
-                if let Some(group_id) = registry.get(&test.feature_code).and_then(|f| f.group) {
-                    groups.get(&group_id).is_some_and(|g| {
-                        !g.sub_features.is_empty()
-                            && g.sub_features
-                                .iter()
-                                .any(|sf| sf.parent_code == test.feature_code)
-                    })
-                } else {
-                    false
-                };
+            let is_sub_feature = if let Some(group_id) = definition
+                .get_feature(&test.feature_code)
+                .and_then(|f| f.group)
+            {
+                definition.get_group(group_id).is_some_and(|g| {
+                    !g.sub_features.is_empty()
+                        && g.sub_features
+                            .iter()
+                            .any(|sf| sf.parent_code == test.feature_code)
+                })
+            } else {
+                false
+            };
 
             if is_sub_feature {
                 // Read sub-feature
-                if let Some(group_id) = registry.get(&test.feature_code).and_then(|f| f.group)
-                    && let Some(group) = groups.get(&group_id)
+                if let Some(group_id) = definition
+                    .get_feature(&test.feature_code)
+                    .and_then(|f| f.group)
+                    && let Some(group) = definition.get_group(group_id)
                 {
                     // Find the sub-feature
                     for sub_feature in &group.sub_features {
@@ -817,22 +814,26 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
         }
         TestOperation::Write => {
             // Determine if this is a sub-feature by checking if this feature is the parent
-            let is_sub_feature =
-                if let Some(group_id) = registry.get(&test.feature_code).and_then(|f| f.group) {
-                    groups.get(&group_id).is_some_and(|g| {
-                        !g.sub_features.is_empty()
-                            && g.sub_features
-                                .iter()
-                                .any(|sf| sf.parent_code == test.feature_code)
-                    })
-                } else {
-                    false
-                };
+            let is_sub_feature = if let Some(group_id) = definition
+                .get_feature(&test.feature_code)
+                .and_then(|f| f.group)
+            {
+                definition.get_group(group_id).is_some_and(|g| {
+                    !g.sub_features.is_empty()
+                        && g.sub_features
+                            .iter()
+                            .any(|sf| sf.parent_code == test.feature_code)
+                })
+            } else {
+                false
+            };
 
             if is_sub_feature {
                 // Write sub-feature
-                if let Some(group_id) = registry.get(&test.feature_code).and_then(|f| f.group)
-                    && let Some(group) = groups.get(&group_id)
+                if let Some(group_id) = definition
+                    .get_feature(&test.feature_code)
+                    .and_then(|f| f.group)
+                    && let Some(group) = definition.get_group(group_id)
                 {
                     // Find the sub-feature
                     for sub_feature in &group.sub_features {

@@ -2,7 +2,6 @@
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
-use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::FeatureCode;
 use msi_core::monitor::Monitor;
@@ -52,8 +51,8 @@ fn gather_info(monitor: &Monitor) -> Result<MonitorInfoDisplay> {
         .ok()
         .map(|v| format!("V{}", v));
 
-    // Gather feature statistics from registry
-    let all_features = Catalog::new().default_feature_registry().all();
+    // Gather feature statistics from this monitor's definition
+    let all_features = monitor.definition().features();
     let writable = all_features.iter().filter(|f| !f.read_only).count();
     let readonly = all_features.iter().filter(|f| f.read_only).count();
 

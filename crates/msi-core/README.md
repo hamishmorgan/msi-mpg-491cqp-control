@@ -18,7 +18,6 @@ This is the core library that powers the `msi-cli` CLI and `msi-gui` application
 ```rust
 use msi_core::monitor::Monitor;
 use msi_core::device::DeviceIndex;
-use msi_core::catalog::Catalog;
 
 // Open the first MSI monitor
 let monitor = Monitor::open(DeviceIndex::new(0))?;
@@ -28,9 +27,8 @@ let info = monitor.info();
 println!("Model: {}", monitor.name());
 println!("Firmware: {}", info.firmware_version);
 
-// Get brightness
-let registry = Catalog::new().default_feature_registry();
-let brightness_feature = registry.get_by_name("brightness").unwrap();
+// Get feature definition and current value
+let brightness_feature = monitor.definition().get_feature_by_name("brightness").unwrap();
 let brightness = monitor.get_feature(brightness_feature.code)?;
 println!("Current brightness: {}", brightness);
 
@@ -64,27 +62,29 @@ monitor.set_feature(feature_code, value)?;
 monitor.set_from_string("brightness", "75%")?;
 ```
 
-### Feature Registry
+### Feature Discovery
 
 ```rust
-use msi_core::catalog::Catalog;
+use msi_core::monitor::Monitor;
+use msi_core::device::DeviceIndex;
 use msi_core::features::Category;
 
-let registry = Catalog::new().default_feature_registry();
+let monitor = Monitor::open(DeviceIndex::new(0))?;
+let definition = monitor.definition();
 
 // Look up feature by name
-let feature = registry.get_by_name("brightness").unwrap();
+let feature = definition.get_feature_by_name("brightness").unwrap();
 println!("Code: {}", feature.code);
 println!("Description: {}", feature.description);
 println!("Read-only: {}", feature.read_only);
 
-// Get all features
-for feature in registry.all() {
+// Get all features for this monitor
+for feature in definition.features() {
     println!("{}: {}", feature.name, feature.description);
 }
 
 // Filter by category
-for feature in registry.by_category(Category::Gaming) {
+for feature in definition.features_by_category(Category::Gaming) {
     println!("{}", feature.name);
 }
 ```

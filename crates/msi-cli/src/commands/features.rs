@@ -2,7 +2,6 @@
 
 use comfy_table::{Attribute, Cell, Color, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
-use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::{Category, ValueSpec};
 use msi_core::monitor::Monitor;
@@ -42,13 +41,17 @@ fn format_spec_constraint(spec: &ValueSpec, read_only: bool) -> String {
 }
 
 pub fn cmd_features(
+    device_index: DeviceIndex,
     category_filter: Option<String>,
     writable_only: bool,
     readable_only: bool,
     no_color: bool,
     json_output: bool,
 ) -> Result<()> {
-    let registry = Catalog::new().default_feature_registry();
+    // Must connect to monitor to get its feature list
+    let monitor = Monitor::open(device_index)?;
+    let definition = monitor.definition();
+
     let mut features = if let Some(cat_str) = category_filter {
         let category = match cat_str.to_lowercase().as_str() {
             "display" => Category::Display,
@@ -68,9 +71,9 @@ pub fn cmd_features(
                 )));
             }
         };
-        registry.by_category(category)
+        definition.features_by_category(category)
     } else {
-        registry.all().iter().collect()
+        definition.features().iter().collect()
     };
 
     // Filter by read/write status
@@ -96,8 +99,7 @@ pub fn cmd_features(
         return output_features_json(&features);
     }
 
-    // Try to open monitor to get current values
-    let monitor = Monitor::open(DeviceIndex::new(0)).ok();
+    // Use the already-opened monitor for current values
 
     let mut table = Table::new();
     table.set_content_arrangement(ContentArrangement::Dynamic);
@@ -133,48 +135,44 @@ pub fn cmd_features(
             }
             processed_groups.insert(group_id);
 
-            // Get the group from registry
-            if let Some(group) = Catalog::new().default_feature_groups().get(&group_id)
+            // Get the group from this monitor's definition
+            if let Some(group) = definition.get_group(group_id)
                 && !group.sub_features.is_empty()
             {
                 // This is a composite feature group - show sub-features instead
-                display_composite_group(&mut table, group, monitor.as_ref(), no_color);
+                display_composite_group(&mut table, group, Some(&monitor), no_color);
                 continue;
             }
         }
 
         // Get current value with color coding
-        let (current_val, value_color) = if let Some(ref mon) = monitor {
-            match mon.get_feature(feature.code) {
-                Ok(val) => {
-                    // Try to get enum name if applicable
-                    let text = if let Some(name) = feature.spec.enum_name(val) {
-                        format!("{} ({})", val, name)
-                    } else {
-                        format!("{}", val)
-                    };
-                    // Green for successfully read values
-                    (text, Some(Color::Green))
-                }
-                Err(e) => {
-                    // Show specific reason for N/A with yellow/dim colors
-                    use msi_core::Error;
-                    match e {
-                        Error::UnsupportedFeature(_) => {
-                            ("N/A (not supported)".to_string(), Some(Color::DarkYellow))
-                        }
-                        Error::DeviceDisconnected => {
-                            ("N/A (disconnected)".to_string(), Some(Color::Yellow))
-                        }
-                        Error::CommandRejected { .. } => {
-                            ("N/A (rejected)".to_string(), Some(Color::Yellow))
-                        }
-                        _ => ("N/A (error)".to_string(), Some(Color::Red)),
+        let (current_val, value_color) = match monitor.get_feature(feature.code) {
+            Ok(val) => {
+                // Try to get enum name if applicable
+                let text = if let Some(name) = feature.spec.enum_name(val) {
+                    format!("{} ({})", val, name)
+                } else {
+                    format!("{}", val)
+                };
+                // Green for successfully read values
+                (text, Some(Color::Green))
+            }
+            Err(e) => {
+                // Show specific reason for N/A with yellow/dim colors
+                use msi_core::Error;
+                match e {
+                    Error::UnsupportedFeature(_) => {
+                        ("N/A (not supported)".to_string(), Some(Color::DarkYellow))
                     }
+                    Error::DeviceDisconnected => {
+                        ("N/A (disconnected)".to_string(), Some(Color::Yellow))
+                    }
+                    Error::CommandRejected { .. } => {
+                        ("N/A (rejected)".to_string(), Some(Color::Yellow))
+                    }
+                    _ => ("N/A (error)".to_string(), Some(Color::Red)),
                 }
             }
-        } else {
-            ("N/A".to_string(), Some(Color::Grey))
         };
 
         // Format constraint info from spec
