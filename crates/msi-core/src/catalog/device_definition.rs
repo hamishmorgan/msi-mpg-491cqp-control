@@ -1,9 +1,7 @@
 //! Monitor definition type
 
 use crate::device::{ProductId, VendorId};
-use crate::features::{
-    Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId, FeatureRegistry, SubFeature,
-};
+use crate::features::{Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId, SubFeature};
 use std::collections::HashMap;
 
 /// Definition of a supported monitor model
@@ -17,8 +15,12 @@ pub struct DeviceDefinition {
     pub pid: ProductId,
     /// Human-readable monitor name
     pub name: &'static str,
-    /// Feature registry (lookup by code or name)
-    registry: FeatureRegistry,
+    /// All features for this monitor
+    features: Vec<Feature>,
+    /// Index: feature code -> position in features vec
+    by_code: HashMap<FeatureCode, usize>,
+    /// Index: feature name -> position in features vec
+    by_name: HashMap<&'static str, usize>,
     /// Feature groups
     groups: HashMap<FeatureGroupId, FeatureGroup>,
 }
@@ -29,51 +31,85 @@ impl DeviceDefinition {
         vid: VendorId,
         pid: ProductId,
         name: &'static str,
-        registry: FeatureRegistry,
+        features: Vec<Feature>,
         groups: HashMap<FeatureGroupId, FeatureGroup>,
     ) -> Self {
+        let by_code: HashMap<_, _> = features
+            .iter()
+            .enumerate()
+            .map(|(idx, f)| (f.code, idx))
+            .collect();
+
+        let by_name: HashMap<_, _> = features
+            .iter()
+            .enumerate()
+            .map(|(idx, f)| (f.name, idx))
+            .collect();
+
         Self {
             vid,
             pid,
             name,
-            registry,
+            features,
+            by_code,
+            by_name,
             groups,
         }
     }
 
     /// Get feature by code
     pub fn get_feature(&self, code: &FeatureCode) -> Option<&Feature> {
-        self.registry.get(code)
+        self.by_code.get(code).map(|&idx| &self.features[idx])
     }
 
     /// Get feature by name
     pub fn get_feature_by_name(&self, name: &str) -> Option<&Feature> {
-        self.registry.get_by_name(name)
+        self.by_name.get(name).map(|&idx| &self.features[idx])
     }
 
     /// Get all features
     pub fn features(&self) -> &[Feature] {
-        self.registry.all()
+        &self.features
     }
 
     /// Get features by category
     pub fn features_by_category(&self, category: Category) -> Vec<&Feature> {
-        self.registry.by_category(category)
+        self.features
+            .iter()
+            .filter(|f| f.category == category)
+            .collect()
     }
 
     /// Get all writable features
     pub fn writable_features(&self) -> Vec<&Feature> {
-        self.registry.writable()
+        self.features.iter().filter(|f| !f.read_only).collect()
     }
 
     /// Get all read-only features
     pub fn read_only_features(&self) -> Vec<&Feature> {
-        self.registry.read_only()
+        self.features.iter().filter(|f| f.read_only).collect()
     }
 
     /// Filter features by category and/or search query
+    ///
+    /// - If `category` is `Some`, only features in that category are returned
+    /// - If `search` is non-empty, features are filtered by name or description containing the query (case-insensitive)
     pub fn filter_features(&self, category: Option<Category>, search: &str) -> Vec<&Feature> {
-        self.registry.filter(category, search)
+        let mut features: Vec<&Feature> = if let Some(cat) = category {
+            self.features_by_category(cat)
+        } else {
+            self.features.iter().collect()
+        };
+
+        if !search.is_empty() {
+            let query = search.to_lowercase();
+            features.retain(|f| {
+                f.name.to_lowercase().contains(&query)
+                    || f.description.to_lowercase().contains(&query)
+            });
+        }
+
+        features
     }
 
     /// Get all feature groups
