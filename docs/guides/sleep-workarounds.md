@@ -11,8 +11,8 @@ Switch to sleeping PC → No video → USB doesn't switch → Can't wake with ke
 ## Root Cause
 
 - **Auto mode** requires active video before switching USB
-- **KVM mode** (Auto/Upstream/Type-C) cannot be controlled via DDC/CI
-- **No vendor VCP codes** affect KVM mode (tested 0xE6, 0xF1, 0xF4, 0xFE, 0xFF)
+- **KVM mode** (Auto/Upstream/Type-C) is a monitor-side setting
+- **USB HID limitation**: Cannot switch KVM mode programmatically when target PC is asleep
 
 ## Solutions
 
@@ -76,9 +76,8 @@ msi-cli set input_source 1
 ```
 
 **Pros:**
-- Solves the problem completely
-- Works reliably
-- No manual intervention
+- Works reliably once configured
+- No manual intervention after setup
 
 **Cons:**
 - Requires WoL setup on each PC
