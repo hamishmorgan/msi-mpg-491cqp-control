@@ -13,7 +13,7 @@ mod conditions;
 pub mod definitions;
 mod feature;
 mod group;
-pub mod groups;
+pub mod group_definitions;
 pub mod registry;
 pub mod spec;
 pub mod value;
