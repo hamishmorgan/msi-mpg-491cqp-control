@@ -1,6 +1,6 @@
 //! Command building for USB HID protocol
 
-use crate::features::{Encoding, FeatureCode};
+use crate::features::{FeatureCode, ValueSpec};
 
 /// HID report size (1 byte report ID + 64 bytes payload)
 pub const HID_REPORT_SIZE: usize = 65;
@@ -116,38 +116,38 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
     report
 }
 
-/// Build SET command packet using explicit encoding
+/// Build SET command packet using explicit value specification
 ///
 /// Format: `[0x01][5b][feature_code][encoded_value][\r][padding...]`
 ///
-/// The value is encoded according to the feature's wire encoding.
+/// The value is encoded according to the feature's value specification.
 ///
 /// # Arguments
 /// * `feature` - Feature code to set
 /// * `value` - Value to set
-/// * `encoding` - Wire encoding to use for the value
+/// * `spec` - Value specification for wire encoding
 ///
 /// # Returns
-/// Some(packet) if encoding succeeds, None if the encoding doesn't support u16 values
+/// Some(packet) if encoding succeeds, None if the spec doesn't support u16 values
 ///
 /// # Example
 /// ```
-/// # use msi_core::protocol::build_set_command_with_encoding;
-/// # use msi_core::features::{FeatureCode, Encoding};
-/// let packet = build_set_command_with_encoding(
+/// # use msi_core::protocol::build_set_command_with_spec;
+/// # use msi_core::features::{FeatureCode, ValueSpec};
+/// let packet = build_set_command_with_spec(
 ///     FeatureCode::BRIGHTNESS,
 ///     75,
-///     Encoding::Decimal
+///     &ValueSpec::Percentage
 /// ).unwrap();
-/// assert_eq!(&packet[8..11], b"075"); // Value encoded as decimal
+/// assert_eq!(&packet[8..11], b"075"); // Value encoded as percentage
 /// ```
-pub fn build_set_command_with_encoding(
+pub fn build_set_command_with_spec(
     feature: FeatureCode,
     value: u16,
-    encoding: Encoding,
+    spec: &ValueSpec,
 ) -> Option<[u8; HID_REPORT_SIZE]> {
-    // Encode the value using the specified encoding
-    let encoded = encoding.encode_u16(value)?;
+    // Encode the value using the specification
+    let encoded = spec.encode_u16(value)?;
 
     let mut report = [0u8; HID_REPORT_SIZE];
 
@@ -175,10 +175,10 @@ pub fn build_set_command_with_encoding(
     report[pos] = TERMINATOR;
 
     tracing::debug!(
-        "Built SET command for feature {}={} (encoding={:?}): {:?}",
+        "Built SET command for feature {}={} (spec={:?}): {:?}",
         feature,
         value,
-        encoding,
+        spec,
         String::from_utf8_lossy(&report[1..pos + 1])
     );
 
@@ -261,13 +261,13 @@ mod tests {
     }
 
     // ========================================================================
-    // build_set_command_with_encoding tests
+    // build_set_command_with_spec tests
     // ========================================================================
 
     #[test]
-    fn test_build_set_command_with_encoding_decimal() {
+    fn test_build_set_command_with_spec_percentage() {
         let packet =
-            build_set_command_with_encoding(FeatureCode::BRIGHTNESS, 75, Encoding::Decimal)
+            build_set_command_with_spec(FeatureCode::BRIGHTNESS, 75, &ValueSpec::Percentage)
                 .unwrap();
 
         assert_eq!(packet[0], REPORT_ID);
@@ -278,10 +278,10 @@ mod tests {
     }
 
     #[test]
-    fn test_build_set_command_with_encoding_base208() {
+    fn test_build_set_command_with_spec_base208() {
         // 107 should encode to [0x30, 0x30, 0x9B]
         let packet =
-            build_set_command_with_encoding(FeatureCode::UART_VERSION, 107, Encoding::Base208)
+            build_set_command_with_spec(FeatureCode::UART_VERSION, 107, &ValueSpec::Base208)
                 .unwrap();
 
         assert_eq!(packet[0], REPORT_ID);
@@ -292,25 +292,23 @@ mod tests {
     }
 
     #[test]
-    fn test_build_set_command_with_encoding_unsupported() {
-        // String encoding doesn't support u16 values
-        let result =
-            build_set_command_with_encoding(FeatureCode::SERIAL_NUMBER, 0, Encoding::String);
+    fn test_build_set_command_with_spec_unsupported() {
+        // String spec doesn't support u16 values
+        let result = build_set_command_with_spec(FeatureCode::SERIAL_NUMBER, 0, &ValueSpec::String);
         assert!(result.is_none());
 
-        // RawBytes doesn't support u16 encoding
-        let result =
-            build_set_command_with_encoding(FeatureCode::BRIGHTNESS, 75, Encoding::RawBytes);
+        // Raw spec doesn't support u16 encoding
+        let result = build_set_command_with_spec(FeatureCode::BRIGHTNESS, 75, &ValueSpec::Raw);
         assert!(result.is_none());
     }
 
     #[test]
-    fn test_build_set_command_with_encoding_alarm_time() {
-        // 3661 = 61 minutes + 1 second
-        let packet = build_set_command_with_encoding(
-            FeatureCode::GAME_TIMER, // Using game timer as stand-in
+    fn test_build_set_command_with_spec_bounded() {
+        // Bounded value (using arbitrary bounds)
+        let packet = build_set_command_with_spec(
+            FeatureCode::GAME_TIMER,
             3661,
-            Encoding::AlarmTime,
+            &ValueSpec::Bounded { min: 0, max: 9999 },
         )
         .unwrap();
 
