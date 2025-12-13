@@ -7,7 +7,7 @@ This is the core library that powers the `msi-cli` CLI and `msi-gui` application
 ## Features
 
 - 🔧 **Type-safe API** - Strongly typed feature codes and values
-- 📋 **Feature Registry** - Complete registry of all 66 supported features
+- 📋 **Feature Registry** - 66+ documented monitor features
 - 🔌 **USB HID Protocol** - Low-level protocol implementation
 - 🚀 **Zero-copy parsing** - Efficient command/response handling
 - ✅ **Validated** - Extensively tested on MPG 491CQP hardware
@@ -127,7 +127,7 @@ for (i, device_info) in devices.iter().enumerate() {
 
 ## Feature Categories
 
-The feature registry organizes 66 features into 8 categories:
+The feature registry organizes features into 8 categories:
 
 - **Display** (8 features) - Brightness, contrast, color settings
 - **Gaming** (15 features) - Gaming modes, crosshair, FPS counter
