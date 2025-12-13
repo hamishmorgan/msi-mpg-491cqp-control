@@ -1,25 +1,12 @@
-//! Parsed input types for CLI/API
+//! Parsed user input value
 //!
-//! This module provides types for parsing user input from CLI or API.
-//! These are distinct from wire-encoded values (`values::AnyValue`).
+//! Represents a value parsed from CLI or API input. This is used for
+//! setting feature values, not for wire encoding (use `AnyValue` for that).
 
+use super::InputKind;
 use crate::error::{Error, Result};
 
-/// Kind of input expected for parsing
-#[derive(Debug, Copy, Clone, PartialEq)]
-pub enum InputKind {
-    /// Boolean: on/off, true/false, yes/no, 1/0
-    Boolean,
-    /// Integer: any u16 value
-    Integer,
-    /// Percentage: 0-100, accepts trailing %
-    Percentage,
-}
-
 /// Parsed user input value
-///
-/// Represents a value parsed from CLI or API input. This is used for
-/// setting feature values, not for wire encoding (use `AnyValue` for that).
 #[derive(Debug, Clone, PartialEq)]
 pub enum ParsedInput {
     /// Integer value
@@ -54,19 +41,19 @@ impl ParsedInput {
             InputKind::Boolean => match s.to_lowercase().as_str() {
                 "true" | "on" | "yes" | "1" => Ok(Self::Boolean(true)),
                 "false" | "off" | "no" | "0" => Ok(Self::Boolean(false)),
-                _ => Err(Error::ParseError(format!("Invalid boolean: {}", s))),
+                _ => Err(Error::ParseError(format!("Invalid boolean: {s}"))),
             },
             InputKind::Integer => {
                 let v = s
                     .parse::<u16>()
-                    .map_err(|e| Error::ParseError(format!("Invalid integer: {}", e)))?;
+                    .map_err(|e| Error::ParseError(format!("Invalid integer: {e}")))?;
                 Ok(Self::Integer(v))
             }
             InputKind::Percentage => {
                 let v = s
                     .trim_end_matches('%')
                     .parse::<u16>()
-                    .map_err(|e| Error::ParseError(format!("Invalid percentage: {}", e)))?;
+                    .map_err(|e| Error::ParseError(format!("Invalid percentage: {e}")))?;
                 if v > 100 {
                     return Err(Error::ParseError("Percentage must be 0-100".into()));
                 }
@@ -79,9 +66,9 @@ impl ParsedInput {
 impl std::fmt::Display for ParsedInput {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Integer(v) => write!(f, "{}", v),
+            Self::Integer(v) => write!(f, "{v}"),
             Self::Boolean(b) => write!(f, "{}", if *b { "on" } else { "off" }),
-            Self::String(s) => write!(f, "{}", s),
+            Self::String(s) => write!(f, "{s}"),
         }
     }
 }
