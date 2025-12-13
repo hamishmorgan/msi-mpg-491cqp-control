@@ -155,4 +155,3 @@ pub fn control_metadata_from_spec(spec: &ValueSpec) -> ControlMetadata {
         },
     }
 }
-

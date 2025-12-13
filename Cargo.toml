@@ -18,3 +18,4 @@ repository = "https://github.com/hamishmorgan/msi-mpg-491cqp-control"
 [workspace.dependencies]
 # Truly shared across multiple crates
 tracing = "0.1"
+cargo-husky = { version = "1", features = ["precommit-hook", "run-cargo-fmt", "run-cargo-clippy"] }

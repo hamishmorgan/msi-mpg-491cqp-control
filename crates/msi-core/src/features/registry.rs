@@ -7,8 +7,8 @@ use super::definitions::create_feature_list;
 use super::groups::create_feature_groups;
 use super::types::{Category, Feature, FeatureGroup, FeatureGroupId};
 use crate::features::FeatureCode;
-use std::sync::LazyLock;
 use std::collections::HashMap;
+use std::sync::LazyLock;
 
 /// Global feature registry for looking up features by code or name
 pub struct FeatureRegistry {

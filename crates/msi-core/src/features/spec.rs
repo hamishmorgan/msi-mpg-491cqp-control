@@ -290,7 +290,6 @@ impl ValueSpec {
             _ => value.to_string(),
         }
     }
-
 }
 
 #[cfg(test)]

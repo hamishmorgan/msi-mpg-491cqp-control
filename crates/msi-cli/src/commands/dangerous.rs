@@ -317,10 +317,10 @@ fn expand_pattern(pattern: &str) -> Result<Vec<u32>> {
         }
 
         // Parse the resulting hex string
-        if let Ok(value) = u32::from_str_radix(&result, 16) {
-            if value <= FeatureCode::MAX_VALUE {
-                codes.push(value);
-            }
+        if let Ok(value) = u32::from_str_radix(&result, 16)
+            && value <= FeatureCode::MAX_VALUE
+        {
+            codes.push(value);
         }
     }
 

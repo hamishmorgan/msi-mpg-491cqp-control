@@ -21,7 +21,7 @@ pub mod value;
 // Re-export core types
 pub use code::FeatureCode;
 pub use encoding::Encoding;
-pub use registry::{FeatureRegistry, FEATURE_GROUPS, FEATURE_REGISTRY};
+pub use registry::{FEATURE_GROUPS, FEATURE_REGISTRY, FeatureRegistry};
 pub use spec::ValueSpec;
 pub use types::{
     Category, EnableCondition, Feature, FeatureGroup, FeatureGroupId, LockCondition,
