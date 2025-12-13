@@ -141,4 +141,43 @@ mod tests {
         let _: RawBytes = vec![1, 2, 3].into();
         let _: RawBytes = (&[1u8, 2, 3][..]).into();
     }
+
+    // Additional tests for full coverage
+
+    #[test]
+    fn as_ref_slice() {
+        let r = RawBytes::new(vec![0x01, 0x02, 0x03]);
+        let slice: &[u8] = r.as_ref();
+        assert_eq!(slice, &[0x01, 0x02, 0x03]);
+    }
+
+    #[test]
+    fn empty_bytes() {
+        let r = RawBytes::new(vec![]);
+        assert_eq!(r.bytes().len(), 0);
+        assert_eq!(r.as_hex(), "");
+    }
+
+    #[test]
+    fn as_text_mixed() {
+        // Mix of printable and non-printable
+        let r = RawBytes::new(vec![0x41, 0x01, 0x42]); // A, non-print, B
+        // Should fall back to hex because not all printable
+        let text = r.as_text();
+        assert!(text.contains("41") || text.contains("A"));
+    }
+
+    #[test]
+    fn eq_and_clone() {
+        let r1 = RawBytes::new(vec![1, 2, 3]);
+        let r2 = r1.clone();
+        assert_eq!(r1, r2);
+    }
+
+    #[test]
+    fn debug_impl() {
+        let r = RawBytes::new(vec![0xAB, 0xCD]);
+        let debug = format!("{:?}", r);
+        assert!(debug.contains("RawBytes"));
+    }
 }

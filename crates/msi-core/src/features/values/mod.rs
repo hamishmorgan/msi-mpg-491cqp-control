@@ -57,3 +57,42 @@ pub trait WireCodec: Clone + Send + Sync + std::fmt::Debug {
         None
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Test type that uses default trait implementations
+    #[derive(Debug, Clone)]
+    struct TestValue(String);
+
+    impl WireCodec for TestValue {
+        fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
+            Ok(TestValue(
+                std::str::from_utf8(bytes)
+                    .map_err(|_| DecodeError::InvalidUtf8)?
+                    .to_string(),
+            ))
+        }
+
+        fn to_wire(&self) -> Vec<u8> {
+            self.0.as_bytes().to_vec()
+        }
+
+        fn as_text(&self) -> String {
+            self.0.clone()
+        }
+        // Uses default as_number and from_number
+    }
+
+    #[test]
+    fn default_as_number_returns_none() {
+        let v = TestValue("test".to_string());
+        assert_eq!(v.as_number(), None);
+    }
+
+    #[test]
+    fn default_from_number_returns_none() {
+        assert!(TestValue::from_number(42).is_none());
+    }
+}
