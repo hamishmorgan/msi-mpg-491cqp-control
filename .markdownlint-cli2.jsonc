@@ -1,0 +1,21 @@
+{
+  // markdownlint-cli2 configuration
+  // https://github.com/DavidAnson/markdownlint-cli2
+
+  // Rule configuration - only disable rules that are NOT auto-fixable or too noisy
+  "config": {
+    "MD013": false,  // Line length - too restrictive for prose
+    "MD024": false,  // Duplicate headings - sometimes intentional in different sections
+    "MD034": false,  // Bare URLs - not auto-fixable, and bare URLs are fine
+    "MD036": false,  // Emphasis as heading - sometimes intentional
+    "MD060": false   // Table column style - 590 issues, cosmetic only
+  },
+
+  // Ignore patterns
+  "ignores": [
+    "target/",
+    "node_modules/",
+    "temp/"
+  ]
+}
+
