@@ -7,7 +7,7 @@ use super::definitions::create_feature_list;
 use super::groups::create_feature_groups;
 use super::types::{Category, Feature, FeatureGroup, FeatureGroupId};
 use crate::features::FeatureCode;
-use once_cell::sync::Lazy;
+use std::sync::LazyLock;
 use std::collections::HashMap;
 
 /// Global feature registry for looking up features by code or name
@@ -75,7 +75,7 @@ impl FeatureRegistry {
 }
 
 /// Global feature registry instance
-pub static FEATURE_REGISTRY: Lazy<FeatureRegistry> = Lazy::new(|| {
+pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> = LazyLock::new(|| {
     let features = create_feature_list();
 
     let by_code: HashMap<_, _> = features
@@ -98,7 +98,7 @@ pub static FEATURE_REGISTRY: Lazy<FeatureRegistry> = Lazy::new(|| {
 });
 
 /// Global feature groups registry
-pub static FEATURE_GROUPS: Lazy<HashMap<FeatureGroupId, FeatureGroup>> = Lazy::new(|| {
+pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
     create_feature_groups()
         .into_iter()
         .map(|g| (g.id, g))
