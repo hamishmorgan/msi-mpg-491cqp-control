@@ -19,11 +19,16 @@
 //! - `RUST_LOG=msi_core=debug` - Debug for msi_core only
 //! - `RUST_LOG=warn` - Warnings and errors only
 
-use std::sync::Once;
+use std::sync::{Once, OnceLock};
+use tracing_appender::non_blocking::WorkerGuard;
 use tracing_appender::rolling;
 use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
 static INIT: Once = Once::new();
+
+/// Holds the file logging guard to ensure logs are flushed on shutdown.
+/// Using OnceLock instead of mem::forget ensures proper cleanup.
+static FILE_GUARD: OnceLock<WorkerGuard> = OnceLock::new();
 
 /// Initialize logging with default settings.
 ///
@@ -74,7 +79,7 @@ pub fn init_file_logging() {
     INIT.call_once(|| {
         // File appender - writes to /tmp with daily rotation
         let file_appender = rolling::daily("/tmp", "msi-gui.log");
-        let (non_blocking, _guard) = tracing_appender::non_blocking(file_appender);
+        let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
 
         // Console filter (respects RUST_LOG env var, defaults to info)
         let console_filter =
@@ -98,8 +103,9 @@ pub fn init_file_logging() {
             .with(file_layer.with_filter(file_filter))
             .init();
 
-        // Leak the guard to prevent it from being dropped
-        std::mem::forget(_guard);
+        // Store the guard in a static to keep it alive for the program duration.
+        // This ensures logs are properly flushed on shutdown (unlike mem::forget).
+        FILE_GUARD.set(guard).ok();
 
         tracing::info!("Logging initialized - writing to /tmp/msi-gui.log");
     });
