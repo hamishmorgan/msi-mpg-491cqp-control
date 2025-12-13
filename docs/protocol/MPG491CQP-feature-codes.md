@@ -4,10 +4,28 @@
 **Serial:** FA8T034100037  
 **Firmware:** v13 (FW.027)  
 **UART Version:** 107 (0x9B)  
-**Display Controller:** Novatek NT684xx with Faraday FOTG210 USB  
+**Display Controller:** Novatek NT68400 with Faraday FOTG210 USB  
 **Panel Model:** SDC QMC490EE01_D01  
 **USB HID VID/PID:** 0x1462 / 0x3FA4  
 **Scan Date:** December 2024
+
+---
+
+## ⚠️ Protocol Note
+
+This document describes the **ASCII/UART protocol** used by this project for USB HID communication.
+The monitor firmware also implements a separate **binary USB HID protocol** (DDC/CI VCP codes).
+Both protocols coexist on the same USB HID interface:
+
+| Protocol | This Project | Binary DDC/CI |
+|----------|--------------|---------------|
+| Format | ASCII commands | Binary HID reports |
+| GET | `58{code_5chars}\r` | Report ID 0x01, cmd byte 0x01 |
+| SET | `5b{code_5chars}{value}\r` | Report ID 0x02/0x03, cmd byte 0x02 |
+| Feature Codes | 16-bit (5 ASCII chars) | 8-bit VCP codes |
+| Error | `5600-\r` | Status byte in response |
+
+See `docs/protocol/usb-hid-binary-protocol.md` for the binary protocol reference.
 
 ---
 
@@ -53,25 +71,27 @@ Examples:
 
 ### Hardware Architecture (from firmware binary)
 
-| Component | Details |
-|-----------|---------|
-| Main Controller | Novatek NT684xx (400/500 variant) |
-| USB Controller | Faraday FOTG210 (USB 2.0) |
-| CPU | 8051 microcontroller (boot + main control) |
-| USB Class | Billboard Device (0x11) |
-| DDC/CI | MCCS 2.0 compatible |
+| Component | Details | Status |
+|-----------|---------|--------|
+| Main Controller | Novatek NT68400 | ✅ Confirmed |
+| USB Controller | Faraday FOTG210 (USB 2.0) | ✅ Confirmed |
+| CPU | 8051 microcontroller (boot + main control) | ✅ Confirmed |
+| USB Class | Billboard Device (0x11) | ✅ Confirmed |
+| DDC/CI | MCCS 2.0 compatible | ✅ Confirmed |
+| Model Name | "FALCON" (internal codename) | ✅ Confirmed |
 
 ### Firmware Memory Map
 
-| Region | Address | Contents |
-|--------|---------|----------|
-| 8051 Boot Code | 0x000000-0x018EB | Main controller code |
-| USB Descriptors | 0x027F00-0x028200 | Device/config descriptors, strings |
-| DDC/CI Capabilities | 0x2012C8 | MCCS capability string |
-| HID Feature Table | 0x266C30 | 107 GET command patterns |
-| Default Value Table | 0x267040 | Response templates |
-| EDID Profiles | 0x118000 | 36 EDID blocks |
-| MSI Mystic Light | 0x252650 | RGB control strings |
+| Region | Address | Contents | Status |
+|--------|---------|----------|--------|
+| 8051 Boot Code | 0x000000-0x018EB | Main controller code | ✅ Analyzed |
+| USB Descriptors | 0x027F00-0x028200 | Device/config descriptors, strings | ✅ Confirmed |
+| DDC/CI Capabilities | **0x2012C8** | MCCS capability string | ✅ **Verified** |
+| HID Feature Table | **0x266C30** | 107 GET command patterns | ✅ **Verified** |
+| Default Value Table | **0x267040** | SET templates with defaults | ✅ **Verified** |
+| EDID Profiles | 0x118000 | 36 EDID blocks | ✅ Confirmed |
+| MSI Mystic Light | 0x252650 | RGB control strings | ✅ Confirmed |
+| OLED Panel Strings | 0x230000+ | Panel protection messages | ✅ Extracted |
 
 ### DDC/CI Capabilities (from firmware)
 
@@ -355,6 +375,8 @@ Serial number checksum = sum of ASCII bytes mod 256:
 
 ## Version History
 
+- 2024-12-13: Verified DDC/CI capability string, feature tables at claimed addresses
+- 2024-12-13: Added protocol clarification (ASCII vs binary), created `usb-hid-binary-protocol.md`
 - 2024-12-12: Added firmware analysis (FW.027), cross-referenced with live scan
 - 2024-12-12: Initial complete scan and documentation
 - Based on firmware extraction + 4 live scans
