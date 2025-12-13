@@ -43,7 +43,7 @@ This protocol was reverse engineered through:
 
 ### USB Device Information
 
-```
+```text
 Vendor ID:  0x1462 (Micro-Star International)
 Product ID: 0x3FA4
 Device Class: HID (Human Interface Device)
@@ -98,7 +98,7 @@ Device path: `\\?\hid#vid_1462&pid_3fa4#...`
 
 Every packet is 65 bytes:
 
-```
+```text
 Byte 0:     Report ID (0x01)
 Bytes 1-N:  ASCII command string with \r terminator
 Bytes N+1-64: Zero padding
@@ -106,7 +106,7 @@ Bytes N+1-64: Zero padding
 
 **Example (KVM Auto mode):**
 
-```
+```text
 Offset  Hex                                              ASCII
 ------  -----------------------------------------------  ---------------
 0x00    01                                               . (Report ID)
@@ -130,7 +130,7 @@ Commands use an ASCII text protocol with three primary formats:
 
 **Examples:**
 
-```
+```text
 5800110\r  - GET feature 0x11 (current mode)
 5800600\r  - GET feature 0x60 (input source)
 5800190\r  - GET feature 0x19
@@ -155,7 +155,7 @@ Feature codes are encoded as ASCII characters, NOT binary. The characters may re
 
 **Examples:**
 
-```
+```text
 5b008>0000\r  - SET KVM mode to Auto (0)
 5b008>0001\r  - SET KVM mode to Upstream (1)
 5b008>0002\r  - SET KVM mode to Type-C (2)
@@ -169,7 +169,7 @@ For example, the KVM mode feature is `008>0` (hex `0x08E0`).
 
 These are normal SET commands; the `>` is part of the **feature code**, not a delimiter.
 
-```
+```text
 5b008>0VVV\r - KVM mode (VVV = 000/001/002)
 5b008>1VVV\r - HDMI1 KVM setting (VVV = 000-999)
 5b008>2VVV\r - HDMI2 KVM setting (VVV = 000-999)
@@ -184,7 +184,7 @@ Some commands don't follow GET/SET format:
 
 **Example (Periodic Polling):**
 
-```
+```text
 6800;30\r  - Unknown status/keepalive command (observed every ~1 second)
 ```
 
@@ -221,7 +221,7 @@ From captured traffic analysis:
 
 **Typical Command Sequence (KVM Mode Change):**
 
-```
+```text
 Time(ms)   Command        Purpose
 --------   -----------    -------------------------
 0          5800190\r      GET feature 0x19

@@ -114,7 +114,7 @@ This is the **exact same pattern** as ASCII, just with 0xF instead of 0x3!
 
 **Everyone else**:
 
-```
+```text
 BCD digit (0-9) + 0x30 → ASCII ('0'-'9')
 Range: 0x30-0x39 only
 ```
@@ -123,7 +123,7 @@ Range: 0x30-0x39 only
 
 **MSI**:
 
-```
+```text
 Hex digit (0-F) + 0x30 → ASCII ('0'-'9' + ':;<=>?')
 Range: 0x30-0x3F (extended to cover A-F!)
 ```
@@ -256,7 +256,7 @@ Benefits of continuous range (0x30-0x3F):
 
 **Example USB capture**:
 
-```
+```text
 MSI (ASCII):  "5b00400075\r"  ← Readable!
 Binary:       [0x5B, 0x04, 0x00, 0x00, 0x4B]  ← Not readable
 ```

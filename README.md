@@ -189,7 +189,7 @@ Run `msi-cli features` for the full list and current values.
 
 ## Architecture
 
-```
+```text
 ┌─────────────────────────────────────────┐
 │         msi-gui (GUI App)               │
 │   Dioxus-based desktop interface        │
@@ -232,19 +232,19 @@ The MSI MPG 491CQP uses a custom ASCII-based protocol over USB HID:
 
 **GET Command:**
 
-```
+```text
 [58][feature_5chars]\r
 ```
 
 **SET Command:**
 
-```
+```text
 [5b][feature_5chars][value]\r
 ```
 
 **Examples:**
 
-```
+```text
 GET brightness: 5800400\r
 SET brightness: 5b00400075\r  (sets to 75; values are zero-padded decimal: 075)
 ```
@@ -264,13 +264,13 @@ Feature codes are 5-hex-digit values (5 nibbles, up to 0xFFFFF) encoded as 5 ASC
 
 **GET Response:**
 
-```
+```text
 [5b][feature_5chars][value]\r
 ```
 
 **SET Response:**
 
-```
+```text
 5600+\r  (success)
 5600-\r  (failure)
 ```
