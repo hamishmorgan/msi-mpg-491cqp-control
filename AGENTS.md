@@ -32,6 +32,7 @@ docs/
 ## Always Do
 
 - Commit changes after each logical step (don't wait to be reminded)
+- When you discover a missing rule, add it to AGENTS.md
 - Use Report ID `0x01` in all USB HID commands (0x00 fails silently)
 - Encode feature codes as 5 ASCII characters (`0x0400` → `"00400"`)
 - Use 3-digit decimal values for most features (`75` → `"075"`)
