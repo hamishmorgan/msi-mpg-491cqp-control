@@ -5,9 +5,14 @@
 **Date:** 2025-12-05
 **Monitor Model:** MSI MPG 491CQP
 **USB Device:** 1462:3fa4 (MS MSI Gaming Controller)
-**Testing Status:** 125/125 GET commands tested, 0/128 SET commands tested
+**Testing Status:** Legacy snapshot (see `validated-commands.md` and the `msi-core` feature registry for current validated behaviour)
 
 ---
+
+> **Note (2025-12):** The authoritative protocol framing and encodings are documented in
+> [`usb-hid-reference.md`](usb-hid-reference.md) and the MPG 491CQP feature list in
+> [`MPG491CQP-feature-codes.md`](MPG491CQP-feature-codes.md). This file contains some historical
+> segmentation (e.g. showing `5b00...` prefixes) — the `00` is part of the **5-character feature code** for most features.
 
 ## Table of Contents
 
@@ -35,7 +40,7 @@
 **GET Command (Query):**
 ```
 Byte 0:     0x01                    - Report ID
-Bytes 1-N:  "58" + feature_code     - ASCII command string
+Bytes 1-N:  "58" + feature_code     - ASCII command string (feature code is 5 chars)
 Byte N+1:   0x0D (\r)               - Carriage return terminator
 Bytes N+2-64: 0x00                  - Zero padding
 ```
@@ -43,7 +48,7 @@ Bytes N+2-64: 0x00                  - Zero padding
 **Response Format:**
 ```
 Byte 0:     0x01                    - Report ID
-Bytes 1-N:  "5b00" + feature + value - ASCII response (SET format)
+Bytes 1-N:  "5b" + feature + value  - Response payload (feature is 5 chars; value is feature-dependent)
 Byte N+1:   0x0D (\r)               - Carriage return terminator
 Bytes N+2-64: 0x00                  - Zero padding
 ```
@@ -53,19 +58,23 @@ Bytes N+2-64: 0x00                  - Zero padding
 "5600-\r" = Command not supported / feature not available
 ```
 
-**SET Command (Not yet tested):**
+**SET Command (Write):**
 ```
 Byte 0:     0x01                         - Report ID
-Bytes 1-N:  "5b00" + feature + value    - ASCII command string
+Bytes 1-N:  "5b" + feature + value      - ASCII command string (feature is 5 chars; value is feature-dependent)
 Byte N+1:   0x0D (\r)                    - Carriage return terminator
 Bytes N+2-64: 0x00                       - Zero padding
 ```
 
 ### Feature Code Format
 
-Feature codes are ASCII strings that may include:
+Feature codes are ASCII strings.
+
+For the MSI **nibble encoding** used by this project, feature codes are **5 characters** and each nibble is encoded as `hex_digit + 0x30`, yielding the character set:
 - Numeric digits: `0-9`
-- Special characters: `<`, `>`, `:`, `;`, `=`, `?`, `@`, `A-Z`
+- Hex A–F: `:;<=>?`
+
+Some historical/decompiled lists may include other characters; treat those entries as **unvalidated/unsupported** unless confirmed by captures/hardware tests.
 
 Examples:
 - Simple numeric: `400` (Brightness - feature 0x40)
@@ -116,7 +125,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ Brightness
 - **GET Command:** `5800400\r`
-- **SET Command:** `5b00400VVVV\r`
+- **SET Command:** `5b00400{value}\r`
 - **Feature Code:** 0x40
 - **Current Value:** `0070` (112 decimal = 44% of 255, or 70% if 0-100 scale)
 - **Value Range:** 0000-0100 (likely 0-100 percentage)
@@ -125,7 +134,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ Contrast
 - **GET Command:** `5800410\r`
-- **SET Command:** `5b00410VVVV\r`
+- **SET Command:** `5b00410{value}\r`
 - **Feature Code:** 0x41
 - **Current Value:** `0070` (112 decimal = 70%)
 - **Value Range:** 0000-0100 (likely 0-100 percentage)
@@ -134,7 +143,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ColorTemperature
 - **GET Command:** `5800430\r`
-- **SET Command:** `5b00430VVVV\r`
+- **SET Command:** `5b00430{value}\r`
 - **Feature Code:** 0x43
 - **Current Value:** `0001` (Preset 1)
 - **Value Range:** Enum (0000-000X, exact range unknown)
@@ -148,7 +157,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ColorR (Red Channel)
 - **GET Command:** `5800431\r`
-- **SET Command:** `5b00431VVVV\r`
+- **SET Command:** `5b00431{value}\r`
 - **Feature Code:** 0x431
 - **Current Value:** `1050`
 - **Value Range:** Unknown (multi-field value)
@@ -160,7 +169,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ColorG (Green Channel)
 - **GET Command:** `5800432\r`
-- **SET Command:** `5b00432VVVV\r`
+- **SET Command:** `5b00432{value}\r`
 - **Feature Code:** 0x432
 - **Current Value:** `2050`
 - **Value Range:** Unknown (multi-field value)
@@ -170,7 +179,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ColorB (Blue Channel)
 - **GET Command:** `5800433\r`
-- **SET Command:** `5b00433VVVV\r`
+- **SET Command:** `5b00433{value}\r`
 - **Feature Code:** 0x433
 - **Current Value:** `3050`
 - **Value Range:** Unknown (multi-field value)
@@ -180,7 +189,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ Sharpness
 - **GET Command:** `5800420\r`
-- **SET Command:** `5b00420VVVV\r`
+- **SET Command:** `5b00420{value}\r`
 - **Feature Code:** 0x42
 - **Current Value:** `0000` (Off)
 - **Value Range:** 0000-0005 (likely 0-5 levels)
@@ -189,7 +198,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ContrastEnhance
 - **GET Command:** `5800340\r`
-- **SET Command:** `5b00340VVVV\r`
+- **SET Command:** `5b00340{value}\r`
 - **Feature Code:** 0x34
 - **Current Value:** `0000` (Off)
 - **Value Range:** Boolean or 0-3 levels
@@ -198,7 +207,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ EyeCare
 - **GET Command:** `5800310\r`
-- **SET Command:** `5b00310VVVV\r`
+- **SET Command:** `5b00310{value}\r`
 - **Feature Code:** 0x31
 - **Current Value:** `0000` (Off)
 - **Value Range:** Boolean (0000=Off, 0001=On)
@@ -211,7 +220,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ GamingMode
 - **GET Command:** `5800200\r`
-- **SET Command:** `5b00200VVVV\r`
+- **SET Command:** `5b00200{value}\r`
 - **Feature Code:** 0x20
 - **Current Value:** `0005` (Mode 5)
 - **Value Range:** 0000-000X (picture mode presets)
@@ -227,7 +236,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ BlackEqualizer
 - **GET Command:** `5800210\r`
-- **SET Command:** `5b00210VVVV\r`
+- **SET Command:** `5b00210{value}\r`
 - **Feature Code:** 0x21
 - **Current Value:** `0009` (Level 9)
 - **Value Range:** 0000-0020 (likely 0-20 levels)
@@ -236,7 +245,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ResponseTime
 - **GET Command:** `5800220\r`
-- **SET Command:** `5b00220VVVV\r`
+- **SET Command:** `5b00220{value}\r`
 - **Feature Code:** 0x22
 - **Current Value:** `0001`
 - **Value Range:** Enum
@@ -249,7 +258,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ImageAntiBlur / MotionBlurFree
 - **GET Command:** `5800230\r`
-- **SET Command:** `5b00230VVVV\r`
+- **SET Command:** `5b00230{value}\r`
 - **Feature Code:** 0x23
 - **Current Value:** `0000` (Off)
 - **Value Range:** Boolean (0000=Off, 0001=On)
@@ -259,7 +268,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ HDCR (High Dynamic Contrast Ratio)
 - **GET Command:** `5800240\r`
-- **SET Command:** `5b00240VVVV\r`
+- **SET Command:** `5b00240{value}\r`
 - **Feature Code:** 0x24
 - **Current Value:** `0000` (Off)
 - **Value Range:** Boolean (0000=Off, 0001=On)
@@ -268,7 +277,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ AdaptiveSync
 - **GET Command:** `5800280\r`
-- **SET Command:** `5b00280VVVV\r`
+- **SET Command:** `5b00280{value}\r`
 - **Feature Code:** 0x28
 - **Current Value:** `0000` (Off)
 - **Value Range:** Boolean (0000=Off, 0001=On)
@@ -277,7 +286,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ GameLatencyFree
 - **GET Command:** `5800290\r`
-- **SET Command:** `5b00290VVVV\r`
+- **SET Command:** `5b00290{value}\r`
 - **Feature Code:** 0x29
 - **Current Value:** `0001` (On)
 - **Value Range:** Boolean (0000=Off, 0001=On)
@@ -286,7 +295,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ FPSCounter
 - **GET Command:** `5800250\r`
-- **SET Command:** `5b00250VVVV\r`
+- **SET Command:** `5b00250{value}\r`
 - **Feature Code:** 0x25
 - **Current Value:** `0000` (Off)
 - **Value Range:** Boolean (0000=Off, 0001=On)
@@ -295,7 +304,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ FPSCounterLoc
 - **GET Command:** `5800251\r`
-- **SET Command:** `5b00251VVVV\r`
+- **SET Command:** `5b00251{value}\r`
 - **Feature Code:** 0x251
 - **Current Value:** `1000`
 - **Value Range:** Multi-field position value
@@ -313,7 +322,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ Crosshair
 - **GET Command:** `5800270\r`
-- **SET Command:** `5b00270VVVV\r`
+- **SET Command:** `5b00270{value}\r`
 - **Feature Code:** 0x27
 - **Current Value:** `0000` (Off)
 - **Value Range:** Enum (crosshair style selection)
@@ -325,7 +334,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ GameTimer
 - **GET Command:** `5800260\r`
-- **SET Command:** `5b00260VVVV\r`
+- **SET Command:** `5b00260{value}\r`
 - **Feature Code:** 0x26
 - **Current Value:** `0000` (Off)
 - **Value Range:** Boolean or timer mode enum
@@ -334,7 +343,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ GameTimerCounter1
 - **GET Command:** `5800262\r`
-- **SET Command:** `5b00262VVVV\r`
+- **SET Command:** `5b00262{value}\r`
 - **Feature Code:** 0x262
 - **Current Value:** `200l` (200 + flag character 'l')
 - **Value Range:** Timer value in seconds + flag
@@ -343,7 +352,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ GameTimerCounterLoc
 - **GET Command:** `5800263\r`
-- **SET Command:** `5b00263VVVV\r`
+- **SET Command:** `5b00263{value}\r`
 - **Feature Code:** 0x263
 - **Current Value:** `3000` (Bottom-left)
 - **Value Range:** Position enum (same as FPSCounterLoc)
@@ -352,7 +361,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ GameTimerSettingSelection
 - **GET Command:** `5800261\r`
-- **SET Command:** `5b00261VVVV\r`
+- **SET Command:** `5b00261{value}\r`
 - **Feature Code:** 0x261
 - **Current Value:** `1000`
 - **Value Range:** Timer preset selection (1-4)
@@ -365,7 +374,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ InputSource
 - **GET Command:** `5800500\r`
-- **SET Command:** `5b00500VVVV\r`
+- **SET Command:** `5b00500{value}\r`
 - **Feature Code:** 0x50
 - **Current Value:** `0000`
 - **Value Range:** Enum (input selection)
@@ -380,7 +389,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ ScreenSize
 - **GET Command:** `58002:0\r`
-- **SET Command:** `5b002:0VVVV\r`
+- **SET Command:** `5b002:0{value}\r`
 - **Feature Code:** 0x2:0 (0x32 0x3A 0x30)
 - **Current Value:** `0000`
 - **Value Range:** Enum (aspect ratio / screen size)
@@ -389,7 +398,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ PIPPBPOff
 - **GET Command:** `5800600\r`
-- **SET Command:** `5b00600VVVV\r`
+- **SET Command:** `5b00600{value}\r`
 - **Feature Code:** 0x60
 - **Current Value:** `0000` (Off)
 - **Value Range:** Enum
@@ -402,7 +411,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ PIPSource
 - **GET Command:** `5800620\r`
-- **SET Command:** `5b00620VVVV\r`
+- **SET Command:** `5b00620{value}\r`
 - **Feature Code:** 0x62
 - **Current Value:** `0000`
 - **Value Range:** Input enum (same as InputSource)
@@ -411,7 +420,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ PIPSize
 - **GET Command:** `5800630\r`
-- **SET Command:** `5b00630VVVV\r`
+- **SET Command:** `5b00630{value}\r`
 - **Feature Code:** 0x63
 - **Current Value:** `0001`
 - **Value Range:** Enum (size presets)
@@ -424,7 +433,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ PIPLoc
 - **GET Command:** `5800640\r`
-- **SET Command:** `5b00640VVVV\r`
+- **SET Command:** `5b00640{value}\r`
 - **Feature Code:** 0x64
 - **Current Value:** `0000`
 - **Value Range:** Position enum
@@ -438,7 +447,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ PBPSource
 - **GET Command:** `5800610\r`
-- **SET Command:** `5b00610VVVV\r`
+- **SET Command:** `5b00610{value}\r`
 - **Feature Code:** 0x61
 - **Current Value:** `0000`
 - **Value Range:** Input enum
@@ -451,7 +460,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ Language
 - **GET Command:** `5800800\r`
-- **SET Command:** `5b00800VVVV\r`
+- **SET Command:** `5b00800{value}\r`
 - **Feature Code:** 0x80
 - **Current Value:** `0001` (English)
 - **Value Range:** Language enum
@@ -464,7 +473,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ OSDTimeOut
 - **GET Command:** `5800820\r`
-- **SET Command:** `5b00820VVVV\r`
+- **SET Command:** `5b00820{value}\r`
 - **Feature Code:** 0x82
 - **Current Value:** `0020` (32 seconds)
 - **Value Range:** 0005-0060 (5-60 seconds in increments of 5)
@@ -473,7 +482,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ Transparency
 - **GET Command:** `5800810\r`
-- **SET Command:** `5b00810VVVV\r`
+- **SET Command:** `5b00810{value}\r`
 - **Feature Code:** 0x81
 - **Current Value:** `0002`
 - **Value Range:** 0000-0005 (transparency levels)
@@ -486,7 +495,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ✅ Perfessional (Professional Mode)
 - **GET Command:** `5800300\r`
-- **SET Command:** `5b00300VVVV\r`
+- **SET Command:** `5b00300{value}\r`
 - **Feature Code:** 0x30
 - **Current Value:** `0007` (Mode 7)
 - **Value Range:** Enum (professional color presets)
@@ -517,7 +526,7 @@ These 37 commands are exposed in the MsgSender.cs public API and are actively us
 
 #### ❌ Reset
 - **GET Command:** `5800840\r`
-- **SET Command:** `5b00840VVVV\r`
+- **SET Command:** `5b00840{value}\r`
 - **Feature Code:** 0x84
 - **Current Value:** ERROR (5600-)
 - **Value Range:** N/A
@@ -1225,7 +1234,7 @@ These commands are not exposed in the UI AND return error responses on MPG 491CQ
 All 128 SET commands have been extracted from the decompiled code but have NOT been tested on the hardware. They follow the format:
 
 ```
-5b00{feature_code}{value}\r
+5b{feature_5chars}{value}\r
 ```
 
 ### Known Working SET Commands (from prior testing):
@@ -1243,17 +1252,17 @@ All 128 SET commands have been extracted from the decompiled code but have NOT b
 
 For all 36 working GET commands (Public API), there should be corresponding SET commands:
 
-- `5b00400VVVV\r` - Set Brightness
-- `5b00410VVVV\r` - Set Contrast
-- `5b00430VVVV\r` - Set ColorTemperature
-- `5b00431VVVV\r` - Set ColorR
-- `5b00432VVVV\r` - Set ColorG
-- `5b00433VVVV\r` - Set ColorB
-- `5b00420VVVV\r` - Set Sharpness
-- `5b00200VVVV\r` - Set GamingMode
-- `5b00210VVVV\r` - Set BlackEqualizer
-- `5b00220VVVV\r` - Set ResponseTime
-- `5b00500VVVV\r` - Set InputSource
+- `5b00400{value}\r` - Set Brightness
+- `5b00410{value}\r` - Set Contrast
+- `5b00430{value}\r` - Set ColorTemperature
+- `5b00431{value}\r` - Set ColorR
+- `5b00432{value}\r` - Set ColorG
+- `5b00433{value}\r` - Set ColorB
+- `5b00420{value}\r` - Set Sharpness
+- `5b00200{value}\r` - Set GamingMode
+- `5b00210{value}\r` - Set BlackEqualizer
+- `5b00220{value}\r` - Set ResponseTime
+- `5b00500{value}\r` - Set InputSource
 - ... and 125 more
 
 **Testing Notes:**
@@ -1270,29 +1279,31 @@ For all 36 working GET commands (Public API), there should be corresponding SET 
 ### Common Value Types
 
 #### Boolean
-- **Format:** `0000` or `0001`
-- **Example:** `0000` = Off, `0001` = On
+- **Value bytes:** `000` or `001` (ASCII decimal)
+- **Example:** `000` = Off, `001` = On
 - **Used in:** Most on/off toggles (HDR, EyeCare, FPSCounter, etc.)
 
 #### Percentage (0-100)
-- **Format:** `0000` to `0100` (decimal)
-- **Example:** `0070` = 70%
+- **Value bytes:** `000` to `100` (decimal)
+- **Example:** `070` = 70%
 - **Used in:** Brightness, Contrast
 
 #### Enumeration
-- **Format:** `0000`, `0001`, `0002`, etc.
-- **Example:** Input Source: `0000`=HDMI1, `0001`=HDMI2, `0002`=DP, `0003`=Type-C
+- **Value bytes:** `000`, `001`, `002`, etc.
+- **Example:** Input Source values are feature-specific; see `msi-cli features` for the enum mapping
 - **Used in:** Mode selections, source selections
 
 #### Level (1-N range)
-- **Format:** `0000` to `000N`
-- **Example:** Black Equalizer `0009` = Level 9
+- **Value bytes:** `000` to `00N`
+- **Example:** Black Equalizer `009` = Level 9
 - **Used in:** Adjustable levels (sharpness, equalizer, etc.)
 
 #### Decimal Integer
-- **Format:** 4-digit decimal ASCII
-- **Example:** `0144` = 144 (refresh rate in Hz)
-- **Used in:** Refresh rate, timeout values
+- **Format:** ASCII decimal
+  - Most values are **3 digits** (`000`–`999`)
+  - Values **≥ 1000** are **4 digits** (`1000`–`9999`)
+- **Example:** `144` = 144 (refresh rate in Hz)
+- **Used in:** Refresh rate, timers, composite encodings
 
 #### Multi-field Compound
 - **Format:** Multiple values encoded in 4 characters
@@ -1430,7 +1441,7 @@ This suggests MSI extended beyond hex digits to allow more feature codes while m
 
 ### Phase 1: Response Format Discovery ✅
 - Tested 7 different read methods
-- Discovered response format: `5b00{feature}{value}\r`
+- Discovered response format: `5b{feature}{value}\r`
 - Confirmed Report ID 0x01 requirement
 - Found error response: `5600-\r`
 

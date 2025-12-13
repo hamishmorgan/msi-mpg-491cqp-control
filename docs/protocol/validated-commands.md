@@ -17,20 +17,21 @@ This document contains **ONLY validated SET commands** with value ranges confirm
 ## Command Format
 
 ```
-5b00{feature_code}{4-digit-value}\r
+5b{feature_5chars}{value}\r
 ```
 
 **Structure:**
 - `5b` = SET command prefix
-- `00` = Padding/separator
-- `{feature}` = Feature code (variable length, 2-4 chars)
-- `{value}` = 4-character value (numeric or special)
+- `{feature_5chars}` = Feature code (**always 5 characters**, MSI nibble encoding)
+- `{value}` = Value bytes (feature-dependent; most numeric values are zero-padded ASCII decimal)
 - `\r` = Carriage return terminator (0x0D)
+
+**Common pitfall:** because most feature codes begin with `00`, many SET commands look like `5b00...` on the wire. That `00` is part of the **feature code**, not a fixed separator.
 
 **HID Packet:**
 ```
 Byte 0: 0x01              - Report ID (REQUIRED)
-Byte 1-N: ASCII command   - "5b00{feature}{value}\r"
+Byte 1-N: ASCII command   - "5b{feature}{value}\r"
 Byte N+1-64: 0x00         - Zero padding
 ```
 
@@ -39,7 +40,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## Image Quality Settings
 
 ### Brightness (Feature 0x40)
-**Command:** `5b00400VVVV\r`
+**Command:** `5b00400{value}\r`
 **Validated Values:**
 - `0000` = 0% (Minimum)
 - `0036` = 54%
@@ -54,7 +55,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Values appear to be decimal percentages 0-100
 
 ### Contrast (Feature 0x41)
-**Command:** `5b00410VVVV\r`
+**Command:** `5b00410{value}\r`
 **Validated Values:**
 - `0000` = 0% (Minimum)
 - `0047` = 47
@@ -69,7 +70,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Same scale as Brightness
 
 ### Sharpness (Feature 0x42)
-**Command:** `5b00420VVVV\r`
+**Command:** `5b00420{value}\r`
 **Validated Values:**
 - `0000` = Off/Level 0
 - `0001` = Level 1
@@ -84,7 +85,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** 6 discrete levels
 
 ### Color Temperature (Feature 0x43)
-**Command:** `5b00430VVVV\r`
+**Command:** `5b00430{value}\r`
 **Validated Values:**
 - `0000` = Warm
 - `0001` = Normal
@@ -99,9 +100,9 @@ Byte N+1-64: 0x00         - Zero padding
 
 ### Color Channels (Features 0x431, 0x432, 0x433)
 **Commands:**
-- Red: `5b00431VVVV\r`
-- Green: `5b00432VVVV\r`
-- Blue: `5b00433VVVV\r`
+- Red: `5b00431{value}\r`
+- Green: `5b00432{value}\r`
+- Blue: `5b00433{value}\r`
 
 **Note:** Not directly observed in SET commands, but GET responses show:
 - Red: `1050`
@@ -116,7 +117,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## Gaming Features
 
 ### Gaming Mode (Feature 0x20)
-**Command:** `5b00200VVVV\r`
+**Command:** `5b00200{value}\r`
 **Validated Values:**
 - `0000` = User/Custom
 - `0001` = FPS
@@ -144,7 +145,7 @@ Byte N+1-64: 0x00         - Zero padding
 - `0002` = Fastest
 
 ### Motion Blur Free (Feature 0x23)
-**Command:** `5b00230VVVV\r`
+**Command:** `5b00230{value}\r`
 **Validated Values:**
 - `0000` = Off
 
@@ -154,7 +155,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Only Off observed (likely boolean 0/1)
 
 ### HDCR (Feature 0x24)
-**Command:** `5b00240VVVV\r`
+**Command:** `5b00240{value}\r`
 **Validated Values:**
 - `0000` = Off
 
@@ -164,7 +165,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Only Off observed (likely boolean 0/1)
 
 ### FPS Counter (Feature 0x25)
-**Command:** `5b00250VVVV\r`
+**Command:** `5b00250{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -180,7 +181,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Toggle and position are combined in one feature
 
 ### Game Timer (Feature 0x26)
-**Command:** `5b00260VVVV\r`
+**Command:** `5b00260{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `3000` = Position: Top-left
@@ -195,7 +196,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Timer positions use 3xxx range
 
 ### Crosshair (Feature 0x27)
-**Command:** `5b00270VVVV\r`
+**Command:** `5b00270{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = Style 1
@@ -214,7 +215,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Styles 0-6, colors in 1xxx range
 
 ### Adaptive Sync (Feature 0x28)
-**Command:** `5b00280VVVV\r`
+**Command:** `5b00280{value}\r`
 **Validated Values:**
 - `0000` = Off/Disabled
 - `0001` = On/Enabled
@@ -229,7 +230,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## Display Configuration
 
 ### Input Source (Feature 0x50)
-**Command:** `5b00500VVVV\r`
+**Command:** `5b00500{value}\r`
 **Validated Values:**
 - `0000` = HDMI 1
 - `0001` = HDMI 2
@@ -242,7 +243,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Primary input switching mechanism
 
 ### Auto Scan (Feature 0x51)
-**Command:** `5b00510VVVV\r`
+**Command:** `5b00510{value}\r`
 **Validated Values:**
 - `0000` = Disabled
 - `0001` = Enabled
@@ -253,7 +254,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Auto input detection on/off
 
 ### PIP/PBP Mode (Feature 0x60)
-**Command:** `5b00600VVVV\r`
+**Command:** `5b00600{value}\r`
 **Validated Values:**
 - `0000` = Off (single input)
 - `0001` = PIP (Picture-in-Picture)
@@ -265,7 +266,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Multi-input display mode
 
 ### PBP Source Assignment (Feature 0x61)
-**Command:** `5b00611VVVV\r`
+**Command:** `5b00611{value}\r`
 **Validated Values:**
 - `1000` = PBP Left source config
 - `1003` = PBP Left source variant
@@ -277,7 +278,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Separate left/right source configuration
 
 ### PIP Source (Feature 0x62)
-**Command:** `5b00620VVVV\r`
+**Command:** `5b00620{value}\r`
 **Validated Values:**
 - `0000` = Source 0 (HDMI 1)
 - `0003` = Source 3 (Type-C)
@@ -288,7 +289,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** PIP sub-window source selection
 
 ### PIP Size (Feature 0x63)
-**Command:** `5b00630VVVV\r`
+**Command:** `5b00630{value}\r`
 **Validated Values:**
 - `0000` = Small
 - `0001` = Medium
@@ -300,7 +301,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** PIP window size presets
 
 ### PIP Location (Feature 0x64)
-**Command:** `5b00640VVVV\r`
+**Command:** `5b00640{value}\r`
 **Validated Values:**
 - `0000` = Top-left
 - `0001` = Top-right
@@ -313,7 +314,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** 4 corner positions (note: uses 0,1,2,4 not 0-3)
 
 ### PBP Mode/Split (Feature 0x65)
-**Command:** `5b00650VVVV\r`
+**Command:** `5b00650{value}\r`
 **Validated Values:**
 - `0001` = 50/50 split (observed value)
 
@@ -322,7 +323,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** PBP split ratio configuration
 
 ### Unknown Feature 0x66
-**Command:** `5b00660VVVV\r`
+**Command:** `5b00660{value}\r`
 **Validated Values:**
 - `0001` = (Unknown purpose)
 
@@ -330,7 +331,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Purpose unclear, possibly PBP-related
 
 ### Aspect Ratio / Screen Size (Feature 0x2:)
-**Command:** `5b002:0VVVV\r`
+**Command:** `5b002:0{value}\r`
 **Validated Values:**
 - `0000` = Mode 0
 - `0001` = Mode 1
@@ -344,7 +345,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** 5 different aspect/size modes, mode 6 used most frequently
 
 ### Unknown Feature 0x2;
-**Command:** `5b002;0VVVV\r`
+**Command:** `5b002;0{value}\r`
 **Validated Values:**
 - `0000` = Mode 0 (most common)
 - `0001` = Mode 1
@@ -356,7 +357,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Purpose unclear, possibly aspect ratio related
 
 ### Audio/Picture Modes (Feature 0x6=)
-**Command:** `5b006=0VVVV\r`
+**Command:** `5b006=0{value}\r`
 **Validated Values:**
 - `0000` = Mode 0
 - `0001` = Mode 1
@@ -366,7 +367,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** May be audio source or picture mode related
 
 ### Unknown Feature 0x6>
-**Command:** `5b006>0VVVV\r`
+**Command:** `5b006>0{value}\r`
 **Validated Values:**
 - `0000` = Value 0
 - `0001` = Value 1
@@ -381,7 +382,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## KVM & Connectivity
 
 ### KVM Mode (Feature 0x8>)
-**Command:** `5b008>0VVVV\r`
+**Command:** `5b008>0{value}\r`
 **Validated Values:**
 - `0000` = Auto (USB follows video input)
 - `0001` = Upstream (lock to upstream port)
@@ -392,8 +393,8 @@ Byte N+1-64: 0x00         - Zero padding
 **Frequency:** 19 times
 **Notes:** ✅ Previously tested and confirmed working!
 
-### Type-C PD Charge (Feature 0x83)
-**Command:** `5b00830VVVV\r`
+### Display Info Overlay (Feature 0x83)
+**Command:** `5b00830{value}\r`
 **Validated Values:**
 - `0000` = Disabled
 - `0001` = Enabled
@@ -401,10 +402,10 @@ Byte N+1-64: 0x00         - Zero padding
 **Value Format:** Boolean
 **Current GET Response:** `0000`
 **Frequency:** 3 times
-**Notes:** USB Type-C Power Delivery control
+**Notes:** Toggle the on-screen “Display Info” overlay (input/resolution/refresh rate/etc.). Not the USB‑C power delivery setting.
 
 ### Deep Sleep (Feature 0x88)
-**Command:** `5b00880VVVV\r`
+**Command:** `5b00880{value}\r`
 **Validated Values:**
 - `0000` = Disabled
 - `0001` = Enabled
@@ -415,7 +416,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Deep sleep power saving mode
 
 ### HDMI-CEC (Feature 0x8:)
-**Command:** `5b008:0VVVV\r`
+**Command:** `5b008:0{value}\r`
 **Validated Values:**
 - `0000` = Disabled
 - `0001` = Enabled
@@ -425,8 +426,8 @@ Byte N+1-64: 0x00         - Zero padding
 **Frequency:** 3 times
 **Notes:** HDMI CEC device control
 
-### HDMI 2.1 Features (Feature 0x8@)
-**Command:** `5b008@0VVVV\r`
+### HDMI 2.1 Features (Feature 0x8;)
+**Command:** `5b008;0{value}\r`
 **Validated Values:**
 - `0000` = Disabled
 - `0001` = Enabled
@@ -436,7 +437,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** HDMI 2.1 specific features (VRR, ALLM, etc.)
 
 ### Unknown Feature 0x8A
-**Command:** `5b008A0VVVV\r`
+**Command:** `5b008A0{value}\r`
 **Validated Values:**
 - `0000` = Disabled (most common)
 - `0001` = Enabled
@@ -449,7 +450,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## OSD Settings
 
 ### Transparency (Feature 0x81)
-**Command:** `5b00810VVVV\r`
+**Command:** `5b00810{value}\r`
 **Validated Values:**
 - `0000` = Level 0 (Opaque)
 - `0001` = Level 1
@@ -464,7 +465,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** 6 discrete transparency levels
 
 ### OSD Timeout (Feature 0x82)
-**Command:** `5b00820VVVV\r`
+**Command:** `5b00820{value}\r`
 **Validated Values:**
 - `0005` = 5 seconds
 - `0010` = 10 seconds
@@ -483,7 +484,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## Professional Mode
 
 ### Professional Color Space (Feature 0x30)
-**Command:** `5b00300VVVV\r`
+**Command:** `5b00300{value}\r`
 **Validated Values:**
 - `0001` = sRGB
 - `0002` = Adobe RGB
@@ -499,7 +500,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Professional color space presets
 
 ### Eye Care (Feature 0x31)
-**Command:** `5b00310VVVV\r`
+**Command:** `5b00310{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -510,7 +511,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Blue light filter mode
 
 ### Contrast Enhance (Feature 0x34)
-**Command:** `5b00340VVVV\r`
+**Command:** `5b00340{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = Level 1
@@ -528,7 +529,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## RGB Lighting
 
 ### Mystic Light Mode (Feature 0x90)
-**Command:** `5b00900VVVV\r`
+**Command:** `5b00900{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = Effect 1
@@ -549,7 +550,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** 12 RGB lighting modes/effects
 
 ### RGB Brightness (Feature 0x91)
-**Command:** `5b00910VVVV\r`
+**Command:** `5b00910{value}\r`
 **Validated Values:**
 - `0000` = Off/Level 0
 - `0001` = Level 1
@@ -569,7 +570,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** 12 brightness levels for RGB LEDs
 
 ### Local Dimming (Feature 0x92)
-**Command:** `5b00920VVVV\r`
+**Command:** `5b00920{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -581,7 +582,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** On/Off plus custom mode option
 
 ### Unknown Feature 0x93
-**Command:** `5b00930VVVV\r`
+**Command:** `5b00930{value}\r`
 **Validated Values:**
 - `0000` = Mode 0
 - `0005` = Mode 5
@@ -595,7 +596,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## Advanced Features
 
 ### HDR (Feature 0x19)
-**Command:** `5b00190VVVV\r`
+**Command:** `5b00190{value}\r`
 **Validated Values:**
 - `0000` = Off/SDR
 
@@ -605,7 +606,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** HDR was off during entire session, other modes not captured
 
 ### Display HDR (Feature 0x4:)
-**Command:** `5b004:0VVVV\r`
+**Command:** `5b004:0{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -615,7 +616,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** DisplayHDR certification mode
 
 ### AI Vision (Feature 0x2B)
-**Command:** `5b002B0VVVV\r`
+**Command:** `5b002B0{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -626,7 +627,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** AI-powered image enhancement
 
 ### OptixScope (Feature 0x2A)
-**Command:** `5b002A0VVVV\r`
+**Command:** `5b002A0{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -647,7 +648,7 @@ Byte N+1-64: 0x00         - Zero padding
 ## Burn-in Protection Features
 
 ### AI Detection (Feature 0x;0)
-**Command:** `5b00;00VVVV\r`
+**Command:** `5b00;00{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -658,7 +659,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** AI-powered burn-in detection
 
 ### Alarm Clock System (Feature 0x;2)
-**Command:** `5b00;20VVVV\r`
+**Command:** `5b00;20{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `1000-1001` = Timer 1 settings
@@ -670,7 +671,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Complex timer system with multiple presets
 
 ### Screen Saver Mode (Feature 0x;5)
-**Command:** `5b00;50VVVV\r`
+**Command:** `5b00;50{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -682,7 +683,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Screen saver activation and configuration
 
 ### Multi-Logo Detection (Feature 0x;6)
-**Command:** `5b00;60VVVV\r`
+**Command:** `5b00;60{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -696,7 +697,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Detect static logos for burn-in protection
 
 ### Boundary Detection (Feature 0x;7)
-**Command:** `5b00;70VVVV\r`
+**Command:** `5b00;70{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -710,7 +711,7 @@ Byte N+1-64: 0x00         - Zero padding
 **Notes:** Detect static borders/letterboxing
 
 ### Taskbar Detection (Feature 0x;9)
-**Command:** `5b00;90VVVV\r`
+**Command:** `5b00;90{value}\r`
 **Validated Values:**
 - `0000` = Off
 - `0001` = On
@@ -774,11 +775,11 @@ Byte N+1-64: 0x00         - Zero padding
 | 0x6> | Unknown | 0-3 | Enum |
 | 0x81 | Transparency | 0-5 | Level |
 | 0x82 | OSD Timeout | 5-30 (step 5) | Seconds |
-| 0x83 | Type-C PD | 0-1 | Boolean |
+| 0x83 | Display Info Overlay | 0-1 | Boolean |
 | 0x88 | Deep Sleep | 0-1 | Boolean |
 | 0x8: | HDMI-CEC | 0-1 | Boolean |
 | 0x8> | KVM Mode | 0-2 | Enum |
-| 0x8@ | HDMI 2.1 | 0-1 | Boolean |
+| 0x8; | HDMI 2.1 | 0-1 | Boolean |
 | 0x8A | Unknown (Connect) | 0-1 | Boolean |
 | 0x90 | Mystic Light | 0-11 | Enum |
 | 0x91 | RGB Brightness | 0-11 | Level |
@@ -847,22 +848,22 @@ For each SET command test:
 
 ```python
 # 1. Read current value
-current = send_get_command("5800{feature}\r")
+current = send_get_command("58{feature}\r")
 print(f"Current value: {current}")
 
 # 2. Send SET command
-send_set_command("5b00{feature}{new_value}\r")
+send_set_command("5b{feature}{new_value}\r")
 time.sleep(0.1)
 
 # 3. Verify with GET
-new = send_get_command("5800{feature}\r")
+new = send_get_command("58{feature}\r")
 print(f"New value: {new}")
 
 # 4. Confirm change
 assert new == expected_value, f"Expected {expected_value}, got {new}"
 
 # 5. Restore original (if desired)
-send_set_command(f"5b00{feature}{current}\r")
+send_set_command(f"5b{feature}{current}\r")
 ```
 
 ---
