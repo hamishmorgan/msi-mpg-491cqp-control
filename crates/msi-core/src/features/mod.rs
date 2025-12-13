@@ -7,7 +7,7 @@
 //! - `ValueSpec` - Value specification (encoding/decoding/validation)
 //!
 //! Feature data for specific monitors is in the `catalog` module.
-//! Use `catalog::lookup(pid)` to get monitor-specific features.
+//! Use `Catalog::new().lookup(pid)` to get monitor-specific features.
 
 mod category;
 pub mod code;
