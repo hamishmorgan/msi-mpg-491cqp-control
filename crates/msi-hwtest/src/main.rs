@@ -47,7 +47,6 @@ use msi_core::logging::init_logging_with_default;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
-use std::time::Instant;
 
 #[derive(Parser, Debug)]
 #[command(name = "msi-test")]
@@ -141,8 +140,6 @@ enum TestOperation {
 struct TestResult {
     test: TestCase,
     success: bool,
-    #[allow(dead_code)]
-    duration_ms: u64,
     error: Option<String>,
     actual_value: Option<u16>,
     user_verified: Option<bool>, // None = not asked, Some(true) = user confirmed, Some(false) = user rejected
@@ -648,9 +645,7 @@ fn run_tests(
         print!("[{}/{}] {} ... ", i + 1, total, test.name.bright_white());
         std::io::Write::flush(&mut std::io::stdout()).unwrap();
 
-        let start = Instant::now();
         let mut result = run_test(monitor, test);
-        let _duration_ms = start.elapsed().as_millis() as u64;
 
         let success = result.success;
         print_test_result(&result);
@@ -704,7 +699,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                 Ok(value) => TestResult {
                                     test: test.clone(),
                                     success: true,
-                                    duration_ms: 0,
                                     error: None,
                                     actual_value: Some(value),
                                     user_verified: None,
@@ -712,7 +706,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                 Err(e) => TestResult {
                                     test: test.clone(),
                                     success: false,
-                                    duration_ms: 0,
                                     error: Some(e.to_string()),
                                     actual_value: None,
                                     user_verified: None,
@@ -724,7 +717,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                 TestResult {
                     test: test.clone(),
                     success: false,
-                    duration_ms: 0,
                     error: Some("Sub-feature not found".to_string()),
                     actual_value: None,
                     user_verified: None,
@@ -735,7 +727,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                     Ok(value) => TestResult {
                         test: test.clone(),
                         success: true,
-                        duration_ms: 0,
                         error: None,
                         actual_value: Some(value),
                         user_verified: None,
@@ -743,7 +734,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                     Err(e) => TestResult {
                         test: test.clone(),
                         success: false,
-                        duration_ms: 0,
                         error: Some(e.to_string()),
                         actual_value: None,
                         user_verified: None,
@@ -794,7 +784,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                         Ok(actual) if actual == test.value => TestResult {
                                             test: test.clone(),
                                             success: true,
-                                            duration_ms: 0,
                                             error: None,
                                             actual_value: Some(actual),
                                             user_verified: None,
@@ -802,7 +791,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                         Ok(actual) => TestResult {
                                             test: test.clone(),
                                             success: false,
-                                            duration_ms: 0,
                                             error: Some(format!(
                                                 "Expected {}, got {}",
                                                 test.value, actual
@@ -813,7 +801,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                         Err(e) => TestResult {
                                             test: test.clone(),
                                             success: false,
-                                            duration_ms: 0,
                                             error: Some(format!("Verification failed: {}", e)),
                                             actual_value: None,
                                             user_verified: None,
@@ -823,7 +810,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                                 Err(e) => TestResult {
                                     test: test.clone(),
                                     success: false,
-                                    duration_ms: 0,
                                     error: Some(e.to_string()),
                                     actual_value: None,
                                     user_verified: None,
@@ -835,7 +821,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                 TestResult {
                     test: test.clone(),
                     success: false,
-                    duration_ms: 0,
                     error: Some("Sub-feature not found".to_string()),
                     actual_value: None,
                     user_verified: None,
@@ -849,7 +834,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                             Ok(actual) if actual == test.value => TestResult {
                                 test: test.clone(),
                                 success: true,
-                                duration_ms: 0,
                                 error: None,
                                 actual_value: Some(actual),
                                 user_verified: None,
@@ -857,7 +841,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                             Ok(actual) => TestResult {
                                 test: test.clone(),
                                 success: false,
-                                duration_ms: 0,
                                 error: Some(format!("Expected {}, got {}", test.value, actual)),
                                 actual_value: Some(actual),
                                 user_verified: None,
@@ -865,7 +848,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                             Err(e) => TestResult {
                                 test: test.clone(),
                                 success: false,
-                                duration_ms: 0,
                                 error: Some(format!("Verification failed: {}", e)),
                                 actual_value: None,
                                 user_verified: None,
@@ -875,7 +857,6 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
                     Err(e) => TestResult {
                         test: test.clone(),
                         success: false,
-                        duration_ms: 0,
                         error: Some(e.to_string()),
                         actual_value: None,
                         user_verified: None,

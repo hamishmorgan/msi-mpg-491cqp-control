@@ -21,7 +21,7 @@
 
 use crate::state::{AppState, MonitorCommand, MonitorResponse};
 use dioxus::prelude::*;
-use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode};
+use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -90,12 +90,6 @@ impl Debouncer {
             send_feature_command(state, cmd_tx, &name, value);
         }
     }
-
-    /// Check if there are any pending changes
-    #[allow(dead_code)]
-    pub fn has_pending(&self) -> bool {
-        !self.pending.is_empty()
-    }
 }
 
 /// Send a feature set command, resolving sub-features to their parent codes
@@ -134,27 +128,6 @@ fn send_feature_command(
     } else {
         tracing::warn!("Unknown feature name: {}", name);
     }
-}
-
-/// Resolve a feature name to its FeatureCode
-///
-/// Handles both regular features and sub-features.
-#[allow(dead_code)]
-pub fn resolve_feature_code(name: &str) -> Option<FeatureCode> {
-    // Check sub-features first
-    for group in FEATURE_GROUPS.values() {
-        if !group.sub_features.is_empty() {
-            for sub_feature in &group.sub_features {
-                let sub_name = format!("{}_{}", group.name, sub_feature.name);
-                if sub_name == name {
-                    return Some(sub_feature.parent_code);
-                }
-            }
-        }
-    }
-
-    // Then regular features
-    FEATURE_REGISTRY.get_by_name(name).map(|f| f.code)
 }
 
 /// Apply a response to the app state (pure logic, no Dioxus types)
@@ -200,14 +173,6 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
             state.error_message = Some(format!("Failed to set {}: {}", name, message));
             state.error_timestamp = Some(Instant::now());
             true
-        }
-        MonitorResponse::Error { message } => {
-            tracing::warn!("I/O error: {}", message);
-            state.error_message = Some(message);
-            state.error_timestamp = Some(Instant::now());
-            state.reset_refresh();
-            state.is_refreshing = false;
-            false
         }
     }
 }
@@ -375,25 +340,6 @@ mod tests {
             assert!(state.error_message.as_ref().unwrap().contains("brightness"));
             assert!(state.error_timestamp.is_some());
         }
-
-        #[test]
-        fn error_sets_message_and_clears_refreshing() {
-            let mut state = AppState {
-                is_refreshing: true,
-                ..Default::default()
-            };
-
-            apply_response(
-                &mut state,
-                MonitorResponse::Error {
-                    message: "I/O error".to_string(),
-                },
-            );
-
-            assert_eq!(state.error_message, Some("I/O error".to_string()));
-            assert!(state.error_timestamp.is_some());
-            assert!(!state.is_refreshing);
-        }
     }
 
     mod try_dismiss_errors {
@@ -454,7 +400,7 @@ mod tests {
             let mut debouncer = Debouncer::new();
             debouncer.queue("brightness".to_string(), 50);
 
-            assert!(debouncer.has_pending());
+            assert!(!debouncer.pending.is_empty());
             assert!(debouncer.pending.contains_key("brightness"));
         }
 
