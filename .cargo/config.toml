@@ -4,14 +4,23 @@
 # This is needed because the hidapi crate links against libiconv, but
 # Apple's Xcode SDK doesn't include the stub in the default search path.
 [target.aarch64-apple-darwin]
-rustflags = ["-L", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib"]
+rustflags = [
+  "-L",
+  "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib",
+]
 
 [target.x86_64-apple-darwin]
-rustflags = ["-L", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib"]
+rustflags = [
+  "-L",
+  "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib",
+]
 
 # rustdocflags are needed for doctests which compile independently
 [build]
-rustdocflags = ["-L", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib"]
+rustdocflags = [
+  "-L",
+  "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib",
+]
 
 # Convenience aliases
 [alias]

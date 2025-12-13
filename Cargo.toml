@@ -1,9 +1,9 @@
 [workspace]
 members = [
-    "crates/msi-core",
-    "crates/msi-cli",
-    "crates/msi-gui",
-    "crates/msi-hwtest",
+  "crates/msi-core",
+  "crates/msi-cli",
+  "crates/msi-gui",
+  "crates/msi-hwtest",
 ]
 resolver = "2"
 
@@ -18,4 +18,10 @@ repository = "https://github.com/hamishmorgan/msi-mpg-491cqp-control"
 [workspace.dependencies]
 # Truly shared across multiple crates
 tracing = "0.1"
-cargo-husky = { version = "1", features = ["precommit-hook", "run-cargo-fmt", "run-cargo-clippy"] }
+cargo-husky = { version = "1", features = [
+  "precommit-hook",
+  "run-cargo-fmt",
+  "run-cargo-check",
+  "run-cargo-clippy",
+  "run-cargo-test",
+] }
