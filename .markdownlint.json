@@ -10,5 +10,7 @@
   "MD034": false,
   "MD036": false,
   "MD040": false,
-  "MD051": false
+  "MD051": false,
+  "MD058": false,
+  "ignorePatterns": ["target/", "node_modules/", "temp/"]
 }
