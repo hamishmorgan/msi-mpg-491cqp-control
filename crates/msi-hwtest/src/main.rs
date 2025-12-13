@@ -41,7 +41,7 @@
 use clap::{Parser, ValueEnum};
 use colored::*;
 use msi_core::features::{
-    Category, Constraint, FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, SubFeature,
+    Category, FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, SubFeature, ValueSpec,
 };
 use msi_core::logging::init_logging_with_default;
 use msi_core::monitor::Monitor;
@@ -249,7 +249,7 @@ fn generate_test_cases() -> Vec<TestCase> {
                 feature.name,
                 feature.category,
                 group_name.as_deref(),
-                &feature.constraint,
+                &feature.spec,
                 feature.read_only,
             );
         }
@@ -264,7 +264,7 @@ fn generate_feature_tests(
     name: &str,
     category: Category,
     group: Option<&str>,
-    constraint: &Constraint,
+    spec: &ValueSpec,
     read_only: bool,
 ) {
     // Always add a read test
@@ -284,9 +284,9 @@ fn generate_feature_tests(
         return;
     }
 
-    // Add write tests based on constraint
-    match constraint {
-        Constraint::Boolean => {
+    // Add write tests based on spec
+    match spec {
+        ValueSpec::Boolean => {
             // Test both on and off
             tests.push(TestCase {
                 name: format!("write_{}_off", name),
@@ -309,7 +309,42 @@ fn generate_feature_tests(
                 description: format!("Set {} to On", name),
             });
         }
-        Constraint::Range { min, max } => {
+        ValueSpec::Percentage => {
+            // Percentage is 0-100
+            let (min, max) = (0u16, 100u16);
+            tests.push(TestCase {
+                name: format!("write_{}_min", name),
+                feature_code: code,
+                feature_name: name.to_string(),
+                category,
+                group: group.map(|s| s.to_string()),
+                operation: TestOperation::Write,
+                value: min,
+                description: format!("Set {} to minimum ({})", name, min),
+            });
+            tests.push(TestCase {
+                name: format!("write_{}_max", name),
+                feature_code: code,
+                feature_name: name.to_string(),
+                category,
+                group: group.map(|s| s.to_string()),
+                operation: TestOperation::Write,
+                value: max,
+                description: format!("Set {} to maximum ({})", name, max),
+            });
+            let mid = 50;
+            tests.push(TestCase {
+                name: format!("write_{}_mid", name),
+                feature_code: code,
+                feature_name: name.to_string(),
+                category,
+                group: group.map(|s| s.to_string()),
+                operation: TestOperation::Write,
+                value: mid,
+                description: format!("Set {} to middle ({})", name, mid),
+            });
+        }
+        ValueSpec::Bounded { min, max } => {
             // Test min, max, and mid values
             tests.push(TestCase {
                 name: format!("write_{}_min", name),
@@ -331,8 +366,8 @@ fn generate_feature_tests(
                 value: *max,
                 description: format!("Set {} to maximum ({})", name, max),
             });
-            if max - min > 1 {
-                let mid = (min + max) / 2;
+            if *max - *min > 1 {
+                let mid = (*min + *max) / 2;
                 tests.push(TestCase {
                     name: format!("write_{}_mid", name),
                     feature_code: code,
@@ -345,7 +380,7 @@ fn generate_feature_tests(
                 });
             }
         }
-        Constraint::Enum { values, names } => {
+        ValueSpec::Enum { values, names } => {
             // Test all enum values
             for (i, &value) in values.iter().enumerate() {
                 let enum_name = names.get(i).unwrap_or(&"Unknown");
@@ -365,7 +400,7 @@ fn generate_feature_tests(
                 });
             }
         }
-        Constraint::EnumWithDisabled {
+        ValueSpec::EnumWithDisabled {
             values,
             names,
             disabled_indices,
@@ -392,7 +427,7 @@ fn generate_feature_tests(
                 });
             }
         }
-        Constraint::Any => {
+        ValueSpec::Raw => {
             // Any value allowed - test min, mid, max of u16 range
             tests.push(TestCase {
                 name: format!("write_{}_min", name),
@@ -415,6 +450,8 @@ fn generate_feature_tests(
                 description: format!("Set {} to maximum ({})", name, u16::MAX),
             });
         }
+        // String, ChecksummedString, Triple, Base208 - read-only or require special handling
+        _ => {}
     }
 }
 
@@ -443,9 +480,41 @@ fn generate_sub_feature_tests(
         ),
     });
 
-    // Write tests based on constraint
-    match &sub_feature.constraint {
-        Constraint::Boolean => {
+    // Write tests based on spec
+    match &sub_feature.spec {
+        ValueSpec::Percentage => {
+            tests.push(TestCase {
+                name: format!("write_{}_min", full_name),
+                feature_code: parent_code,
+                feature_name: full_name.clone(),
+                category,
+                group: Some(group_name.to_string()),
+                operation: TestOperation::Write,
+                value: 0,
+                description: format!("Set {} to minimum (0%)", sub_feature.display_name),
+            });
+            tests.push(TestCase {
+                name: format!("write_{}_max", full_name),
+                feature_code: parent_code,
+                feature_name: full_name.clone(),
+                category,
+                group: Some(group_name.to_string()),
+                operation: TestOperation::Write,
+                value: 100,
+                description: format!("Set {} to maximum (100%)", sub_feature.display_name),
+            });
+            tests.push(TestCase {
+                name: format!("write_{}_mid", full_name),
+                feature_code: parent_code,
+                feature_name: full_name.clone(),
+                category,
+                group: Some(group_name.to_string()),
+                operation: TestOperation::Write,
+                value: 50,
+                description: format!("Set {} to mid (50%)", sub_feature.display_name),
+            });
+        }
+        ValueSpec::Boolean => {
             tests.push(TestCase {
                 name: format!("write_{}_off", full_name),
                 feature_code: parent_code,
@@ -467,7 +536,7 @@ fn generate_sub_feature_tests(
                 description: format!("Set {} to On", sub_feature.display_name),
             });
         }
-        Constraint::Range { min, max } => {
+        ValueSpec::Bounded { min, max } => {
             tests.push(TestCase {
                 name: format!("write_{}_min", full_name),
                 feature_code: parent_code,
@@ -489,7 +558,7 @@ fn generate_sub_feature_tests(
                 description: format!("Set {} to maximum ({})", sub_feature.display_name, max),
             });
         }
-        Constraint::Enum { values, names } => {
+        ValueSpec::Enum { values, names } => {
             for (i, &enum_value) in values.iter().enumerate() {
                 let enum_name = names.get(i).unwrap_or(&"Unknown");
                 tests.push(TestCase {
@@ -508,7 +577,7 @@ fn generate_sub_feature_tests(
                 });
             }
         }
-        Constraint::EnumWithDisabled {
+        ValueSpec::EnumWithDisabled {
             values,
             names,
             disabled_indices,
@@ -534,7 +603,7 @@ fn generate_sub_feature_tests(
                 });
             }
         }
-        Constraint::Any => {
+        ValueSpec::Raw | ValueSpec::Base208 => {
             // Any value allowed
             tests.push(TestCase {
                 name: format!("write_{}_min", full_name),
@@ -547,6 +616,8 @@ fn generate_sub_feature_tests(
                 description: format!("Set {} to minimum (0)", sub_feature.display_name),
             });
         }
+        // String types and Triple - read-only or require special handling
+        _ => {}
     }
 }
 

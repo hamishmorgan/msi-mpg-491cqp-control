@@ -85,25 +85,28 @@ for feature in FEATURE_REGISTRY.by_category(Category::Gaming) {
 }
 ```
 
-### Feature Constraints
+### Feature Specifications
 
 ```rust
-use msi_core::features::Constraint;
+use msi_core::features::ValueSpec;
 
-match &feature.constraint {
-    Constraint::Range { min, max } => {
+match &feature.spec {
+    ValueSpec::Percentage => {
+        println!("Percentage: 0 to 100");
+    }
+    ValueSpec::Bounded { min, max } => {
         println!("Range: {} to {}", min, max);
     }
-    Constraint::Enum { values, names } => {
+    ValueSpec::Enum { values, names } | ValueSpec::EnumWithDisabled { values, names, .. } => {
         for (val, name) in values.iter().zip(names.iter()) {
             println!("{} = {}", name, val);
         }
     }
-    Constraint::Boolean => {
+    ValueSpec::Boolean => {
         println!("Boolean: 0=off, 1=on");
     }
-    Constraint::Any => {
-        println!("Any value accepted");
+    _ => {
+        println!("Other type: {:?}", feature.spec);
     }
 }
 ```

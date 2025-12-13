@@ -1,6 +1,32 @@
 //! Table formatting utilities
 
 use comfy_table::{Cell, Color};
+use msi_core::features::ValueSpec;
+
+/// Format a ValueSpec as a constraint string for display
+fn format_spec(spec: &ValueSpec) -> String {
+    match spec {
+        ValueSpec::Percentage => "0..100".to_string(),
+        ValueSpec::Bounded { min, max } => format!("{}..{}", min, max),
+        ValueSpec::Enum { values, names } | ValueSpec::EnumWithDisabled { values, names, .. } => {
+            let pairs: Vec<String> = values
+                .iter()
+                .zip(names.iter())
+                .map(|(v, n)| format!("{}={}", v, n))
+                .collect();
+            let joined = pairs.join(", ");
+            if joined.len() > 60 {
+                format!("{}...", &joined[..57])
+            } else {
+                joined
+            }
+        }
+        ValueSpec::Boolean => "0=off, 1=on".to_string(),
+        ValueSpec::Raw | ValueSpec::Base208 => "any".to_string(),
+        ValueSpec::String | ValueSpec::ChecksummedString => "(string)".to_string(),
+        ValueSpec::Triple { min, max } => format!("triple {}..{}", min, max),
+    }
+}
 
 /// Display a composite feature group with sub-features
 pub fn display_composite_group(
@@ -28,7 +54,7 @@ pub fn display_composite_group(
         let (current_val, value_color) = if let Some(mon) = monitor {
             match mon.get_sub_feature(sub_feature) {
                 Ok(val) => {
-                    let text = if let Some(name) = sub_feature.constraint.enum_name(val) {
+                    let text = if let Some(name) = sub_feature.spec.enum_name(val) {
                         format!("{} ({})", val, name)
                     } else {
                         format!("{}", val)
@@ -41,28 +67,8 @@ pub fn display_composite_group(
             ("N/A".to_string(), Some(Color::Grey))
         };
 
-        // Format constraint
-        let constraint_str = match &sub_feature.constraint {
-            msi_core::features::Constraint::Range { min, max } => {
-                format!("{}..{}", min, max)
-            }
-            msi_core::features::Constraint::Enum { values, names }
-            | msi_core::features::Constraint::EnumWithDisabled { values, names, .. } => {
-                let pairs: Vec<String> = values
-                    .iter()
-                    .zip(names.iter())
-                    .map(|(v, n)| format!("{}={}", v, n))
-                    .collect();
-                let joined = pairs.join(", ");
-                if joined.len() > 60 {
-                    format!("{}...", &joined[..57])
-                } else {
-                    joined
-                }
-            }
-            msi_core::features::Constraint::Boolean => "0=off, 1=on".to_string(),
-            msi_core::features::Constraint::Any => "any".to_string(),
-        };
+        // Format constraint from spec
+        let constraint_str = format_spec(&sub_feature.spec);
 
         // Create cells with indentation
         // If enabled_when is not Always, it's a dependent sub-feature

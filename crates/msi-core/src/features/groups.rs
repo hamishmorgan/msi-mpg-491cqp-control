@@ -5,7 +5,7 @@
 //! on each other (e.g., RGB gains only editable when preset is "Customization").
 
 use super::types::{Category, EnableCondition, FeatureGroup, FeatureGroupId, SubFeature};
-use crate::features::{Constraint, FeatureCode};
+use crate::features::{FeatureCode, ValueSpec};
 
 /// Create the feature groups with virtual sub-features
 pub fn create_feature_groups() -> Vec<FeatureGroup> {
@@ -26,7 +26,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Quick color temperature selection. Adjusting RGB gains changes this to Customization.",
                     parent_code: FeatureCode::COLOR_TEMPERATURE,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2, 3],
                         names: &["Cool", "Normal", "Warm", "Customization"],
                     },
@@ -38,7 +38,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Red channel intensity (0-100)",
                     parent_code: FeatureCode::COLOR_R,
                     value_offset: 0,
-                    constraint: Constraint::Range { min: 0, max: 100 },
+                    spec: ValueSpec::Percentage,
                     enabled_when: EnableCondition::WhenValueEquals {
                         sub_feature_name: "preset",
                         value: 3,
@@ -50,7 +50,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Green channel intensity (0-100)",
                     parent_code: FeatureCode::COLOR_G,
                     value_offset: 0,
-                    constraint: Constraint::Range { min: 0, max: 100 },
+                    spec: ValueSpec::Percentage,
                     enabled_when: EnableCondition::WhenValueEquals {
                         sub_feature_name: "preset",
                         value: 3,
@@ -62,7 +62,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Blue channel intensity (0-100)",
                     parent_code: FeatureCode::COLOR_B,
                     value_offset: 0,
-                    constraint: Constraint::Range { min: 0, max: 100 },
+                    spec: ValueSpec::Percentage,
                     enabled_when: EnableCondition::WhenValueEquals {
                         sub_feature_name: "preset",
                         value: 3,
@@ -86,7 +86,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Select the video input source",
                     parent_code: FeatureCode::INPUT_SOURCE,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2, 3],
                         names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
                     },
@@ -98,7 +98,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Automatically switch to active input when current loses signal",
                     parent_code: FeatureCode::AUTO_SCAN,
                     value_offset: 0,
-                    constraint: Constraint::Boolean,
+                    spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
             ],
@@ -119,7 +119,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Toggle on-screen FPS counter on or off",
                     parent_code: FeatureCode::FPS_COUNTER,
                     value_offset: 0,
-                    constraint: Constraint::Boolean,
+                    spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
@@ -128,7 +128,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Screen position for the FPS counter overlay",
                     parent_code: FeatureCode::FPS_COUNTER_POSITION,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2, 3],
                         names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
                     },
@@ -152,7 +152,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Toggle on-screen game timer on or off",
                     parent_code: FeatureCode::GAME_TIMER,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 3000],
                         names: &["Off", "On"],
                     },
@@ -164,7 +164,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Screen position for the timer overlay",
                     parent_code: FeatureCode::GAME_TIMER,
                     value_offset: 3000,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2, 3, 4],
                         names: &[
                             "Top-Left",
@@ -194,7 +194,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Toggle crosshair overlay on or off",
                     parent_code: FeatureCode::CROSSHAIR,
                     value_offset: 0,
-                    constraint: Constraint::Boolean,
+                    spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
@@ -203,7 +203,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Crosshair reticle style selection",
                     parent_code: FeatureCode::CROSSHAIR,
                     value_offset: 1,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[1, 2, 3, 4, 5, 6],
                         names: &[
                             "Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6",
@@ -217,7 +217,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Crosshair color selection (White/Red/Auto)",
                     parent_code: FeatureCode::CROSSHAIR_COLOR,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2],
                         names: &["White", "Red", "Auto"],
                     },
@@ -241,7 +241,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Multi-input display mode",
                     parent_code: FeatureCode::PIP_PBP_MODE,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2],
                         names: &["Off", "PIP", "PBP"],
                     },
@@ -253,7 +253,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Main source (PIP background) or left source (PBP)",
                     parent_code: FeatureCode::PIP_SOURCE,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2, 3],
                         names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
                     },
@@ -265,7 +265,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "PIP window source or right source (PBP)",
                     parent_code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2, 3],
                         names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
                     },
@@ -277,7 +277,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Size of the PIP window",
                     parent_code: FeatureCode::PIP_SIZE,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2],
                         names: &["Small", "Medium", "Large"],
                     },
@@ -292,7 +292,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Corner position for PIP window",
                     parent_code: FeatureCode::PIP_LOCATION,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2, 4],
                         names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
                     },
@@ -307,7 +307,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Screen split ratio for PBP mode",
                     parent_code: FeatureCode::PBP_SPLIT,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2],
                         names: &["50:50", "70:30", "30:70"],
                     },
@@ -345,7 +345,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Toggle multi logo detection on or off",
                     parent_code: FeatureCode::MULTI_LOGO_DETECTION,
                     value_offset: 0,
-                    constraint: Constraint::Boolean,
+                    spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
@@ -354,7 +354,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Intensity of the reducing effect (Level 1 lighter, Level 2 stronger)",
                     parent_code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
                     value_offset: 0,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1],
                         names: &["Level 1", "Level 2"],
                     },
@@ -378,7 +378,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Toggle logo detection on or off",
                     parent_code: FeatureCode::LOGO_DETECTION,
                     value_offset: 0,
-                    constraint: Constraint::Boolean,
+                    spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
@@ -387,7 +387,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Logo detection sensitivity level",
                     parent_code: FeatureCode::LOGO_DETECTION,
                     value_offset: 1000,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2],
                         names: &["Low", "Medium", "High"],
                     },
@@ -411,7 +411,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Toggle boundary detection on or off",
                     parent_code: FeatureCode::BOUNDARY_DETECTION,
                     value_offset: 0,
-                    constraint: Constraint::Boolean,
+                    spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
                 },
                 SubFeature {
@@ -420,7 +420,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                     description: "Boundary detection sensitivity level",
                     parent_code: FeatureCode::BOUNDARY_DETECTION,
                     value_offset: 1000,
-                    constraint: Constraint::Enum {
+                    spec: ValueSpec::Enum {
                         values: &[0, 1, 2],
                         names: &["Low", "Medium", "High"],
                     },
@@ -443,7 +443,7 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
                 description: "Toggle taskbar detection on or off",
                 parent_code: FeatureCode::TASKBAR_DETECTION,
                 value_offset: 0,
-                constraint: Constraint::Boolean,
+                spec: ValueSpec::Boolean,
                 enabled_when: EnableCondition::Always,
             }],
         },

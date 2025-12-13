@@ -10,7 +10,7 @@
 //! - `Feature` - Complete feature definition with metadata
 
 use crate::error::{MonitorError, Result};
-use crate::features::{Constraint, FeatureCode, ValueSpec};
+use crate::features::{FeatureCode, ValueSpec};
 
 /// Feature category for organization and display grouping
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -146,7 +146,8 @@ pub struct SubFeature {
     pub description: &'static str,
     pub parent_code: FeatureCode,
     pub value_offset: u16,
-    pub constraint: Constraint,
+    /// Value specification for encoding/decoding, validation, and display
+    pub spec: ValueSpec,
     /// When this sub-feature should be enabled in the UI
     pub enabled_when: EnableCondition,
 }
@@ -170,17 +171,16 @@ pub struct Feature {
     pub display_name: &'static str,
     pub category: Category,
     pub description: &'static str,
-    pub constraint: Constraint,
     pub read_only: bool,
     pub group: Option<FeatureGroupId>,
     /// Condition under which this feature becomes locked (read-only due to another setting)
     pub locked_when: LockCondition,
-    /// Value specification for encoding/decoding wire format
+    /// Value specification for encoding/decoding, validation, and display
     pub spec: ValueSpec,
 }
 
 impl Feature {
-    /// Validate a value against this feature's constraint
+    /// Validate a value against this feature's spec
     pub fn validate(&self, value: u16) -> Result<()> {
         if self.read_only {
             return Err(MonitorError::InvalidValue {
@@ -190,14 +190,13 @@ impl Feature {
             });
         }
 
-        self.constraint.validate(value).map_err(|e| match e {
-            MonitorError::InvalidValue { constraint, .. } => MonitorError::InvalidValue {
+        self.spec
+            .validate(value)
+            .map_err(|constraint| MonitorError::InvalidValue {
                 feature: self.name.to_string(),
                 value,
                 constraint,
-            },
-            other => other,
-        })
+            })
     }
 
     /// Check if this feature is currently locked due to another feature's value
