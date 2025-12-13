@@ -40,12 +40,12 @@
 
 use clap::{Parser, ValueEnum};
 use colored::*;
+use msi_core::device::DeviceIndex;
 use msi_core::features::{
     Category, FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, SubFeature, ValueSpec,
 };
 use msi_core::logging::init_logging_with_default;
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
 use std::collections::HashMap;
 
 #[derive(Parser, Debug)]

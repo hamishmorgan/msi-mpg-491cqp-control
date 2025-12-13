@@ -17,7 +17,7 @@ This is the core library that powers the `msi-cli` CLI and `msi-gui` application
 
 ```rust
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
+use msi_core::device::DeviceIndex;
 use msi_core::features::FEATURE_REGISTRY;
 
 // Open the first MSI monitor
@@ -48,7 +48,7 @@ monitor.set_from_string("gaming_mode", "1")?;    // Enum-like features currently
 
 ```rust
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
+use msi_core::device::DeviceIndex;
 
 // Open monitor by index (0 = first monitor)
 let monitor = Monitor::open(DeviceIndex::new(0))?;

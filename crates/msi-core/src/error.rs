@@ -1,6 +1,6 @@
 //! Error types for MSI monitor control
 
-use crate::types::{ProductId, VendorId};
+use crate::device::{ProductId, VendorId};
 use std::time::Duration;
 use thiserror::Error;
 

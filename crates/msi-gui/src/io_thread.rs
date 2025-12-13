@@ -5,9 +5,9 @@
 //! via a sync channel and sends responses via a tokio channel.
 
 use crate::state::{IoCommand, IoResponse};
+use msi_core::device::DeviceIndex;
 use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
 use msi_core::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;

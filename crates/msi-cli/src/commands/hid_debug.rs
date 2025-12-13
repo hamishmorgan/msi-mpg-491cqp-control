@@ -3,8 +3,8 @@
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
 use hidparser::{ReportDescriptor, ReportField, parse_report_descriptor};
 use msi_core::Result;
+use msi_core::device::DeviceIndex;
 use msi_core::device::HidDevice;
-use msi_core::types::DeviceIndex;
 
 /// Dump HID report descriptor and debug information
 pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
@@ -17,8 +17,8 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
         devices
             .get(*device_index)
             .ok_or_else(|| msi_core::Error::DeviceNotFound {
-                vid: msi_core::types::VendorId::new(0x1462),
-                pid: msi_core::types::ProductId::new(0x3FA4),
+                vid: msi_core::device::VendorId::new(0x1462),
+                pid: msi_core::device::ProductId::new(0x3FA4),
             })?;
 
     // Device info table

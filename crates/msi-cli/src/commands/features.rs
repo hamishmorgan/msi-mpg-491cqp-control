@@ -2,9 +2,9 @@
 
 use comfy_table::{Attribute, Cell, Color, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
+use msi_core::device::DeviceIndex;
 use msi_core::features::{Category, FEATURE_REGISTRY, ValueSpec};
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
 
 use crate::output::{display_composite_group, output_features_json};
 
