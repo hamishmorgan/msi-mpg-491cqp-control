@@ -31,16 +31,9 @@ For prior art analysis (msigd project, industry standards), see:
 🧪 **[msigd Prior Art](research/msigd-prior-art.md)** - Analysis of the msigd project and related prior art
 
 ### Supporting Documentation
-- **[Prior Art Analysis](research/prior-art.md)** - Community research and existing projects
-- **[Encoding Context](research/encoding-rationale.md)** - Why MSI uses this hex encoding
-
----
-
-## Research & Development
-
-### Current Status
-- **[Project Status](research/status.md)** - Current capabilities and limitations
-- **[Open Questions](research/open-questions.md)** - Unknown features to investigate
+- **[msigd Prior Art](research/msigd-prior-art.md)** - Analysis of the msigd project
+- **[Encoding Rationale](research/encoding-rationale.md)** - Why MSI uses this hex encoding
+- **[Open Investigations](research/open-investigations.md)** - Features needing research
 
 ---
 
@@ -86,18 +79,21 @@ MSI uses `ASCII_char = hex_digit + 0x30`:
 
 ```
 docs/
-├── README.md (this file)
-├── protocol/           # Protocol specifications
+├── README.md              # This file
+├── AGENTS.md              # Documentation maintenance guide
+├── protocol/              # Protocol specifications
 │   ├── usb-hid-reference.md
 │   ├── MPG491CQP-feature-codes.md
 │   └── validated-commands.md
-├── guides/             # User guides
+├── guides/                # User guides
 │   ├── usage.md
 │   ├── troubleshooting.md
 │   └── sleep-workarounds.md
-└── research/           # Research & analysis
+└── research/              # Research & analysis
+    ├── data/              # Research data (CSVs)
     ├── msigd-prior-art.md
-    └── encoding-rationale.md
+    ├── encoding-rationale.md
+    └── open-investigations.md
 ```
 
 ---
