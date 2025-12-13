@@ -11,7 +11,7 @@ impl ProductName {
     /// Create a new product name
     pub fn try_new(value: String) -> Result<Self> {
         if value.trim().is_empty() {
-            Err(Error::ParseError("Product name cannot be empty".into()))
+            Err(Error::Config("Product name cannot be empty".into()))
         } else {
             Ok(Self(value))
         }

@@ -59,7 +59,10 @@
 //! contiguous ASCII range 0x30-0x3F, mapping 0xA-0xF to `:;<=>?` instead of
 //! letters. This enables simple branchless conversion in firmware.
 
-use crate::error::{Error, Result};
+use super::EncodingError;
+
+/// Result type for BCD-ASCII encoding operations
+pub type Result<T> = std::result::Result<T, EncodingError>;
 
 /// ASCII offset for encoding (0x30 = '0')
 const ASCII_OFFSET: u8 = 0x30;
@@ -208,15 +211,10 @@ impl From<Nibble> for u8 {
 }
 
 impl TryFrom<u8> for Nibble {
-    type Error = Error;
+    type Error = EncodingError;
 
     fn try_from(value: u8) -> Result<Self> {
-        Self::try_new(value).ok_or_else(|| {
-            Error::ProtocolError(format!(
-                "Invalid nibble value: 0x{:02X} (expected 0x00-0x0F)",
-                value
-            ))
-        })
+        Self::try_new(value).ok_or(EncodingError::InvalidNibble { value })
     }
 }
 
@@ -269,10 +267,7 @@ pub fn decode_nibble(byte: u8) -> Result<Nibble> {
         // Invariant: subtraction result is always 0x0-0xF
         Ok(Nibble(byte - ASCII_OFFSET))
     } else {
-        Err(Error::ProtocolError(format!(
-            "Invalid BCD-ASCII byte: 0x{:02X} (expected 0x30-0x3F)",
-            byte
-        )))
+        Err(EncodingError::InvalidBcdByte { byte })
     }
 }
 

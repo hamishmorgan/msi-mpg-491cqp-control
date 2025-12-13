@@ -11,7 +11,7 @@ impl SerialNumber {
     /// Create a new serial number
     pub fn try_new(value: String) -> Result<Self> {
         if value.trim().is_empty() {
-            Err(Error::ParseError("Serial number cannot be empty".into()))
+            Err(Error::Config("Serial number cannot be empty".into()))
         } else {
             Ok(Self(value))
         }

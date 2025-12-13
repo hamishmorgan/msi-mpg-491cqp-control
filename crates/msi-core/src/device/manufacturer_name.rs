@@ -11,9 +11,7 @@ impl ManufacturerName {
     /// Create a new manufacturer name
     pub fn try_new(value: String) -> Result<Self> {
         if value.trim().is_empty() {
-            Err(Error::ParseError(
-                "Manufacturer name cannot be empty".into(),
-            ))
+            Err(Error::Config("Manufacturer name cannot be empty".into()))
         } else {
             Ok(Self(value))
         }

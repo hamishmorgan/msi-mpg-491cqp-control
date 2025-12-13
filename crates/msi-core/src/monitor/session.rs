@@ -1,11 +1,11 @@
 //! Monitor session - high-level control interface for USB HID communication
 
 use crate::catalog::{Catalog, DeviceDefinition};
-use crate::device::{DeviceIndex, HidDevice, ProductId, VendorId};
-use crate::error::{Error, Result};
-use crate::features::{FeatureCode, ParsedInput, SubFeature, ValueSpec};
+use crate::device::{DeviceError, DeviceIndex, HidDevice, ProductId, VendorId};
+use crate::error::Result;
+use crate::features::{FeatureCode, FeatureError, ParsedInput, SubFeature, ValueSpec};
 use crate::monitor::{FirmwareVersion, Info, PowerStatus};
-use crate::protocol::Response;
+use crate::protocol::{ProtocolError, Response};
 use crate::values::AnyValue;
 use parking_lot::Mutex;
 use std::sync::Arc;
@@ -48,7 +48,7 @@ impl MonitorSession {
 
         let devices = catalog.enumerate_monitors()?;
 
-        let device_info = devices.get(*index).ok_or(Error::DeviceNotFound {
+        let device_info = devices.get(*index).ok_or(DeviceError::NotFound {
             vid: VendorId::new(0x1462),
             pid: ProductId::new(0x3FA4),
         })?;
@@ -63,7 +63,7 @@ impl MonitorSession {
         // Look up monitor definition
         let definition = catalog
             .lookup(info.usb_pid)
-            .ok_or(Error::UnsupportedMonitor {
+            .ok_or(DeviceError::UnsupportedMonitor {
                 vid: info.usb_vid,
                 pid: info.usb_pid,
             })?;
@@ -91,9 +91,12 @@ impl MonitorSession {
 
         // Get power status (0x100)
         let power_response = dev.get_feature(FeatureCode::POWER_STATUS)?;
-        let power_status = Response::parse(&power_response)?
-            .value()
-            .ok_or(Error::ProtocolError("Expected value response".into()))?;
+        let power_status = Response::parse(&power_response)?.value().ok_or(
+            ProtocolError::UnexpectedResponseType {
+                expected: "Value",
+                got: "other",
+            },
+        )?;
 
         // Get UART version (string response)
         let uart_response = dev.get_feature(FeatureCode::UART_VERSION)?;
@@ -101,9 +104,12 @@ impl MonitorSession {
 
         // Get firmware version
         let fw_response = dev.get_feature(FeatureCode::FW_VERSION)?;
-        let fw_version = Response::parse(&fw_response)?
-            .value()
-            .ok_or(Error::ProtocolError("Expected value response".into()))?;
+        let fw_version = Response::parse(&fw_response)?.value().ok_or(
+            ProtocolError::UnexpectedResponseType {
+                expected: "Value",
+                got: "other",
+            },
+        )?;
 
         tracing::debug!(
             "Device info: power_status={}, uart={}, fw={}",
@@ -185,10 +191,11 @@ impl MonitorSession {
                         }
                         Err(_) => {
                             tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric string identifier");
-                            Err(Error::ProtocolError(format!(
+                            Err(ProtocolError::MalformedResponse(format!(
                                 "Feature {} returned non-numeric string: {}",
                                 code, value
-                            )))
+                            ))
+                            .into())
                         }
                     }
                 } else {
@@ -201,21 +208,26 @@ impl MonitorSession {
                         }
                         Err(_) => {
                             tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
-                            Err(Error::ProtocolError(format!(
+                            Err(ProtocolError::MalformedResponse(format!(
                                 "Feature {} returned non-numeric value: {}",
                                 code, value
-                            )))
+                            ))
+                            .into())
                         }
                     }
                 }
             }
             Response::NotSupported => {
                 tracing::warn!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Feature not supported");
-                Err(Error::UnsupportedFeature(code.to_string()))
+                Err(FeatureError::NotSupported(code.to_string()).into())
             }
             _ => {
                 tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response type");
-                Err(Error::ProtocolError("Expected value response".into()))
+                Err(ProtocolError::UnexpectedResponseType {
+                    expected: "Value",
+                    got: "other",
+                }
+                .into())
             }
         }
     }
@@ -311,11 +323,15 @@ impl MonitorSession {
             }
             Response::NotSupported => {
                 tracing::warn!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Feature not supported");
-                Err(Error::UnsupportedFeature(code.to_string()))
+                Err(FeatureError::NotSupported(code.to_string()).into())
             }
             _ => {
                 tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response type");
-                Err(Error::ProtocolError("Expected Decoded response".into()))
+                Err(ProtocolError::UnexpectedResponseType {
+                    expected: "Decoded",
+                    got: "other",
+                }
+                .into())
             }
         }
     }
@@ -339,7 +355,7 @@ impl MonitorSession {
         let feature = self
             .definition
             .get_feature_by_name(name)
-            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| FeatureError::NotSupported(name.to_string()))?;
 
         self.get_feature_decoded(feature.code)
     }
@@ -371,7 +387,7 @@ impl MonitorSession {
             && let Err(e) = feature.validate(value)
         {
             tracing::warn!(feature = %code, name = feature_name, value = value, error = %e, "Validation failed");
-            return Err(e);
+            return Err(e.into());
         }
 
         let dev = self.device.lock();
@@ -387,13 +403,18 @@ impl MonitorSession {
             }
             Response::Error => {
                 tracing::error!(feature = %code, name = feature_name, value = value, elapsed_ms = elapsed_ms, "Command rejected by monitor");
-                Err(Error::CommandRejected {
+                Err(ProtocolError::CommandRejected {
                     feature: code.to_string(),
-                })
+                }
+                .into())
             }
             _ => {
                 tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response to SET");
-                Err(Error::ProtocolError("Unexpected response to SET".into()))
+                Err(ProtocolError::UnexpectedResponseType {
+                    expected: "Ack",
+                    got: "other",
+                }
+                .into())
             }
         }
     }
@@ -414,7 +435,7 @@ impl MonitorSession {
         let feature = self
             .definition
             .get_feature_by_name(name)
-            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| FeatureError::NotSupported(name.to_string()))?;
 
         self.get_feature(feature.code)
     }
@@ -434,7 +455,7 @@ impl MonitorSession {
         let feature = self
             .definition
             .get_feature_by_name(name)
-            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| FeatureError::NotSupported(name.to_string()))?;
 
         self.set_feature(feature.code, value)
     }
@@ -444,7 +465,7 @@ impl MonitorSession {
         let feature = self
             .definition
             .get_feature_by_name(name)
-            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| FeatureError::NotSupported(name.to_string()))?;
 
         let raw_value = self.get_feature(feature.code)?;
         let kind = feature.spec.input_kind();
@@ -476,7 +497,7 @@ impl MonitorSession {
         let feature = self
             .definition
             .get_feature_by_name(name)
-            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| FeatureError::NotSupported(name.to_string()))?;
 
         let kind = feature.spec.input_kind();
         let value = ParsedInput::parse(value_str, kind)?;
@@ -544,7 +565,7 @@ impl MonitorSession {
         sub_feature
             .spec
             .validate(value)
-            .map_err(|msg| Error::InvalidValue {
+            .map_err(|msg| FeatureError::InvalidValue {
                 feature: sub_feature.name.to_string(),
                 value,
                 constraint: msg,
@@ -585,7 +606,7 @@ impl MonitorSession {
             .definition
             .groups()
             .get(&group_id)
-            .ok_or_else(|| Error::UnsupportedFeature(format!("{:?}", group_id)))?;
+            .ok_or_else(|| FeatureError::NotSupported(format!("{:?}", group_id)))?;
 
         let mut values = Vec::new();
         for sub_feature in &group.sub_features {
@@ -609,7 +630,11 @@ fn parse_string_response(data: &[u8]) -> Result<String> {
             // Fallback: convert integer to hex string
             Ok(format!("{:04X}", value))
         }
-        _ => Err(Error::ProtocolError("Expected value response".into())),
+        _ => Err(ProtocolError::UnexpectedResponseType {
+            expected: "Value or StringValue",
+            got: "other",
+        }
+        .into()),
     }
 }
 

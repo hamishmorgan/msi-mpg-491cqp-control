@@ -31,7 +31,7 @@ mod device_definition;
 pub mod mpg_491cqp;
 
 use crate::device::{HidDevice, ProductId};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use std::sync::LazyLock;
 
 pub use device_definition::DeviceDefinition;
@@ -112,7 +112,7 @@ impl Catalog {
         tracing::debug!("Found {} supported monitor(s)", monitors.len());
 
         if monitors.is_empty() {
-            return Err(Error::NoMonitorsFound);
+            return Err(crate::device::DeviceError::NoMonitorsFound.into());
         }
 
         Ok(monitors)
@@ -128,6 +128,7 @@ impl Default for Catalog {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::Error;
 
     #[test]
     fn test_catalog_new() {
@@ -208,7 +209,13 @@ mod tests {
             Err(e) => {
                 // No monitors - this is the expected case in CI
                 assert!(
-                    matches!(e, Error::NoMonitorsFound | Error::HidError(_)),
+                    matches!(
+                        e,
+                        Error::Device(
+                            crate::device::DeviceError::NoMonitorsFound
+                                | crate::device::DeviceError::Hid(_)
+                        )
+                    ),
                     "Expected NoMonitorsFound or HidError, got: {:?}",
                     e
                 );

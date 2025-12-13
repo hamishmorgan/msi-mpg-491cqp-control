@@ -112,7 +112,7 @@ fn output_info_json(info: &MonitorInfoDisplay) -> Result<()> {
     });
 
     let json_str = serde_json::to_string_pretty(&info_json)
-        .map_err(|e| msi_core::Error::ParseError(e.to_string()))?;
+        .map_err(|e| msi_core::Error::Config(e.to_string()))?;
     println!("{}", json_str);
     Ok(())
 }

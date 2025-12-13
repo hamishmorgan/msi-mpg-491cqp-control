@@ -18,7 +18,11 @@ pub fn cmd_get(
     let feature = monitor
         .definition()
         .get_feature_by_name(feature_name)
-        .ok_or_else(|| msi_core::Error::ParseError(format!("Unknown feature: {}", feature_name)))?;
+        .ok_or_else(|| {
+            msi_core::Error::Feature(msi_core::FeatureError::NotSupported(
+                feature_name.to_string(),
+            ))
+        })?;
 
     // Use spec-aware decoding for proper value handling
     match monitor.get_feature_decoded(feature.code) {
@@ -30,7 +34,7 @@ pub fn cmd_get(
                     "value": format_value_for_json(&value),
                 });
                 let json_str = serde_json::to_string_pretty(&value_json)
-                    .map_err(|e| msi_core::Error::ParseError(e.to_string()))?;
+                    .map_err(|e| msi_core::Error::Config(e.to_string()))?;
                 println!("{}", json_str);
             } else {
                 println!("{} = {}", feature_name, format_value(&value));

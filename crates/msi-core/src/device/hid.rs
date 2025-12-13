@@ -1,10 +1,12 @@
 //! HID device wrapper for MSI monitors
 
-use super::{Info, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
-use crate::error::{Error, Result};
+use super::{DeviceError, Info, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
 use crate::features::FeatureCode;
 use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
 use std::time::Duration;
+
+/// Result type for device operations
+pub type Result<T> = std::result::Result<T, DeviceError>;
 
 /// Default read timeout in milliseconds
 pub const DEFAULT_READ_TIMEOUT_MS: u32 = 1000;
@@ -107,8 +109,8 @@ impl HidDevice {
     /// # Errors
     ///
     /// - `Timeout` if no response received within 1 second
-    /// - `DeviceDisconnected` if the device is no longer available
-    /// - `HidError` for other USB HID communication failures
+    /// - `Disconnected` if the device is no longer available
+    /// - `Hid` for other USB HID communication failures
     ///
     /// # Example
     /// ```no_run
@@ -126,8 +128,8 @@ impl HidDevice {
     /// # Errors
     ///
     /// - `Timeout` if no response received within specified duration
-    /// - `DeviceDisconnected` if the device is no longer available
-    /// - `HidError` for other USB HID communication failures
+    /// - `Disconnected` if the device is no longer available
+    /// - `Hid` for other USB HID communication failures
     pub fn get_feature_with_timeout(
         &self,
         feature: FeatureCode,
@@ -149,8 +151,8 @@ impl HidDevice {
     /// # Errors
     ///
     /// - `Timeout` if no response received within 1 second
-    /// - `DeviceDisconnected` if the device is no longer available
-    /// - `HidError` for other USB HID communication failures
+    /// - `Disconnected` if the device is no longer available
+    /// - `Hid` for other USB HID communication failures
     ///
     /// # Example
     /// ```no_run
@@ -173,15 +175,15 @@ impl HidDevice {
 
     /// Write a command to the device
     ///
-    /// Converts HID errors to appropriate Error variants.
+    /// Converts HID errors to appropriate DeviceError variants.
     fn write_command(&self, command: &[u8; HID_REPORT_SIZE]) -> Result<()> {
         match self.device.write(command) {
             Ok(_) => Ok(()),
             Err(e) => {
-                let error = Error::HidError(e);
+                let error = DeviceError::Hid(e);
                 if error.is_disconnection() {
                     tracing::warn!("Device appears disconnected during write");
-                    Err(Error::DeviceDisconnected)
+                    Err(DeviceError::Disconnected)
                 } else {
                     Err(error)
                 }
@@ -192,7 +194,7 @@ impl HidDevice {
     /// Read a response from the device with default timeout
     ///
     /// Returns `Timeout` if no data received within DEFAULT_READ_TIMEOUT.
-    /// Returns `DeviceDisconnected` if the underlying HID error indicates disconnection.
+    /// Returns `Disconnected` if the underlying HID error indicates disconnection.
     fn read_response(&self) -> Result<[u8; HID_REPORT_SIZE]> {
         self.read_response_with_timeout(DEFAULT_READ_TIMEOUT)
     }
@@ -200,7 +202,7 @@ impl HidDevice {
     /// Read a response from the device with custom timeout
     ///
     /// Returns `Timeout` if no data received within the specified duration.
-    /// Returns `DeviceDisconnected` if the underlying HID error indicates disconnection.
+    /// Returns `Disconnected` if the underlying HID error indicates disconnection.
     pub fn read_response_with_timeout(&self, timeout: Duration) -> Result<[u8; HID_REPORT_SIZE]> {
         let mut response = [0u8; HID_REPORT_SIZE];
         let timeout_ms = timeout.as_millis() as i32;
@@ -213,7 +215,7 @@ impl HidDevice {
                     "Read timeout after {}ms - device did not respond",
                     timeout_ms
                 );
-                Err(Error::Timeout(timeout))
+                Err(DeviceError::Timeout(timeout))
             }
             Ok(bytes_read) => {
                 tracing::debug!(
@@ -224,10 +226,10 @@ impl HidDevice {
                 Ok(response)
             }
             Err(e) => {
-                let error = Error::HidError(e);
+                let error = DeviceError::Hid(e);
                 if error.is_disconnection() {
                     tracing::warn!("Device appears disconnected during read");
-                    Err(Error::DeviceDisconnected)
+                    Err(DeviceError::Disconnected)
                 } else {
                     Err(error)
                 }
@@ -240,7 +242,7 @@ impl HidDevice {
     /// Writes the buffer directly to the HID device without any processing.
     /// The first byte should be the Report ID.
     pub fn raw_write(&self, buffer: &[u8]) -> Result<usize> {
-        self.device.write(buffer).map_err(Error::HidError)
+        self.device.write(buffer).map_err(DeviceError::Hid)
     }
 
     /// Raw read from device with timeout (for testing/debugging)
@@ -250,6 +252,6 @@ impl HidDevice {
     pub fn raw_read_timeout(&self, buffer: &mut [u8], timeout_ms: i32) -> Result<usize> {
         self.device
             .read_timeout(buffer, timeout_ms)
-            .map_err(Error::HidError)
+            .map_err(DeviceError::Hid)
     }
 }
