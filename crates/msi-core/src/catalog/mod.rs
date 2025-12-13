@@ -1,22 +1,222 @@
 //! Monitor catalog - definitions of supported monitor models
 //!
-//! Each supported monitor model has a `Definition` containing:
-//! - USB identification (VID/PID)
-//! - Display name
-//! - Feature list and groups (lazily cached)
+//! The primary entry point is the [`Catalog`] type, which provides access to
+//! all known monitor definitions and enumeration functions.
 //!
-//! Use `lookup()` to find a definition by product ID.
-//! Use `enumerate_monitors()` to find connected supported monitors.
+//! # Example
 //!
-//! Global statics `FEATURE_REGISTRY` and `FEATURE_GROUPS` are provided here
-//! for backward compatibility (they use the MPG 491CQP definition).
+//! ```no_run
+//! use msi_core::catalog::Catalog;
+//! use msi_core::device::ProductId;
+//!
+//! let catalog = Catalog::new();
+//!
+//! // Look up by product ID
+//! if let Some(def) = catalog.lookup(ProductId::new(0x3FA4)) {
+//!     println!("Found: {}", def.name);
+//!     for feature in def.features() {
+//!         println!("  - {}", feature.name);
+//!     }
+//! }
+//!
+//! // Enumerate connected monitors
+//! for device in catalog.enumerate_monitors().unwrap() {
+//!     println!("Connected: {:04x}:{:04x}", device.vendor_id(), device.product_id());
+//! }
+//! ```
+//!
+//! # Backward Compatibility
+//!
+//! The free functions `lookup()`, `all_definitions()`, `enumerate_monitors()`
+//! and statics `FEATURE_REGISTRY`, `FEATURE_GROUPS` are provided for backward
+//! compatibility. Prefer using `Catalog` for new code.
 
 mod definition;
 pub mod mpg_491cqp;
 mod registry;
 
-// Re-export types
+use crate::device::{HidDevice, ProductId};
+use crate::error::{Error, Result};
+use crate::features::{FeatureGroup, FeatureGroupId, FeatureRegistry};
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+// Type export
 pub use definition::Definition;
 
-// Re-export registry functions and statics
+// Backward compatibility - free functions and statics
 pub use registry::{FEATURE_GROUPS, FEATURE_REGISTRY, all_definitions, enumerate_monitors, lookup};
+
+// =============================================================================
+// Catalog type
+// =============================================================================
+
+/// All known monitor definitions (compile-time constant)
+static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
+
+/// Default feature registry (uses MPG 491CQP, lazily initialized)
+static DEFAULT_FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
+    LazyLock::new(|| FeatureRegistry::new(mpg_491cqp::features::create_features()));
+
+/// Default feature groups (uses MPG 491CQP, lazily initialized)
+static DEFAULT_FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> =
+    LazyLock::new(|| {
+        mpg_491cqp::groups::create_groups()
+            .into_iter()
+            .map(|g| (g.id, g))
+            .collect()
+    });
+
+/// The monitor catalog - single point of access to all monitor definitions
+///
+/// Use this instead of global statics to access monitor definitions,
+/// feature registries, and enumeration functions.
+///
+/// # Example
+///
+/// ```no_run
+/// use msi_core::catalog::Catalog;
+/// use msi_core::device::ProductId;
+///
+/// let catalog = Catalog::new();
+///
+/// // Look up a specific monitor
+/// if let Some(def) = catalog.lookup(ProductId::new(0x3FA4)) {
+///     println!("Found: {}", def.name);
+/// }
+///
+/// // Enumerate connected monitors
+/// for device in catalog.enumerate_monitors().unwrap() {
+///     println!("Connected: {:04x}:{:04x}", device.vendor_id(), device.product_id());
+/// }
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub struct Catalog {
+    definitions: &'static [&'static Definition],
+}
+
+impl Catalog {
+    /// Create a new catalog with all known monitor definitions
+    pub fn new() -> Self {
+        Self {
+            definitions: ALL_DEFINITIONS,
+        }
+    }
+
+    /// Get all known monitor definitions
+    pub fn definitions(&self) -> &'static [&'static Definition] {
+        self.definitions
+    }
+
+    /// Look up a monitor definition by USB Product ID
+    ///
+    /// Returns `None` if the product ID is not recognized.
+    pub fn lookup(&self, pid: ProductId) -> Option<&'static Definition> {
+        self.definitions.iter().find(|d| d.pid == pid).copied()
+    }
+
+    /// Enumerate all connected monitors that have a known definition
+    ///
+    /// Returns the raw HID device info for each supported monitor found.
+    pub fn enumerate_monitors(&self) -> Result<Vec<hidapi::DeviceInfo>> {
+        let all_devices = HidDevice::enumerate_all()?;
+
+        let monitors: Vec<_> = all_devices
+            .into_iter()
+            .filter(|d| {
+                self.definitions
+                    .iter()
+                    .any(|def| d.vendor_id() == *def.vid && d.product_id() == *def.pid)
+            })
+            .collect();
+
+        tracing::debug!("Found {} supported monitor(s)", monitors.len());
+
+        if monitors.is_empty() {
+            return Err(Error::NoMonitorsFound);
+        }
+
+        Ok(monitors)
+    }
+
+    /// Get the default feature registry (MPG 491CQP)
+    ///
+    /// For monitor-specific lookups, prefer using `catalog.lookup(pid)`
+    /// to get the appropriate `Definition` and its feature methods.
+    pub fn default_feature_registry(&self) -> &'static FeatureRegistry {
+        &DEFAULT_FEATURE_REGISTRY
+    }
+
+    /// Get the default feature groups (MPG 491CQP)
+    ///
+    /// For monitor-specific lookups, prefer using `catalog.lookup(pid)`
+    /// to get the appropriate `Definition` and its group methods.
+    pub fn default_feature_groups(&self) -> &'static HashMap<FeatureGroupId, FeatureGroup> {
+        &DEFAULT_FEATURE_GROUPS
+    }
+}
+
+impl Default for Catalog {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_catalog_new() {
+        let catalog = Catalog::new();
+        assert!(!catalog.definitions().is_empty());
+    }
+
+    #[test]
+    fn test_catalog_lookup_known() {
+        let catalog = Catalog::new();
+        let def = catalog.lookup(ProductId::new(0x3FA4));
+        assert!(def.is_some());
+        let def = def.unwrap();
+        assert_eq!(def.name, "MSI MPG 491CQP");
+        assert_eq!(*def.vid, 0x1462);
+        assert_eq!(*def.pid, 0x3FA4);
+    }
+
+    #[test]
+    fn test_catalog_lookup_unknown() {
+        let catalog = Catalog::new();
+        let def = catalog.lookup(ProductId::new(0x0000));
+        assert!(def.is_none());
+    }
+
+    #[test]
+    fn test_catalog_definitions() {
+        let catalog = Catalog::new();
+        let defs = catalog.definitions();
+        assert_eq!(defs.len(), 1);
+        assert_eq!(defs[0].name, "MSI MPG 491CQP");
+    }
+
+    #[test]
+    fn test_catalog_default_registry() {
+        let catalog = Catalog::new();
+        let registry = catalog.default_feature_registry();
+        let brightness = registry.get_by_name("brightness");
+        assert!(brightness.is_some());
+    }
+
+    #[test]
+    fn test_catalog_default_groups() {
+        let catalog = Catalog::new();
+        let groups = catalog.default_feature_groups();
+        assert!(!groups.is_empty());
+    }
+
+    #[test]
+    fn test_catalog_is_copy() {
+        let catalog = Catalog::new();
+        let catalog2 = catalog; // Copy
+        assert_eq!(catalog.definitions().len(), catalog2.definitions().len());
+    }
+}
