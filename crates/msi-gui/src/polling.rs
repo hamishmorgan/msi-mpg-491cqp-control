@@ -104,23 +104,16 @@ fn send_feature_command(
         return;
     };
 
-    // First, check if this is a sub-feature by searching all groups
-    for group in definition.groups().values() {
-        if !group.sub_features.is_empty() {
-            for sub_feature in &group.sub_features {
-                let sub_name = format!("{}_{}", group.name, sub_feature.name);
-                if sub_name == name {
-                    drop(current); // Release the read borrow before write
-                    state.write().set_loading(name.to_string());
-                    let _ = cmd_tx.send(IoCommand::SetFeature {
-                        code: sub_feature.parent_code,
-                        name: name.to_string(),
-                        value,
-                    });
-                    return;
-                }
-            }
-        }
+    // First, check if this is a sub-feature
+    if let Some((_group, sub_feature)) = definition.get_sub_feature_by_name(name) {
+        drop(current); // Release the read borrow before write
+        state.write().set_loading(name.to_string());
+        let _ = cmd_tx.send(IoCommand::SetFeature {
+            code: sub_feature.parent_code,
+            name: name.to_string(),
+            value,
+        });
+        return;
     }
 
     // Not a sub-feature, try regular feature

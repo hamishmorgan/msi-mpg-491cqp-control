@@ -46,22 +46,16 @@ pub fn render_feature_list(
         // Render features in this category
         for feature in category_features {
             // Check if feature belongs to a composite group
-            if let Some(group_id) = feature.group {
-                if processed_groups.contains(&group_id) {
-                    continue;
-                }
-
-                // Check if this group has sub-features (using connected monitor's definition)
-                if let Some(definition) = current_state.definition
-                    && let Some(group) = definition.get_group(group_id)
-                    && !group.sub_features.is_empty()
-                {
-                    processed_groups.insert(group_id);
-                    rows.push(render_composite_group(
-                        group, group_id, state, debouncer, cmd_tx,
-                    ));
-                    continue;
-                }
+            if let Some(group_id) = feature.group
+                && !processed_groups.contains(&group_id)
+                && let Some(definition) = current_state.definition
+                && let Some(group) = definition.get_composite_group(group_id)
+            {
+                processed_groups.insert(group_id);
+                rows.push(render_composite_group(
+                    group, group_id, state, debouncer, cmd_tx,
+                ));
+                continue;
             }
 
             // Regular feature rendering
@@ -91,22 +85,16 @@ fn render_flat_list(
 
     for feature in features.iter() {
         // Check if feature belongs to a composite group
-        if let Some(group_id) = feature.group {
-            if processed_groups.contains(&group_id) {
-                continue;
-            }
-
-            // Check if this group has sub-features (using the connected monitor's definition)
-            if let Some(definition) = current_state.definition
-                && let Some(group) = definition.get_group(group_id)
-                && !group.sub_features.is_empty()
-            {
-                processed_groups.insert(group_id);
-                rows.push(render_composite_group(
-                    group, group_id, state, debouncer, cmd_tx,
-                ));
-                continue;
-            }
+        if let Some(group_id) = feature.group
+            && !processed_groups.contains(&group_id)
+            && let Some(definition) = current_state.definition
+            && let Some(group) = definition.get_composite_group(group_id)
+        {
+            processed_groups.insert(group_id);
+            rows.push(render_composite_group(
+                group, group_id, state, debouncer, cmd_tx,
+            ));
+            continue;
         }
 
         // Regular feature rendering

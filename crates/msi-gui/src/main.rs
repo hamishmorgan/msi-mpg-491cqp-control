@@ -134,25 +134,20 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<IoCommand>) {
 
     for feature in definition.features() {
         // Check if feature belongs to a composite group with sub-features
-        if let Some(group_id) = feature.group {
-            if processed_groups.contains(&group_id) {
-                continue;
-            }
-
-            if let Some(group) = definition.get_group(group_id)
-                && !group.sub_features.is_empty()
-            {
-                processed_groups.insert(group_id);
-                // Queue the GROUP (reads parent once, decodes all sub-features)
-                let sub_feature_names: Vec<String> = group
-                    .sub_features
-                    .iter()
-                    .map(|sf| format!("{}_{}", group.name, sf.name))
-                    .collect();
-                state.queue_group(group_id, sub_feature_names);
-                group_count += 1;
-                continue;
-            }
+        if let Some(group_id) = feature.group
+            && !processed_groups.contains(&group_id)
+            && let Some(group) = definition.get_composite_group(group_id)
+        {
+            processed_groups.insert(group_id);
+            // Queue the GROUP (reads parent once, decodes all sub-features)
+            let sub_feature_names: Vec<String> = group
+                .sub_features
+                .iter()
+                .map(|sf| format!("{}_{}", group.name, sf.name))
+                .collect();
+            state.queue_group(group_id, sub_feature_names);
+            group_count += 1;
+            continue;
         }
 
         // Regular feature
