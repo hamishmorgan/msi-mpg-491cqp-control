@@ -1,11 +1,13 @@
 # Project Status Summary
 
 ## Goal
-**Phase 1 (Complete):** Reverse engineer MSI MPG 491CQP monitor KVM control to enable Linux/macOS switching without Windows utility.
+Provide cross-platform control of the **MSI MPG 491CQP** monitor via its **USB HID** interface (no MSI software required).
 
-**Phase 2 (In Progress):** Complete reverse engineering of entire USB HID protocol with all 253 commands documented and validated.
-
-## Status: ✅ KVM COMPLETE | ⏳ FULL PROTOCOL 75% COMPLETE
+## Status (2025-12)
+- ✅ **Rust implementation**: 66 features validated on MPG 491CQP (`msi-core`)
+- ✅ **CLI / GUI**: `msi-cli` and `msi-gui`
+- ✅ **Protocol framing docs**: `docs/protocol/usb-hid-reference.md`
+- ⚠️ **Known issues / unknown features**: `KNOWN_ISSUES.md` and `docs/research/open-questions.md`
 
 ---
 
@@ -13,14 +15,13 @@
 
 ### 1. Video Input Switching ✅
 ```bash
-uv run msi-kvm switch hdmi1    # Switch to HDMI-1
-uv run msi-kvm switch hdmi2    # Switch to HDMI-2
-uv run msi-kvm switch dp1      # Switch to DisplayPort-1
-uv run msi-kvm switch dp2      # Switch to DisplayPort-2
+# Input source: 0=HDMI1, 1=HDMI2, 2=DisplayPort, 3=Type‑C
+msi-cli set input_source 0
+msi-cli set input_source 2
 ```
 
-**Method:** Standard DDC/CI VCP code 0x60 (Input Source)
-**Status:** Fully working, identical to Windows utility
+**Method:** USB HID (`input_source`)
+**Status:** Working (causes the expected brief black screen while switching)
 
 ### 2. USB Device Switching ✅
 **Method:** Monitor's built-in KVM Auto mode
@@ -29,18 +30,14 @@ uv run msi-kvm switch dp2      # Switch to DisplayPort-2
 **Status:** Fully working
 
 ### 3. Wake-on-LAN Integration ✅
-```bash
-uv run msi-kvm-wake hdmi2  # Wakes computer, then switches
-```
-
-**Purpose:** Solve the sleeping computer problem
-**Status:** Working solution implemented
+See `docs/hardware/sleep-workarounds.md` for a practical setup and scripts.
 
 ### 4. KVM Mode Control ✅
 ```bash
-uv run msi-kvm kvm auto        # Auto-switch USB with video (recommended)
-uv run msi-kvm kvm upstream    # Lock USB to upstream port
-uv run msi-kvm kvm typec       # Lock USB to Type-C port
+# 0=Auto, 1=Upstream, 2=Type‑C
+msi-cli set kvm_mode 0
+msi-cli set kvm_mode 1
+msi-cli set kvm_mode 2
 ```
 
 **Method:** USB HID custom protocol (reverse engineered)
@@ -50,39 +47,25 @@ uv run msi-kvm kvm typec       # Lock USB to Type-C port
 
 ---
 
-## Full Protocol Reverse Engineering (Phase 2)
+## Protocol Summary (USB HID ASCII protocol)
 
-### ✅ Complete Protocol Documentation
+The authoritative protocol framing documentation is in `docs/protocol/usb-hid-reference.md`. In brief:
 
-**Total Commands Discovered:** 253 (125 GET + 128 SET)
-**Source:** Decompiled MonitorControlLibrary.dll from MSI Gaming Intelligence
+**Command types:**
+- `58{feature_5chars}\r` → GET
+- `5b{feature_5chars}{value}\r` → SET
 
-### Testing Progress
+**Responses:**
+- GET response: `5b{feature_5chars}{value}\r`
+- SET acknowledgment: `5600+\r` (success) / `5600-\r` (rejected) / `5600{digit}\r` (not supported)
 
-| Phase | Status | Results |
-|-------|--------|---------|
-| **Phase 1: Response Discovery** | ✅ Complete | Discovered response format: `5b00{feature}{value}\r` |
-| **Phase 2: GET Commands** | ✅ Complete | 89/125 working (71%), error format: `5600-\r` |
-| **Phase 3: Windows Capture** | ✅ Complete | 99 SET commands validated, 9,871 total commands analyzed |
-| **Phase 4: Linux SET Testing** | ⏳ Ready | Validated safe value ranges ready for testing |
+**Transport:**
+- HID report ID **0x01** (critical; other IDs are ignored)
+- 65-byte reports (1 byte report ID + 64 byte payload)
 
-### Protocol Features Discovered
-
-**Command Types:**
-- `58` = GET command → `5b` response with current value
-- `5b` = SET command → no response
-- `68` = STATUS command → `6b` response (polling)
-
-**Error Handling:**
-- Unsupported commands return: `5600-\r`
-- Invalid Report ID (0x00) = silent failure
-- Valid Report ID: **0x01** (critical!)
-
-**Value Format:**
-- All values: 4-digit decimal ASCII (0000-9999)
-- Percentages: 0000-0100 (decimal)
-- Booleans: 0000=Off, 0001=On
-- Enums: Sequential values (e.g., Gaming Mode: 0000-0005)
+**Values:**
+- Feature-dependent (decimal, multi-field decimals ≥1000, strings, base-208, etc.)
+- This project’s single source of truth is the `msi-core` feature registry / `ValueSpec`.
 
 ### Features Validated
 
@@ -96,7 +79,7 @@ uv run msi-kvm kvm typec       # Lock USB to Type-C port
 - Audio: Volume, Sound Tune, Audio Source
 - Power: ECO Mode, DPMS, Type-C PD Charge
 
-**See:** `validated-commands.md` for complete list with value ranges
+**See:** `docs/protocol/validated-commands.md` (Windows-capture-derived value samples) and `msi-cli features` (current supported features/ranges).
 
 ---
 
@@ -157,19 +140,13 @@ This definitively proves **KVM mode cannot be controlled via DDC/CI**.
 
 ## Files Created
 
-### Working Tools
-- `src/msi_mpg_control/msi_kvm.py` - Main DDC/CI control library
-- `src/msi_mpg_control/kvm_with_wake.py` - Wake-on-LAN integration
-- `99-msi-monitor.rules` - udev rules for HID access
-- `pyproject.toml` - Python project configuration
-
-### Investigation Tools
-- `src/msi_mpg_control/hid_probe.py` - USB HID device exploration
-- `src/msi_mpg_control/test_kvm_control.py` - Vendor VCP code testing
-- `src/msi_mpg_control/test_hid_commands.py` - HID command fuzzing
-- `src/msi_mpg_control/watch_kvm_codes.py` - VCP code monitoring
-- `test-switch.sh` - Shell-based DDC/CI testing
-- `probe-vendor-codes.sh` - VCP code scanning
+### Code
+- `crates/msi-core/` - Core library (protocol, feature registry, value decoding/validation)
+- `crates/msi-cli/` - CLI tool (scripting + JSON output)
+- `crates/msi-gui/` - Desktop GUI (Dioxus)
+- `crates/msi-hwtest/` - Hardware validation / interactive test harness
+- `scripts/` - Analysis / exploratory scripts (supporting reverse engineering)
+- `config/udev/99-msi-monitor.rules` - Linux permissions helper for HID access
 
 ### Documentation
 
@@ -180,8 +157,9 @@ This definitively proves **KVM mode cannot be controlled via DDC/CI**.
 
 **Protocol Specifications** (docs/protocol/):
 - `usb-hid-reference.md` - Complete USB HID protocol spec
-- `usb-hid-command-reference.md` - All 253 commands documented
-- `validated-commands.md` - Safe value ranges for 99 SET commands
+- `usb-hid-command-reference.md` - Legacy command list / reverse engineering notes
+- `MPG491CQP-feature-codes.md` - Feature code reference for this monitor
+- `validated-commands.md` - Windows-capture-derived value samples / ranges
 - `kvm-control.md` - KVM switching protocol
 - `vcp-ddc-reference.md` - DDC/CI protocol reference
 

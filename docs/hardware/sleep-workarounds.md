@@ -44,26 +44,35 @@ Switch to sleeping PC → No video → USB doesn't switch → Can't wake with ke
    ```
 
 4. **Configure script:**
-   Edit `src/msi_mpg_control/kvm_with_wake.py`:
-   ```python
-   WOL_MACS = {
-       Input.HDMI1: "AA:BB:CC:DD:EE:F1",  # Your PC 1 MAC
-       Input.HDMI2: "AA:BB:CC:DD:EE:F2",  # Your PC 2 MAC
-       Input.DP1: "AA:BB:CC:DD:EE:F3",    # Your PC 3 MAC
-   }
+   Create a small wrapper that sends WoL, waits briefly, then switches the monitor input:
+
+   ```bash
+   #!/usr/bin/env bash
+   set -euo pipefail
+
+   target="${1:-}"
+   case "$target" in
+     hdmi1) mac="AA:BB:CC:DD:EE:F1"; input=0 ;;
+     hdmi2) mac="AA:BB:CC:DD:EE:F2"; input=1 ;;
+     dp)    mac="AA:BB:CC:DD:EE:F3"; input=2 ;;
+     typec) mac="AA:BB:CC:DD:EE:F4"; input=3 ;;
+     *) echo "usage: $0 {hdmi1|hdmi2|dp|typec}" >&2; exit 2 ;;
+   esac
+
+   wakeonlan "$mac"
+   sleep 2
+   msi-cli set input_source "$input"
    ```
 
 #### Usage
 
 ```bash
-# Switch with automatic wake
-uv run msi-kvm-wake hdmi2
+# Wake + switch (example)
+./msi-kvm-wake.sh hdmi2
 
-# Switch without wake (if already awake)
-uv run msi-kvm-wake hdmi2 --no-wol
-
-# Check current input
-uv run msi-kvm-wake status
+# Or do it manually:
+wakeonlan AA:BB:CC:DD:EE:F2
+msi-cli set input_source 1
 ```
 
 **Pros:**
@@ -129,7 +138,7 @@ sudo systemctl mask sleep.target suspend.target
 **Build dedicated device that:**
 1. Sends WoL packet
 2. Waits for wake
-3. Switches video via DDC/CI
+3. Switches video via USB HID (`msi-cli` / `msi-core`)
 
 See `hardware-kvm-mod.md` for design.
 
@@ -154,7 +163,7 @@ See `hardware-kvm-mod.md` for design.
 
 2. **Daily use:**
    ```bash
-   uv run msi-kvm-wake hdmi2  # Just works!
+   ./msi-kvm-wake.sh hdmi2  # Just works!
    ```
 
 3. **For hardware button:**
