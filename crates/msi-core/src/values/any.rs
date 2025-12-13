@@ -1,8 +1,6 @@
 //! Type-erased value wrapper
 
-use super::{
-    BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple, WireCodec, WirePercentage,
-};
+use super::{BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple, WireCodec};
 
 /// Type-erased value for dynamic dispatch at API boundaries.
 ///
@@ -12,9 +10,9 @@ use super::{
 /// Each variant delegates to its inner type's methods.
 #[derive(Debug, Clone, PartialEq)]
 pub enum AnyValue {
-    /// Percentage 0-100 (wire-encoded)
-    Percentage(WirePercentage),
-    /// Bounded integer with range
+    /// Percentage 0-100 (displays with % suffix)
+    Percentage(BoundedValue),
+    /// Bounded integer with range (no special display)
     Bounded(BoundedValue),
     /// Named enumeration
     Enum(EnumValue),
@@ -34,7 +32,7 @@ impl AnyValue {
     /// Get the simple text representation (delegates to inner type)
     pub fn as_text(&self) -> String {
         match self {
-            Self::Percentage(v) => v.as_text(),
+            Self::Percentage(v) => format!("{}%", v.value()),
             Self::Bounded(v) => v.as_text(),
             Self::Enum(v) => v.as_text(),
             Self::Boolean(v) => if *v { "On" } else { "Off" }.to_string(),
@@ -48,8 +46,7 @@ impl AnyValue {
     /// Get numeric representation if applicable
     pub fn as_number(&self) -> Option<i64> {
         match self {
-            Self::Percentage(v) => v.as_number(),
-            Self::Bounded(v) => v.as_number(),
+            Self::Percentage(v) | Self::Bounded(v) => v.as_number(),
             Self::Enum(v) => v.as_number(),
             Self::Boolean(v) => Some(if *v { 1 } else { 0 }),
             Self::String(_) => None,
@@ -115,8 +112,7 @@ impl AnyValue {
     /// Encode to wire bytes
     pub fn to_wire(&self) -> Vec<u8> {
         match self {
-            Self::Percentage(v) => v.to_wire(),
-            Self::Bounded(v) => v.to_wire(),
+            Self::Percentage(v) | Self::Bounded(v) => v.to_wire(),
             Self::Enum(v) => v.to_wire(),
             Self::Boolean(v) => format!("{:03}", if *v { 1 } else { 0 }).into_bytes(),
             Self::String(v) => v.as_bytes().to_vec(),
@@ -125,18 +121,22 @@ impl AnyValue {
             Self::Raw(v) => v.to_wire(),
         }
     }
-}
 
-// Convenience From impls
-impl From<WirePercentage> for AnyValue {
-    fn from(v: WirePercentage) -> Self {
-        Self::Percentage(v)
+    /// Create a percentage value (0-100)
+    pub fn percentage(value: u8) -> Self {
+        Self::Percentage(BoundedValue::percentage(value))
     }
 }
 
+// Convenience From impls
 impl From<BoundedValue> for AnyValue {
     fn from(v: BoundedValue) -> Self {
-        Self::Bounded(v)
+        // Use Percentage variant if this is a 0-100 range
+        if v.is_percentage() {
+            Self::Percentage(v)
+        } else {
+            Self::Bounded(v)
+        }
     }
 }
 
@@ -182,7 +182,7 @@ mod tests {
 
     #[test]
     fn as_text_delegates() {
-        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
+        let v = AnyValue::percentage(75);
         assert_eq!(v.as_text(), "75%");
 
         let v = AnyValue::Boolean(true);
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn as_number() {
-        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
+        let v = AnyValue::percentage(75);
         assert_eq!(v.as_number(), Some(75));
 
         let v = AnyValue::Boolean(true);
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn as_u16() {
-        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
+        let v = AnyValue::percentage(75);
         assert_eq!(v.as_u16(), Some(75));
     }
 
@@ -218,20 +218,20 @@ mod tests {
         let v = AnyValue::Checksummed(ChecksummedString::from_content("test".to_string()));
         assert_eq!(v.as_string(), Some("test"));
 
-        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
+        let v = AnyValue::percentage(75);
         assert_eq!(v.as_string(), None);
     }
 
     #[test]
     fn from_impls() {
-        let _: AnyValue = WirePercentage::new(50).unwrap().into();
+        let _: AnyValue = BoundedValue::percentage(50).into();
         let _: AnyValue = true.into();
         let _: AnyValue = "test".to_string().into();
     }
 
     #[test]
     fn to_wire() {
-        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
+        let v = AnyValue::percentage(75);
         assert_eq!(v.to_wire(), b"075");
 
         let v = AnyValue::Boolean(true);
@@ -239,5 +239,18 @@ mod tests {
 
         let v = AnyValue::Boolean(false);
         assert_eq!(v.to_wire(), b"000");
+    }
+
+    #[test]
+    fn bounded_auto_detects_percentage() {
+        // 0-100 range should become Percentage variant
+        let v: AnyValue = BoundedValue::new(75, 0, 100).unwrap().into();
+        assert!(matches!(v, AnyValue::Percentage(_)));
+        assert_eq!(v.as_text(), "75%");
+
+        // Other ranges should become Bounded variant
+        let v: AnyValue = BoundedValue::new(3, 0, 5).unwrap().into();
+        assert!(matches!(v, AnyValue::Bounded(_)));
+        assert_eq!(v.as_text(), "3");
     }
 }

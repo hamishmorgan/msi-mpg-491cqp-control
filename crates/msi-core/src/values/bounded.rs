@@ -34,6 +34,16 @@ impl BoundedValue {
         }
     }
 
+    /// Create a percentage value (0-100), clamping to range
+    pub fn percentage(value: u8) -> Self {
+        Self::new_clamped(value as u16, 0, 100)
+    }
+
+    /// Check if this value represents a percentage (0-100 range)
+    pub fn is_percentage(&self) -> bool {
+        self.min == 0 && self.max == 100
+    }
+
     /// Get the value
     pub fn value(&self) -> u16 {
         self.value
