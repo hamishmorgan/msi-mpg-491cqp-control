@@ -5,7 +5,7 @@ use msi_core::Result;
 use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::{Category, ValueSpec};
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 
 use crate::output::{display_composite_group, output_features_json};
 
@@ -51,7 +51,7 @@ pub fn cmd_features(
     json_output: bool,
 ) -> Result<()> {
     // Must connect to monitor to get its feature list
-    let monitor = Monitor::open(catalog, device_index)?;
+    let monitor = MonitorSession::open(catalog, device_index)?;
     let definition = monitor.definition();
 
     let mut features = if let Some(cat_str) = category_filter {

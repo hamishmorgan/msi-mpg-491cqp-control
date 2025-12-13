@@ -5,7 +5,7 @@ use msi_core::Result;
 use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::FeatureCode;
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 use serde_json::json;
 use std::time::Duration;
 
@@ -70,7 +70,7 @@ pub fn cmd_dangerous_raw_read(
         eprintln!();
     }
 
-    let monitor = Monitor::open(catalog, device_index)?;
+    let monitor = MonitorSession::open(catalog, device_index)?;
     let raw_bytes = monitor.get_feature_raw_with_timeout(feature_code, timeout)?;
 
     if compact {
@@ -154,7 +154,7 @@ fn scan_range(
         eprintln!();
     }
 
-    let monitor = Monitor::open(catalog, device_index)?;
+    let monitor = MonitorSession::open(catalog, device_index)?;
 
     // Known dangerous codes to skip
     const DANGEROUS_CODES: &[u32] = &[
@@ -270,7 +270,7 @@ fn scan_pattern(
         eprintln!();
     }
 
-    let monitor = Monitor::open(catalog, device_index)?;
+    let monitor = MonitorSession::open(catalog, device_index)?;
 
     // Known dangerous codes to skip (cause device to become unresponsive)
     const DANGEROUS_CODES: &[u32] = &[

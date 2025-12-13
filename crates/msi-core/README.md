@@ -16,7 +16,7 @@ This is the core library that powers the `msi-cli` CLI and `msi-gui` application
 ## Quick Example
 
 ```rust
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 use msi_core::device::DeviceIndex;
 use msi_core::catalog::Catalog;
 
@@ -24,25 +24,25 @@ use msi_core::catalog::Catalog;
 let catalog = Catalog::new();
 
 // Open the first MSI monitor
-let monitor = Monitor::open(&catalog, DeviceIndex::new(0))?;
+let session = MonitorSession::open(&catalog, DeviceIndex::new(0))?;
 
 // Get monitor information
-let info = monitor.info();
-println!("Model: {}", monitor.name());
+let info = session.info();
+println!("Model: {}", session.name());
 println!("Firmware: {}", info.firmware_version);
 
 // Get feature definition and current value
-let brightness_feature = monitor.definition().get_feature_by_name("brightness").unwrap();
-let brightness = monitor.get_feature(brightness_feature.code)?;
+let brightness_feature = session.definition().get_feature_by_name("brightness").unwrap();
+let brightness = session.get_feature(brightness_feature.code)?;
 println!("Current brightness: {}", brightness);
 
 // Set brightness to 75
-monitor.set_feature(brightness_feature.code, 75)?;
+session.set_feature(brightness_feature.code, 75)?;
 
 // String parsing helpers (percentages + booleans)
-monitor.set_from_string("brightness", "75%")?;   // Accepts percentage
-monitor.set_from_string("fps_counter", "on")?;   // Boolean string
-monitor.set_from_string("gaming_mode", "1")?;    // Enum-like features currently require numeric values
+session.set_from_string("brightness", "75%")?;   // Accepts percentage
+session.set_from_string("fps_counter", "on")?;   // Boolean string
+session.set_from_string("gaming_mode", "1")?;    // Enum-like features currently require numeric values
 ```
 
 ## API Overview
@@ -50,7 +50,7 @@ monitor.set_from_string("gaming_mode", "1")?;    // Enum-like features currently
 ### Monitor Control
 
 ```rust
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 use msi_core::device::DeviceIndex;
 use msi_core::catalog::Catalog;
 
@@ -58,29 +58,29 @@ use msi_core::catalog::Catalog;
 let catalog = Catalog::new();
 
 // Open monitor by index (0 = first monitor)
-let monitor = Monitor::open(&catalog, DeviceIndex::new(0))?;
+let session = MonitorSession::open(&catalog, DeviceIndex::new(0))?;
 
 // Get feature value (returns u16)
-let value = monitor.get_feature(feature_code)?;
+let value = session.get_feature(feature_code)?;
 
 // Set feature value
-monitor.set_feature(feature_code, value)?;
+session.set_feature(feature_code, value)?;
 
 // String parsing helpers (handles %, on/off)
-monitor.set_from_string("brightness", "75%")?;
+session.set_from_string("brightness", "75%")?;
 ```
 
 ### Feature Discovery
 
 ```rust
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 use msi_core::device::DeviceIndex;
 use msi_core::features::Category;
 use msi_core::catalog::Catalog;
 
 let catalog = Catalog::new();
-let monitor = Monitor::open(&catalog, DeviceIndex::new(0))?;
-let definition = monitor.definition();
+let session = MonitorSession::open(&catalog, DeviceIndex::new(0))?;
+let definition = session.definition();
 
 // Look up feature by name
 let feature = definition.get_feature_by_name("brightness").unwrap();
@@ -162,7 +162,7 @@ See the [main README](../../README.md#available-features) for the complete featu
 ```rust
 use msi_core::Error;
 
-match monitor.set_feature(code, value) {
+match session.set_feature(code, value) {
     Ok(()) => println!("Success"),
     Err(Error::DeviceNotFound) => {
         eprintln!("No MSI monitor detected");

@@ -44,7 +44,7 @@ use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::{Category, FeatureCode, SubFeature, ValueSpec};
 use msi_core::logging::init_logging_with_default;
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 use std::collections::HashMap;
 
 #[derive(Parser, Debug)]
@@ -158,7 +158,7 @@ fn main() {
 
     // Open monitor first (needed to get its definition for test generation)
     println!("Opening monitor {}...", args.monitor);
-    let mut monitor = match Monitor::open(&catalog, DeviceIndex::new(args.monitor)) {
+    let mut monitor = match MonitorSession::open(&catalog, DeviceIndex::new(args.monitor)) {
         Ok(m) => {
             println!("{} Monitor opened successfully\n", "✓".green());
             m
@@ -691,7 +691,7 @@ fn list_tests(tests: &[TestCase]) {
 }
 
 fn run_tests(
-    monitor: &mut Monitor,
+    monitor: &mut MonitorSession,
     tests: &[TestCase],
     fail_fast: bool,
     interactive: bool,
@@ -724,7 +724,7 @@ fn run_tests(
     results
 }
 
-fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
+fn run_test(monitor: &mut MonitorSession, test: &TestCase) -> TestResult {
     let definition = monitor.definition();
 
     match test.operation {

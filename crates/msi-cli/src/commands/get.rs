@@ -4,7 +4,7 @@ use crate::output::{format_value, format_value_for_json};
 use msi_core::Result;
 use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 
 pub fn cmd_get(
     catalog: &Catalog,
@@ -12,7 +12,7 @@ pub fn cmd_get(
     feature_name: &str,
     json: bool,
 ) -> Result<()> {
-    let monitor = Monitor::open(catalog, device_index)?;
+    let monitor = MonitorSession::open(catalog, device_index)?;
 
     // Get feature info from this monitor's definition
     let feature = monitor

@@ -1,4 +1,4 @@
-//! High-level monitor control interface
+//! Monitor session - high-level control interface for USB HID communication
 
 use crate::catalog::{Catalog, DeviceDefinition};
 use crate::device::{DeviceIndex, HidDevice, ProductId, VendorId};
@@ -10,17 +10,24 @@ use crate::values::AnyValue;
 use parking_lot::Mutex;
 use std::sync::Arc;
 
-/// High-level monitor control interface
+/// A session with an open monitor for reading and writing features
 ///
-/// Provides validated GET/SET operations with automatic response parsing
-pub struct Monitor {
+/// `MonitorSession` provides the high-level API for communicating with a monitor
+/// over USB HID. It wraps the low-level HID device and provides:
+/// - Feature get/set operations with validation
+/// - Response parsing and decoding
+/// - Access to the device definition (available features, groups)
+///
+/// The session holds a connection to the monitor and should be kept alive
+/// for the duration of use. When dropped, the connection is closed.
+pub struct MonitorSession {
     device: Arc<Mutex<HidDevice>>,
     info: Info,
     definition: &'static DeviceDefinition,
 }
 
-impl Monitor {
-    /// Open monitor by index (0-based)
+impl MonitorSession {
+    /// Open a session with a monitor by index (0-based)
     ///
     /// # Arguments
     /// * `catalog` - The monitor catalog (create once, pass everywhere)
@@ -28,12 +35,12 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// let catalog = Catalog::new();
-    /// let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// println!("Monitor: {}", monitor.info());
+    /// let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// println!("Monitor: {}", session.info());
     /// ```
     pub fn open(catalog: &Catalog, index: DeviceIndex) -> Result<Self> {
         tracing::debug!(index = *index, "Opening monitor");
@@ -132,13 +139,13 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// let brightness = monitor.get_feature(FeatureCode::BRIGHTNESS).unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// let brightness = session.get_feature(FeatureCode::BRIGHTNESS).unwrap();
     /// println!("Brightness: {}", brightness);
     /// ```
     pub fn get_feature(&self, code: FeatureCode) -> Result<u16> {
@@ -221,13 +228,13 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// let raw = monitor.get_feature_raw(FeatureCode::BRIGHTNESS).unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// let raw = session.get_feature_raw(FeatureCode::BRIGHTNESS).unwrap();
     /// println!("Raw bytes: {:?}", raw);
     /// ```
     pub fn get_feature_raw(&self, code: FeatureCode) -> Result<Vec<u8>> {
@@ -264,14 +271,14 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::values::AnyValue;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// let (value, raw) = monitor.get_feature_decoded(FeatureCode::BRIGHTNESS).unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// let (value, raw) = session.get_feature_decoded(FeatureCode::BRIGHTNESS).unwrap();
     /// if let Some(v) = value.as_u16() {
     ///     println!("Brightness: {}", v);
     /// }
@@ -317,13 +324,13 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::values::AnyValue;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// let (value, _raw) = monitor.get_feature_decoded_by_name("brightness").unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// let (value, _raw) = session.get_feature_decoded_by_name("brightness").unwrap();
     /// if let Some(v) = value.as_u16() {
     ///     println!("Brightness: {}", v);
     /// }
@@ -341,13 +348,13 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// monitor.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// session.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
     /// ```
     pub fn set_feature(&self, code: FeatureCode, value: u16) -> Result<()> {
         let feature_name = self
@@ -395,12 +402,12 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// let brightness = monitor.get_feature_by_name("brightness").unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// let brightness = session.get_feature_by_name("brightness").unwrap();
     /// println!("Brightness: {}", brightness);
     /// ```
     pub fn get_feature_by_name(&self, name: &str) -> Result<u16> {
@@ -416,12 +423,12 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// monitor.set_feature_by_name("brightness", 75).unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// session.set_feature_by_name("brightness", 75).unwrap();
     /// ```
     pub fn set_feature_by_name(&self, name: &str, value: u16) -> Result<()> {
         let feature = self
@@ -457,13 +464,13 @@ impl Monitor {
     ///
     /// # Example
     /// ```no_run
-    /// # use msi_core::monitor::Monitor;
+    /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
-    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-    /// monitor.set_from_string("brightness", "75%").unwrap();
-    /// monitor.set_from_string("fps_counter", "on").unwrap();
+    /// # let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+    /// session.set_from_string("brightness", "75%").unwrap();
+    /// session.set_from_string("fps_counter", "on").unwrap();
     /// ```
     pub fn set_from_string(&self, name: &str, value_str: &str) -> Result<()> {
         let feature = self

@@ -5,7 +5,7 @@
 //! # Example
 //!
 //! ```no_run
-//! use msi_core::monitor::Monitor;
+//! use msi_core::monitor::MonitorSession;
 //! use msi_core::device::DeviceIndex;
 //! use msi_core::catalog::Catalog;
 //!
@@ -15,20 +15,20 @@
 //! // Create catalog (once, then reuse)
 //! let catalog = Catalog::new();
 //!
-//! // Open first monitor
-//! let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
-//! println!("Monitor: {}", monitor.info());
+//! // Open a session with the first monitor
+//! let session = MonitorSession::open(&catalog, DeviceIndex::new(0)).unwrap();
+//! println!("Monitor: {}", session.info());
 //!
 //! // Get brightness
-//! let brightness = monitor.get_feature_by_name("brightness").unwrap();
+//! let brightness = session.get_feature_by_name("brightness").unwrap();
 //! println!("Brightness: {}", brightness);
 //!
 //! // Set brightness (validated automatically)
-//! monitor.set_feature_by_name("brightness", 75).unwrap();
+//! session.set_feature_by_name("brightness", 75).unwrap();
 //!
 //! // Smart string parsing
-//! monitor.set_from_string("brightness", "80%").unwrap();
-//! monitor.set_from_string("fps_counter", "on").unwrap();
+//! session.set_from_string("brightness", "80%").unwrap();
+//! session.set_from_string("fps_counter", "on").unwrap();
 //! ```
 
 pub mod catalog;
@@ -47,5 +47,5 @@ pub use device::{DeviceIndex, HidDevice};
 pub use error::{Error, Result};
 pub use features::FeatureCode;
 pub use logging::init_logging;
-pub use monitor::{FirmwareVersion, Monitor, PowerStatus};
+pub use monitor::{FirmwareVersion, MonitorSession, PowerStatus};
 pub use protocol::{Response, build_get_command, build_set_command};
