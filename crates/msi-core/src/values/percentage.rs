@@ -1,8 +1,7 @@
 //! Percentage value type (0-100) for wire encoding
 //!
-//! Note: There is also `types::Percentage` which is a domain model type.
-//! This type (`WirePercentage`) is specifically for encoding/decoding values
-//! to/from the USB HID wire format.
+//! This type implements the `Value` trait for encoding/decoding percentage
+//! values to/from the USB HID wire format.
 
 use super::{DecodeError, Value};
 
@@ -11,8 +10,7 @@ use super::{DecodeError, Value};
 /// This is the most common value type for monitor features like
 /// brightness, contrast, sharpness, etc.
 ///
-/// Note: This is distinct from `types::Percentage` which is the domain model.
-/// `WirePercentage` implements the `Value` trait for wire encoding/decoding.
+/// Implements the `Value` trait for wire encoding/decoding.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct WirePercentage(u8);
 
