@@ -1,0 +1,143 @@
+//! Catalog registry - lookup and enumeration of monitor definitions
+//!
+//! Provides global statics for backward compatibility and functions
+//! to discover and enumerate supported monitors.
+
+use super::{Definition, mpg_491cqp};
+use crate::device::{HidDevice, ProductId};
+use crate::error::{Error, Result};
+use crate::features::{FeatureGroup, FeatureGroupId, FeatureRegistry};
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+// =============================================================================
+// Global statics for backward compatibility
+// =============================================================================
+
+/// Global feature registry instance (uses MPG 491CQP definition)
+///
+/// For monitor-specific lookups, prefer using `catalog::lookup(pid)`
+/// to get the appropriate `Definition`.
+pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
+    LazyLock::new(|| FeatureRegistry::new(mpg_491cqp::features::create_features()));
+
+/// Global feature groups registry (uses MPG 491CQP definition)
+///
+/// For monitor-specific lookups, prefer using `catalog::lookup(pid)`
+/// to get the appropriate `Definition`.
+pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
+    mpg_491cqp::groups::create_groups()
+        .into_iter()
+        .map(|g| (g.id, g))
+        .collect()
+});
+
+// =============================================================================
+// Lookup functions
+// =============================================================================
+
+/// Look up a monitor definition by USB Product ID
+///
+/// Returns `None` if the product ID is not recognized.
+pub fn lookup(pid: ProductId) -> Option<&'static Definition> {
+    match *pid {
+        0x3FA4 => Some(&mpg_491cqp::DEFINITION),
+        _ => None,
+    }
+}
+
+/// All supported monitor definitions
+static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
+
+/// Get all supported monitor definitions
+pub fn all_definitions() -> &'static [&'static Definition] {
+    ALL_DEFINITIONS
+}
+
+/// Enumerate all connected monitors that have a known definition
+///
+/// Returns the raw HID device info for each supported monitor found.
+/// Use this to discover available monitors before opening them.
+///
+/// # Example
+/// ```no_run
+/// # use msi_core::catalog;
+/// let monitors = catalog::enumerate_monitors().unwrap();
+/// for (idx, device) in monitors.iter().enumerate() {
+///     println!("Monitor {}: VID={:04x} PID={:04x}",
+///         idx, device.vendor_id(), device.product_id());
+/// }
+/// ```
+pub fn enumerate_monitors() -> Result<Vec<hidapi::DeviceInfo>> {
+    let all_devices = HidDevice::enumerate_all()?;
+    let definitions = all_definitions();
+
+    let monitors: Vec<_> = all_devices
+        .into_iter()
+        .filter(|d| {
+            definitions
+                .iter()
+                .any(|def| d.vendor_id() == *def.vid && d.product_id() == *def.pid)
+        })
+        .collect();
+
+    tracing::debug!("Found {} supported monitor(s)", monitors.len());
+
+    if monitors.is_empty() {
+        return Err(Error::NoMonitorsFound);
+    }
+
+    Ok(monitors)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_lookup_known_pid() {
+        let def = lookup(ProductId::new(0x3FA4));
+        assert!(def.is_some());
+        let def = def.unwrap();
+        assert_eq!(def.name, "MSI MPG 491CQP");
+        assert_eq!(*def.vid, 0x1462);
+        assert_eq!(*def.pid, 0x3FA4);
+    }
+
+    #[test]
+    fn test_lookup_unknown_pid() {
+        let def = lookup(ProductId::new(0x0000));
+        assert!(def.is_none());
+    }
+
+    #[test]
+    fn test_all_definitions() {
+        let defs = all_definitions();
+        assert_eq!(defs.len(), 1);
+        assert_eq!(defs[0].name, "MSI MPG 491CQP");
+    }
+
+    #[test]
+    fn test_definition_features() {
+        let def = lookup(ProductId::new(0x3FA4)).unwrap();
+        let features = def.features();
+        assert!(!features.is_empty());
+
+        // Check we can look up by name
+        let brightness = def.get_feature_by_name("brightness");
+        assert!(brightness.is_some());
+
+        // Check we can look up by code
+        let brightness_code = brightness.unwrap().code;
+        let brightness2 = def.get_feature(&brightness_code);
+        assert!(brightness2.is_some());
+        assert_eq!(brightness2.unwrap().name, "brightness");
+    }
+
+    #[test]
+    fn test_definition_groups() {
+        let def = lookup(ProductId::new(0x3FA4)).unwrap();
+        let groups = def.groups();
+        assert!(!groups.is_empty());
+    }
+}
