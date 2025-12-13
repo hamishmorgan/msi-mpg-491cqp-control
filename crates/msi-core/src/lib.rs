@@ -7,12 +7,16 @@
 //! ```no_run
 //! use msi_core::monitor::Monitor;
 //! use msi_core::device::DeviceIndex;
+//! use msi_core::catalog::Catalog;
 //!
 //! // Initialize logging (optional - call once at startup)
 //! msi_core::init_logging();
 //!
+//! // Create catalog (once, then reuse)
+//! let catalog = Catalog::new();
+//!
 //! // Open first monitor
-//! let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+//! let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
 //! println!("Monitor: {}", monitor.info());
 //!
 //! // Get brightness

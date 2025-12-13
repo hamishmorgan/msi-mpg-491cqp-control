@@ -1,11 +1,17 @@
 //! Set feature value command
 
 use msi_core::Result;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::monitor::Monitor;
 
-pub fn cmd_set(device_index: DeviceIndex, feature_name: &str, value_str: &str) -> Result<()> {
-    let monitor = Monitor::open(device_index)?;
+pub fn cmd_set(
+    catalog: &Catalog,
+    device_index: DeviceIndex,
+    feature_name: &str,
+    value_str: &str,
+) -> Result<()> {
+    let monitor = Monitor::open(catalog, device_index)?;
 
     // Use smart string parsing
     monitor.set_from_string(feature_name, value_str)?;

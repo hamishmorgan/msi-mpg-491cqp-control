@@ -5,8 +5,8 @@ use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::monitor::Monitor;
 
-pub fn cmd_list(json: bool) -> Result<()> {
-    let devices = Catalog::new().enumerate_monitors()?;
+pub fn cmd_list(catalog: &Catalog, json: bool) -> Result<()> {
+    let devices = catalog.enumerate_monitors()?;
 
     if json {
         use serde_json::json;
@@ -24,7 +24,7 @@ pub fn cmd_list(json: bool) -> Result<()> {
                 });
 
                 // Try to get model name
-                if let Ok(monitor) = Monitor::open(DeviceIndex::new(i))
+                if let Ok(monitor) = Monitor::open(catalog, DeviceIndex::new(i))
                     && let Some(obj) = dev_json.as_object_mut()
                 {
                     obj.insert("model".to_string(), json!(monitor.name()));
@@ -54,7 +54,7 @@ pub fn cmd_list(json: bool) -> Result<()> {
             );
 
             // Try to get model name by querying the device
-            if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
+            if let Ok(monitor) = Monitor::open(catalog, DeviceIndex::new(i)) {
                 print!(" - {}", monitor.name());
             }
 

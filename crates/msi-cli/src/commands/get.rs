@@ -2,11 +2,17 @@
 
 use crate::output::{format_value, format_value_for_json};
 use msi_core::Result;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::monitor::Monitor;
 
-pub fn cmd_get(device_index: DeviceIndex, feature_name: &str, json: bool) -> Result<()> {
-    let monitor = Monitor::open(device_index)?;
+pub fn cmd_get(
+    catalog: &Catalog,
+    device_index: DeviceIndex,
+    feature_name: &str,
+    json: bool,
+) -> Result<()> {
+    let monitor = Monitor::open(catalog, device_index)?;
 
     // Get feature info from this monitor's definition
     let feature = monitor

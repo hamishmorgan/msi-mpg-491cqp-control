@@ -2,6 +2,7 @@
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::FeatureCode;
 use msi_core::monitor::Monitor;
@@ -30,8 +31,8 @@ struct MonitorInfoDisplay {
     categories: Vec<String>,
 }
 
-pub fn cmd_info(device_index: DeviceIndex, json: bool) -> Result<()> {
-    let monitor = Monitor::open(device_index)?;
+pub fn cmd_info(catalog: &Catalog, device_index: DeviceIndex, json: bool) -> Result<()> {
+    let monitor = Monitor::open(catalog, device_index)?;
     let display_info = gather_info(&monitor)?;
 
     if json {

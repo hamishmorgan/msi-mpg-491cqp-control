@@ -2,6 +2,7 @@
 
 use comfy_table::{Attribute, Cell, Color, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::{Category, ValueSpec};
 use msi_core::monitor::Monitor;
@@ -41,6 +42,7 @@ fn format_spec_constraint(spec: &ValueSpec, read_only: bool) -> String {
 }
 
 pub fn cmd_features(
+    catalog: &Catalog,
     device_index: DeviceIndex,
     category_filter: Option<String>,
     writable_only: bool,
@@ -49,7 +51,7 @@ pub fn cmd_features(
     json_output: bool,
 ) -> Result<()> {
     // Must connect to monitor to get its feature list
-    let monitor = Monitor::open(device_index)?;
+    let monitor = Monitor::open(catalog, device_index)?;
     let definition = monitor.definition();
 
     let mut features = if let Some(cat_str) = category_filter {
@@ -96,7 +98,7 @@ pub fn cmd_features(
 
     // Handle JSON output
     if json_output {
-        return output_features_json(&features);
+        return output_features_json(&features, &monitor);
     }
 
     // Use the already-opened monitor for current values

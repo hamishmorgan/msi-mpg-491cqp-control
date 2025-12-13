@@ -7,12 +7,12 @@ use msi_core::catalog::Catalog;
 use msi_core::device::{DeviceIndex, HidDevice};
 
 /// Dump HID report descriptor and debug information
-pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
+pub fn cmd_hid_debug(catalog: &Catalog, device_index: DeviceIndex) -> Result<()> {
     println!("🔍 HID Debug Information");
     println!("========================\n");
 
     // Enumerate supported monitors
-    let devices = Catalog::new().enumerate_monitors()?;
+    let devices = catalog.enumerate_monitors()?;
     let device_info =
         devices
             .get(*device_index)

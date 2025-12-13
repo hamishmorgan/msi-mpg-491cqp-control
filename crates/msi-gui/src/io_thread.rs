@@ -5,6 +5,7 @@
 //! via a sync channel and sends responses via a tokio channel.
 
 use crate::state::{IoCommand, IoResponse};
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::monitor::Monitor;
 use msi_core::values::AnyValue;
@@ -19,10 +20,15 @@ use tokio::sync::mpsc::UnboundedSender;
 /// responses via the async `resp_tx` channel.
 ///
 /// # Arguments
+/// - `catalog`: The monitor catalog (for device enumeration and lookup)
 /// - `cmd_rx`: Sync receiver for commands (blocking recv)
 /// - `resp_tx`: Async sender for responses (tokio unbounded channel)
-pub fn monitor_io_thread(cmd_rx: Receiver<IoCommand>, resp_tx: UnboundedSender<IoResponse>) {
-    let monitor = match Monitor::open(DeviceIndex::new(0)) {
+pub fn monitor_io_thread(
+    catalog: &Catalog,
+    cmd_rx: Receiver<IoCommand>,
+    resp_tx: UnboundedSender<IoResponse>,
+) {
+    let monitor = match Monitor::open(catalog, DeviceIndex::new(0)) {
         Ok(monitor) => {
             let info = monitor.info();
             let info_str = format!(
