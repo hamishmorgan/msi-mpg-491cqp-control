@@ -21,7 +21,7 @@ _requires-taplo:
     @command -v taplo >/dev/null || { echo "error: taplo not found (install: cargo install taplo-cli)"; exit 1; }
 
 _requires-markdownlint:
-    @command -v markdownlint >/dev/null || { echo "error: markdownlint not found (install: npm install -g markdownlint-cli)"; exit 1; }
+    @command -v markdownlint-cli2 >/dev/null || { echo "error: markdownlint-cli2 not found (install: npm install -g markdownlint-cli2)"; exit 1; }
 
 # Run all checks (lint/validate, no modifications)
 check: check-rust check-toml check-markdown
@@ -38,7 +38,7 @@ check-toml: _requires-taplo
 
 # Check Markdown files
 check-markdown: _requires-markdownlint
-    markdownlint '**/*.md'
+    markdownlint-cli2 '**/*.md'
 
 # Run all tests
 test: _requires-cargo
