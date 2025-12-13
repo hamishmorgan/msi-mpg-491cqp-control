@@ -18,7 +18,7 @@ struct MonitorInfoDisplay {
 
     // Monitor Identity
     model_name: String,
-    model_id: String,
+    power_status: String,
     firmware_version: String,
     uart_version: String,
     display_controller_id: Option<String>,
@@ -72,7 +72,7 @@ fn gather_info(monitor: &Monitor) -> Result<MonitorInfoDisplay> {
         product: info.product.to_string(),
         serial_number: info.serial_number.to_string(),
         model_name: monitor.config().name.clone(),
-        model_id: info.model_id.to_string(),
+        power_status: info.power_status.to_string(),
         firmware_version: info.firmware_version.to_string(),
         uart_version: info.uart_version.clone(),
         display_controller_id,
@@ -97,7 +97,7 @@ fn output_info_json(info: &MonitorInfoDisplay) -> Result<()> {
         },
         "monitor": {
             "model_name": info.model_name,
-            "model_id": info.model_id,
+            "power_status": info.power_status,
             "firmware_version": info.firmware_version,
             "uart_version": info.uart_version,
             "display_controller_id": info.display_controller_id,
@@ -156,7 +156,7 @@ fn output_info_table(info: &MonitorInfoDisplay) -> Result<()> {
     // Monitor identity section
     add_section_header(&mut table, "Monitor Identity");
     add_info_row(&mut table, "Model", &info.model_name);
-    add_info_row(&mut table, "Model ID", &info.model_id);
+    add_info_row(&mut table, "Power Status", &info.power_status);
     add_info_row(&mut table, "Firmware", &info.firmware_version);
     add_info_row(&mut table, "UART Version", &info.uart_version);
     if let Some(ref controller_id) = info.display_controller_id {
@@ -192,7 +192,7 @@ mod tests {
             product: "Gaming Controller".to_string(),
             serial_number: "TEST123".to_string(),
             model_name: "MSI MPG 491CQP".to_string(),
-            model_id: "0x0001".to_string(),
+            power_status: "0x0001".to_string(),
             firmware_version: "v1.3".to_string(),
             uart_version: "00".to_string(),
             display_controller_id: Some("V59".to_string()),
@@ -218,7 +218,7 @@ mod tests {
             product: "Gaming Controller".to_string(),
             serial_number: "TEST123".to_string(),
             model_name: "MSI MPG 491CQP".to_string(),
-            model_id: "0x0001".to_string(),
+            power_status: "0x0001".to_string(),
             firmware_version: "v1.3".to_string(),
             uart_version: "00".to_string(),
             display_controller_id: Some("V59".to_string()),
@@ -244,7 +244,7 @@ mod tests {
             product: "Gaming Controller".to_string(),
             serial_number: "TEST123".to_string(),
             model_name: "MSI MPG 491CQP".to_string(),
-            model_id: "0x0001".to_string(),
+            power_status: "0x0001".to_string(),
             firmware_version: "v1.3".to_string(),
             uart_version: "00".to_string(),
             display_controller_id: None, // Test with missing controller ID
@@ -268,7 +268,7 @@ mod tests {
             product: "Gaming Controller".to_string(),
             serial_number: "ABC123".to_string(),
             model_name: "MSI MPG 491CQP".to_string(),
-            model_id: "0x4000".to_string(),
+            power_status: "0x4000".to_string(),
             firmware_version: "v2.0".to_string(),
             uart_version: "0V59".to_string(),
             display_controller_id: Some("V59".to_string()),
@@ -298,7 +298,7 @@ mod tests {
             product: "Gaming Controller".to_string(),
             serial_number: "ABC123".to_string(),
             model_name: "MSI MPG 491CQP".to_string(),
-            model_id: "0x0001".to_string(),
+            power_status: "0x0001".to_string(),
             firmware_version: "v1.3".to_string(),
             uart_version: "00".to_string(),
             display_controller_id: None, // Some monitors might not have this
@@ -322,7 +322,7 @@ mod tests {
             product: "Test".to_string(),
             serial_number: "123".to_string(),
             model_name: "Test Monitor".to_string(),
-            model_id: "0x0001".to_string(),
+            power_status: "0x0001".to_string(),
             firmware_version: "v1.0".to_string(),
             uart_version: "00".to_string(),
             display_controller_id: None,

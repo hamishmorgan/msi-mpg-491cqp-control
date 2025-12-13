@@ -120,12 +120,16 @@ impl std::fmt::Display for ProductId {
     }
 }
 
-/// Monitor model identifier
+/// Power status read from feature 0x100
+///
+/// Typically 1 = on, 0 = standby. The exact values may vary by model.
+/// Note: This was historically misnamed as "model_id" but doesn't identify
+/// the monitor model - the USB PID is the actual model identifier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct ModelId(u16);
+pub struct PowerStatus(u16);
 
-impl ModelId {
-    /// Create a new model ID
+impl PowerStatus {
+    /// Create a new power status value
     pub fn new(value: u16) -> Self {
         Self(value)
     }
@@ -134,15 +138,20 @@ impl ModelId {
     pub fn value(&self) -> u16 {
         self.0
     }
+
+    /// Check if monitor is powered on (value == 1)
+    pub fn is_on(&self) -> bool {
+        self.0 == 1
+    }
 }
 
-impl From<u16> for ModelId {
+impl From<u16> for PowerStatus {
     fn from(value: u16) -> Self {
         Self(value)
     }
 }
 
-impl Deref for ModelId {
+impl Deref for PowerStatus {
     type Target = u16;
 
     fn deref(&self) -> &Self::Target {
@@ -150,9 +159,13 @@ impl Deref for ModelId {
     }
 }
 
-impl std::fmt::Display for ModelId {
+impl std::fmt::Display for PowerStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "0x{:04X}", self.0)
+        match self.0 {
+            1 => write!(f, "On"),
+            0 => write!(f, "Standby"),
+            v => write!(f, "Unknown ({})", v),
+        }
     }
 }
 
@@ -408,9 +421,17 @@ mod tests {
     }
 
     #[test]
-    fn test_model_id_display() {
-        let model = ModelId::new(0x4000);
-        assert_eq!(format!("{}", model), "0x4000");
+    fn test_power_status_display() {
+        assert_eq!(format!("{}", PowerStatus::new(1)), "On");
+        assert_eq!(format!("{}", PowerStatus::new(0)), "Standby");
+        assert_eq!(format!("{}", PowerStatus::new(99)), "Unknown (99)");
+    }
+
+    #[test]
+    fn test_power_status_is_on() {
+        assert!(PowerStatus::new(1).is_on());
+        assert!(!PowerStatus::new(0).is_on());
+        assert!(!PowerStatus::new(99).is_on());
     }
 
     #[test]
@@ -485,13 +506,13 @@ mod tests {
     }
 
     #[test]
-    fn test_model_id_value_and_from() {
-        let model = ModelId::new(0x4000);
-        assert_eq!(model.value(), 0x4000);
-        assert_eq!(*model, 0x4000);
+    fn test_power_status_value_and_from() {
+        let status = PowerStatus::new(1);
+        assert_eq!(status.value(), 1);
+        assert_eq!(*status, 1);
 
-        let model2: ModelId = 0x1234u16.into();
-        assert_eq!(model2.value(), 0x1234);
+        let status2: PowerStatus = 0u16.into();
+        assert_eq!(status2.value(), 0);
     }
 
     #[test]
@@ -625,8 +646,8 @@ mod tests {
         assert_eq!(ProductId::new(0xABCD), ProductId::new(0xABCD));
         assert_ne!(ProductId::new(0xABCD), ProductId::new(0x1234));
 
-        // ModelId equality
-        assert_eq!(ModelId::new(0x4000), ModelId::new(0x4000));
+        // PowerStatus equality
+        assert_eq!(PowerStatus::new(1), PowerStatus::new(1));
 
         // SerialNumber equality
         assert_eq!(
@@ -652,10 +673,10 @@ mod tests {
         product_set.insert(ProductId::new(0xABCD));
         assert!(product_set.contains(&ProductId::new(0xABCD)));
 
-        // ModelId
-        let mut model_set = HashSet::new();
-        model_set.insert(ModelId::new(0x4000));
-        assert!(model_set.contains(&ModelId::new(0x4000)));
+        // PowerStatus
+        let mut status_set = HashSet::new();
+        status_set.insert(PowerStatus::new(1));
+        assert!(status_set.contains(&PowerStatus::new(1)));
 
         // SerialNumber
         let mut serial_set = HashSet::new();

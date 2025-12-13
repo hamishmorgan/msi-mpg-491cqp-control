@@ -1,6 +1,6 @@
 //! Error types for MSI monitor control
 
-use crate::types::{ModelId, ProductId, VendorId};
+use crate::types::{ProductId, VendorId};
 use std::time::Duration;
 use thiserror::Error;
 
@@ -23,12 +23,8 @@ pub enum MonitorError {
     DeviceNotFound { vid: VendorId, pid: ProductId },
 
     /// Monitor model is not supported
-    #[error("Unsupported monitor (VID: {vid}, PID: {pid}, Model: {model})")]
-    UnsupportedMonitor {
-        vid: VendorId,
-        pid: ProductId,
-        model: ModelId,
-    },
+    #[error("Unsupported monitor (VID: {vid}, PID: {pid})")]
+    UnsupportedMonitor { vid: VendorId, pid: ProductId },
 
     /// Feature value is invalid or out of range
     #[error("Invalid feature value: {feature} = {value} (expected {constraint})")]

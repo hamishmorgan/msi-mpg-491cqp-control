@@ -50,13 +50,10 @@ impl Monitor {
         let info = Self::query_device_info(&device)?;
 
         // Load config
-        let config = MonitorConfig::load(info.usb_pid, info.model_id).ok_or(
-            MonitorError::UnsupportedMonitor {
-                vid: info.usb_vid,
-                pid: info.usb_pid,
-                model: info.model_id,
-            },
-        )?;
+        let config = MonitorConfig::load(info.usb_pid).ok_or(MonitorError::UnsupportedMonitor {
+            vid: info.usb_vid,
+            pid: info.usb_pid,
+        })?;
 
         let elapsed_ms = start.elapsed().as_millis();
         tracing::info!(
@@ -79,13 +76,10 @@ impl Monitor {
         // Get USB device info
         let usb_info = dev.device_info()?;
 
-        // Get power status (0x100) - historically misnamed as "model_id"
-        // TODO: This value (typically 1 = on) is stored as model_id but doesn't
-        // identify the monitor model. USB PID is the actual identifier.
-        // Consider removing this field or renaming to power_status.
-        let model_response = dev.get_feature(FeatureCode::POWER_STATUS)?;
-        let model_id =
-            Response::parse(&model_response)?
+        // Get power status (0x100)
+        let power_response = dev.get_feature(FeatureCode::POWER_STATUS)?;
+        let power_status =
+            Response::parse(&power_response)?
                 .value()
                 .ok_or(MonitorError::ProtocolError(
                     "Expected value response".into(),
@@ -105,15 +99,15 @@ impl Monitor {
                 ))?;
 
         tracing::debug!(
-            "Device info: model=0x{:04X}, uart={}, fw={}",
-            model_id,
+            "Device info: power_status={}, uart={}, fw={}",
+            power_status,
             uart_str,
             fw_version
         );
 
         Ok(DeviceInfo::new(
             usb_info,
-            crate::types::ModelId::new(model_id),
+            crate::types::PowerStatus::new(power_status),
             uart_str,
             crate::types::FirmwareVersion::new(fw_version),
         ))
