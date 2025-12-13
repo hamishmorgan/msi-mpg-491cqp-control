@@ -4,9 +4,7 @@
 //! together in the UI, often with sub-features that have dependencies
 //! on each other (e.g., RGB gains only editable when preset is "Customization").
 
-use super::types::{
-    Category, EnableCondition, FeatureGroup, FeatureGroupId, SubFeature,
-};
+use super::types::{Category, EnableCondition, FeatureGroup, FeatureGroupId, SubFeature};
 use crate::features::{Constraint, FeatureCode};
 
 /// Create the feature groups with virtual sub-features
@@ -439,18 +437,15 @@ pub fn create_feature_groups() -> Vec<FeatureGroup> {
             display_name: "Taskbar Protection",
             description: "Windows taskbar-specific burn-in protection",
             category: Category::OLED,
-            sub_features: vec![
-                SubFeature {
-                    name: "enabled",
-                    display_name: "Enable Detection",
-                    description: "Toggle taskbar detection on or off",
-                    parent_code: FeatureCode::TASKBAR_DETECTION,
-                    value_offset: 0,
-                    constraint: Constraint::Boolean,
-                    enabled_when: EnableCondition::Always,
-                },
-            ],
+            sub_features: vec![SubFeature {
+                name: "enabled",
+                display_name: "Enable Detection",
+                description: "Toggle taskbar detection on or off",
+                parent_code: FeatureCode::TASKBAR_DETECTION,
+                value_offset: 0,
+                constraint: Constraint::Boolean,
+                enabled_when: EnableCondition::Always,
+            }],
         },
     ]
 }
-

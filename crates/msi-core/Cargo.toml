@@ -18,3 +18,4 @@ parking_lot = "0.12"
 
 [dev-dependencies]
 mockall = "0.14"
+cargo-husky = { workspace = true }

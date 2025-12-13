@@ -127,10 +127,10 @@ impl LockCondition {
                 values,
                 reason,
             } => {
-                if let Some(current_value) = get_value(feature_name) {
-                    if values.contains(&current_value) {
-                        return Some(reason);
-                    }
+                if let Some(current_value) = get_value(feature_name)
+                    && values.contains(&current_value)
+                {
+                    return Some(reason);
                 }
                 None
             }
@@ -339,4 +339,3 @@ mod tests {
         assert_eq!(PRO_MODE_LOCKED_VALUES, &[4, 5, 6]);
     }
 }
-
