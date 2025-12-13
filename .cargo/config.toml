@@ -19,4 +19,4 @@ lint = "clippy --all-targets --all-features"
 ci = "clippy --all-targets --all-features -- -D warnings"
 # cargo-msrv expects a *package* manifest. This repo's root is a virtual workspace
 # manifest, so we verify each workspace member explicitly.
-msrv-verify = "!cargo msrv verify --manifest-path crates/msi-core/Cargo.toml && cargo msrv verify --manifest-path crates/msi-cli/Cargo.toml && cargo msrv verify --manifest-path crates/msi-gui/Cargo.toml && cargo msrv verify --manifest-path crates/msi-hwtest/Cargo.toml"
+msrv-verify = "msrv verify --manifest-path crates/msi-core/Cargo.toml -- cargo check --workspace --all-targets --all-features"
