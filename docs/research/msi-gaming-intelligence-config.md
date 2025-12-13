@@ -1,7 +1,10 @@
 # MSI Gaming Intelligence Configuration Export Analysis
 
-This document analyzes the `data/vendor/MPG491CQP_QD_OLED_Standard.json` file, which was
-exported from the MSI Gaming Intelligence Windows application.
+This document analyzes configuration data exported from MSI Gaming Intelligence,
+the official Windows control utility for MSI gaming monitors.
+
+> **Note:** The original JSON export file was removed from this repository for
+> licensing reasons. This document preserves our factual observations and analysis.
 
 ## Origin
 
