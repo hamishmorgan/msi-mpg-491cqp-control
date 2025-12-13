@@ -23,11 +23,8 @@ _requires-taplo:
 _requires-markdownlint:
     @command -v markdownlint >/dev/null || { echo "error: markdownlint not found (install: npm install -g markdownlint-cli)"; exit 1; }
 
-_requires-shellcheck:
-    @command -v shellcheck >/dev/null || { echo "error: shellcheck not found (install: brew install shellcheck)"; exit 1; }
-
 # Run all checks (lint/validate, no modifications)
-check: check-rust check-toml check-markdown check-shell
+check: check-rust check-toml check-markdown
 
 # Check Rust code (clippy + format check)
 check-rust: _requires-cargo
@@ -42,10 +39,6 @@ check-toml: _requires-taplo
 # Check Markdown files
 check-markdown: _requires-markdownlint
     markdownlint '**/*.md'
-
-# Check shell scripts
-check-shell: _requires-shellcheck
-    shellcheck --severity=warning --exclude=SC1072,SC1073 scripts/shell/*.sh
 
 # Run all tests
 test: _requires-cargo

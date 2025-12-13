@@ -66,8 +66,6 @@ msi-mpg-491cqp-control/
 │       ├── usage.md
 │       └── troubleshooting.md
 │
-├── scripts/shell/                       # Shell helper scripts
-│
 ├── data/                                # Research data
 │   ├── captures/                        # USB packet captures (pcapng)
 │   ├── analysis/                        # Processed CSV/JSON outputs
