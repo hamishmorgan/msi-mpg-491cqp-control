@@ -25,10 +25,7 @@
 //! }
 //! ```
 //!
-//! # Global Statics
-//!
-//! `FEATURE_REGISTRY` and `FEATURE_GROUPS` are provided as global statics
-//! for backward compatibility. Prefer using `Catalog` for new code.
+//! All access to definitions, features, and groups goes through `Catalog`.
 
 mod definition;
 pub mod mpg_491cqp;
@@ -48,16 +45,12 @@ pub use definition::Definition;
 /// All known monitor definitions (compile-time constant)
 static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
 
-/// Global feature registry (uses MPG 491CQP, lazily initialized)
-///
-/// For new code, prefer `Catalog::new().default_feature_registry()`.
-pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
+/// Default feature registry (uses MPG 491CQP, lazily initialized)
+static FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
     LazyLock::new(|| FeatureRegistry::new(mpg_491cqp::features::create_features()));
 
-/// Global feature groups (uses MPG 491CQP, lazily initialized)
-///
-/// For new code, prefer `Catalog::new().default_feature_groups()`.
-pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
+/// Default feature groups (uses MPG 491CQP, lazily initialized)
+static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
     mpg_491cqp::groups::create_groups()
         .into_iter()
         .map(|g| (g.id, g))
@@ -219,16 +212,5 @@ mod tests {
         let catalog = Catalog::new();
         let catalog2 = catalog; // Copy
         assert_eq!(catalog.definitions().len(), catalog2.definitions().len());
-    }
-
-    #[test]
-    fn test_feature_registry_static() {
-        let brightness = FEATURE_REGISTRY.get_by_name("brightness");
-        assert!(brightness.is_some());
-    }
-
-    #[test]
-    fn test_feature_groups_static() {
-        assert!(!FEATURE_GROUPS.is_empty());
     }
 }

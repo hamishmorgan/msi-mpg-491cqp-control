@@ -10,7 +10,7 @@ mod state;
 
 use components::{Header, SearchBar, Sidebar, render_feature_list};
 use dioxus::prelude::*;
-use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
+use msi_core::catalog::Catalog;
 use polling::{Debouncer, apply_response, process_refresh_queue, try_dismiss_errors};
 use state::{AppState, IoCommand, IoResponse};
 use std::sync::mpsc::{self, Sender};
@@ -56,8 +56,9 @@ fn App() -> Element {
     });
 
     let current_state = state.read();
-    let features =
-        FEATURE_REGISTRY.filter(current_state.selected_category, &current_state.search_query);
+    let features = Catalog::new()
+        .default_feature_registry()
+        .filter(current_state.selected_category, &current_state.search_query);
 
     rsx! {
         style { {include_str!("style.css")} }
@@ -119,14 +120,18 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<IoCommand>) {
     let mut feature_count = 0;
     let mut group_count = 0;
 
-    for feature in FEATURE_REGISTRY.all() {
+    let catalog = Catalog::new();
+    let registry = catalog.default_feature_registry();
+    let groups = catalog.default_feature_groups();
+
+    for feature in registry.all() {
         // Check if feature belongs to a composite group with sub-features
         if let Some(group_id) = feature.group {
             if processed_groups.contains(&group_id) {
                 continue;
             }
 
-            if let Some(group) = FEATURE_GROUPS.get(&group_id)
+            if let Some(group) = groups.get(&group_id)
                 && !group.sub_features.is_empty()
             {
                 processed_groups.insert(group_id);

@@ -98,26 +98,35 @@ impl FeatureRegistry {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::{FEATURE_GROUPS, FEATURE_REGISTRY};
+    use crate::catalog::Catalog;
     use crate::features::{FeatureGroupId, value_spec::ValueSpec};
+
+    fn registry() -> &'static FeatureRegistry {
+        Catalog::new().default_feature_registry()
+    }
+
+    fn groups() -> &'static std::collections::HashMap<FeatureGroupId, crate::features::FeatureGroup>
+    {
+        Catalog::new().default_feature_groups()
+    }
 
     #[test]
     fn test_registry_get_by_code() {
-        let feature = FEATURE_REGISTRY.get(&FeatureCode::BRIGHTNESS);
+        let feature = registry().get(&FeatureCode::BRIGHTNESS);
         assert!(feature.is_some());
         assert_eq!(feature.unwrap().name, "brightness");
     }
 
     #[test]
     fn test_registry_get_by_name() {
-        let feature = FEATURE_REGISTRY.get_by_name("brightness");
+        let feature = registry().get_by_name("brightness");
         assert!(feature.is_some());
         assert_eq!(feature.unwrap().code, FeatureCode::BRIGHTNESS);
     }
 
     #[test]
     fn test_registry_by_category() {
-        let display_features = FEATURE_REGISTRY.by_category(Category::Display);
+        let display_features = registry().by_category(Category::Display);
         assert!(!display_features.is_empty());
         assert!(
             display_features
@@ -128,21 +137,21 @@ mod tests {
 
     #[test]
     fn test_registry_writable() {
-        let writable = FEATURE_REGISTRY.writable();
+        let writable = registry().writable();
         assert!(!writable.is_empty());
         assert!(writable.iter().all(|f| !f.read_only));
     }
 
     #[test]
     fn test_registry_read_only() {
-        let read_only = FEATURE_REGISTRY.read_only();
+        let read_only = registry().read_only();
         assert!(!read_only.is_empty());
         assert!(read_only.iter().all(|f| f.read_only));
     }
 
     #[test]
     fn test_feature_validate() {
-        let brightness = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+        let brightness = registry().get_by_name("brightness").unwrap();
 
         assert!(brightness.validate(0).is_ok());
         assert!(brightness.validate(50).is_ok());
@@ -152,13 +161,13 @@ mod tests {
 
     #[test]
     fn test_feature_validate_read_only() {
-        let serial = FEATURE_REGISTRY.get_by_name("serial_number").unwrap();
+        let serial = registry().get_by_name("serial_number").unwrap();
         assert!(serial.validate(0).is_err());
     }
 
     #[test]
     fn test_registry_all() {
-        let all_features = FEATURE_REGISTRY.all();
+        let all_features = registry().all();
         assert!(!all_features.is_empty());
         assert!(all_features.len() > 30);
     }
@@ -166,59 +175,55 @@ mod tests {
     #[test]
     fn test_registry_get_nonexistent() {
         let invalid_code = FeatureCode::new(0xFFFFF);
-        assert!(FEATURE_REGISTRY.get(&invalid_code).is_none());
-        assert!(
-            FEATURE_REGISTRY
-                .get_by_name("nonexistent_feature")
-                .is_none()
-        );
+        assert!(registry().get(&invalid_code).is_none());
+        assert!(registry().get_by_name("nonexistent_feature").is_none());
     }
 
     #[test]
     fn test_registry_filter_by_category() {
-        let gaming = FEATURE_REGISTRY.filter(Some(Category::Gaming), "");
+        let gaming = registry().filter(Some(Category::Gaming), "");
         assert!(!gaming.is_empty());
         assert!(gaming.iter().all(|f| f.category == Category::Gaming));
     }
 
     #[test]
     fn test_registry_filter_by_search() {
-        let brightness_results = FEATURE_REGISTRY.filter(None, "brightness");
+        let brightness_results = registry().filter(None, "brightness");
         assert!(!brightness_results.is_empty());
         assert!(brightness_results.iter().any(|f| f.name == "brightness"));
 
-        let rgb_results = FEATURE_REGISTRY.filter(None, "RGB");
+        let rgb_results = registry().filter(None, "RGB");
         assert!(!rgb_results.is_empty());
     }
 
     #[test]
     fn test_registry_filter_by_both() {
-        let gaming_timer = FEATURE_REGISTRY.filter(Some(Category::Gaming), "timer");
+        let gaming_timer = registry().filter(Some(Category::Gaming), "timer");
         assert!(!gaming_timer.is_empty());
         assert!(gaming_timer.iter().all(|f| f.category == Category::Gaming));
-        assert!(gaming_timer.iter().any(|f| f.name.contains("timer") || f.description.to_lowercase().contains("timer")));
+        assert!(gaming_timer
+            .iter()
+            .any(|f| f.name.contains("timer") || f.description.to_lowercase().contains("timer")));
     }
 
     #[test]
     fn test_registry_filter_no_results() {
-        let no_results = FEATURE_REGISTRY.filter(None, "xyznonexistent");
+        let no_results = registry().filter(None, "xyznonexistent");
         assert!(no_results.is_empty());
     }
 
     #[test]
     fn test_feature_groups_exist() {
-        assert!(!FEATURE_GROUPS.is_empty());
-        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::ColorCalibration));
-        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::FpsCounter));
-        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::Crosshair));
-        assert!(FEATURE_GROUPS.contains_key(&FeatureGroupId::KvmRouting));
+        assert!(!groups().is_empty());
+        assert!(groups().contains_key(&FeatureGroupId::ColorCalibration));
+        assert!(groups().contains_key(&FeatureGroupId::FpsCounter));
+        assert!(groups().contains_key(&FeatureGroupId::Crosshair));
+        assert!(groups().contains_key(&FeatureGroupId::KvmRouting));
     }
 
     #[test]
     fn test_feature_group_sub_features() {
-        let color_group = FEATURE_GROUPS
-            .get(&FeatureGroupId::ColorCalibration)
-            .unwrap();
+        let color_group = groups().get(&FeatureGroupId::ColorCalibration).unwrap();
         assert!(!color_group.sub_features.is_empty());
 
         let preset = color_group.sub_features.iter().find(|s| s.name == "preset");
@@ -227,7 +232,7 @@ mod tests {
 
     #[test]
     fn test_fps_counter_group() {
-        let fps_group = FEATURE_GROUPS.get(&FeatureGroupId::FpsCounter).unwrap();
+        let fps_group = groups().get(&FeatureGroupId::FpsCounter).unwrap();
         assert_eq!(fps_group.name, "fps_counter_group");
         assert_eq!(fps_group.category, Category::Gaming);
 
@@ -240,14 +245,14 @@ mod tests {
 
     #[test]
     fn test_multi_input_group() {
-        let multi_input = FEATURE_GROUPS.get(&FeatureGroupId::MultiInput).unwrap();
+        let multi_input = groups().get(&FeatureGroupId::MultiInput).unwrap();
         assert_eq!(multi_input.category, Category::Input);
         assert!(multi_input.sub_features.len() >= 3);
     }
 
     #[test]
     fn test_contrast_locked_by_professional_mode() {
-        let contrast = FEATURE_REGISTRY.get_by_name("contrast").unwrap();
+        let contrast = registry().get_by_name("contrast").unwrap();
 
         let lock_reason = contrast.check_locked(|name| {
             if name == "professional_mode" {
@@ -270,7 +275,7 @@ mod tests {
 
     #[test]
     fn test_brightness_not_locked() {
-        let brightness = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+        let brightness = registry().get_by_name("brightness").unwrap();
 
         let lock_reason = brightness.check_locked(|name| {
             if name == "professional_mode" {
@@ -284,22 +289,22 @@ mod tests {
 
     #[test]
     fn test_feature_spec_derivation() {
-        let brightness = FEATURE_REGISTRY.get_by_name("brightness").unwrap();
+        let brightness = registry().get_by_name("brightness").unwrap();
         let spec = brightness.spec();
         assert!(matches!(spec, ValueSpec::Percentage));
         assert_eq!(spec.min(), Some(0));
         assert_eq!(spec.max(), Some(100));
 
-        let serial = FEATURE_REGISTRY.get_by_name("serial_number").unwrap();
+        let serial = registry().get_by_name("serial_number").unwrap();
         assert!(matches!(serial.spec(), ValueSpec::String));
 
-        let serial_chk = FEATURE_REGISTRY.get_by_name("serial_number_chk").unwrap();
+        let serial_chk = registry().get_by_name("serial_number_chk").unwrap();
         assert!(matches!(serial_chk.spec(), ValueSpec::ChecksummedString));
 
-        let fps = FEATURE_REGISTRY.get_by_name("fps_counter").unwrap();
+        let fps = registry().get_by_name("fps_counter").unwrap();
         assert!(matches!(fps.spec(), ValueSpec::Boolean));
 
-        let kvm = FEATURE_REGISTRY.get_by_name("kvm_mode").unwrap();
+        let kvm = registry().get_by_name("kvm_mode").unwrap();
         assert!(matches!(kvm.spec(), ValueSpec::Enum { .. }));
     }
 }
