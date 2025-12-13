@@ -95,4 +95,31 @@ mod tests {
     fn default_from_number_returns_none() {
         assert!(TestValue::from_number(42).is_none());
     }
+
+    #[test]
+    fn test_value_from_wire() {
+        let v = TestValue::from_wire(b"hello").unwrap();
+        assert_eq!(v.as_text(), "hello");
+    }
+
+    #[test]
+    fn test_value_to_wire() {
+        let v = TestValue("world".to_string());
+        assert_eq!(v.to_wire(), b"world");
+    }
+
+    #[test]
+    fn test_value_from_wire_invalid_utf8() {
+        let result = TestValue::from_wire(&[0xFF, 0xFE]);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_value_clone_and_debug() {
+        let v = TestValue("test".to_string());
+        let v2 = v.clone();
+        assert_eq!(v.as_text(), v2.as_text());
+        let debug = format!("{:?}", v);
+        assert!(debug.contains("TestValue"));
+    }
 }
