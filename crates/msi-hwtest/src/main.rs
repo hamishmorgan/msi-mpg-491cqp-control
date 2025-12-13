@@ -1,40 +1,41 @@
-//! Integration tests for MSI monitor hardware
+//! Hardware validation tool for MSI monitors
 //!
-//! This test suite validates all monitor features against real hardware.
-//! Tests are NOT run automatically - they must be explicitly invoked.
+//! This tool validates monitor features against real hardware.
+//! It requires a physical MSI monitor to be connected and is intended
+//! for manual validation, not automated CI testing.
 //!
 //! # Usage
 //!
 //! ```bash
 //! # Run all tests
-//! cargo run --bin msi-test
+//! cargo run --bin msi-hwtest
 //!
 //! # Run only read tests
-//! cargo run --bin msi-test -- --operation read
+//! cargo run --bin msi-hwtest -- --operation read
 //!
 //! # Run only write tests
-//! cargo run --bin msi-test -- --operation write
+//! cargo run --bin msi-hwtest -- --operation write
 //!
 //! # Test specific feature
-//! cargo run --bin msi-test -- --feature brightness
+//! cargo run --bin msi-hwtest -- --feature brightness
 //!
 //! # Test multiple features
-//! cargo run --bin msi-test -- --feature brightness --feature contrast
+//! cargo run --bin msi-hwtest -- --feature brightness --feature contrast
 //!
 //! # Test by category
-//! cargo run --bin msi-test -- --category gaming
+//! cargo run --bin msi-hwtest -- --category gaming
 //!
 //! # Test by group
-//! cargo run --bin msi-test -- --group crosshair
+//! cargo run --bin msi-hwtest -- --group crosshair
 //!
 //! # Combine filters
-//! cargo run --bin msi-test -- --category gaming --operation write
+//! cargo run --bin msi-hwtest -- --category gaming --operation write
 //!
 //! # Interactive mode - prompt user to verify each test
-//! cargo run --bin msi-test -- --interactive
+//! cargo run --bin msi-hwtest -- --interactive
 //!
 //! # List available tests without running
-//! cargo run --bin msi-test -- --list
+//! cargo run --bin msi-hwtest -- --list
 //! ```
 
 use clap::{Parser, ValueEnum};

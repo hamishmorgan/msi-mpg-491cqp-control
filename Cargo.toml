@@ -3,7 +3,7 @@ members = [
     "crates/msi-core",
     "crates/msi-cli",
     "crates/msi-gui",
-    "crates/msi-integration-tests",
+    "crates/msi-hwtest",
 ]
 resolver = "2"
 
