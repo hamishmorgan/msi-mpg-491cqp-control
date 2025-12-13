@@ -66,8 +66,11 @@ Mitigations:
 You may see `5600+` (ACK) but no visible effect.
 
 Common causes:
-- **Mode-dependent locks** (e.g. some “Professional” colour modes lock contrast/colour temp). See `KNOWN_ISSUES.md`.
-- **Async apply**: some settings apply after a short delay. Prefer “set → re-read” to confirm, and allow time before visually checking.
+- **Mode-dependent locks** — Professional colour modes (sRGB, Adobe RGB, Display P3) lock Contrast and Color Temperature. Brightness is still adjustable. Switch to "User" mode (`msi-cli set professional_mode 0`) for full control.
+- **Async apply**: some settings apply after a short delay. Prefer "set → re-read" to confirm, and allow time before visually checking.
+
+### Feature 0x96 causes USB disconnect
+Accessing feature code 0x96 via USB HID causes the device to disconnect/reconnect. Avoid this code. Its purpose is unknown (previously thought to be Pixel Shift, but actual Pixel Shift is at 0xB0).
 
 ---
 
@@ -81,7 +84,8 @@ msi-cli dangerously-read-raw-feature 0x2A0 --compact --timeout 200
 ```
 
 Safety notes:
-- Scanning unknown codes can trigger disconnects (see `KNOWN_ISSUES.md`).
+- Scanning unknown codes can trigger disconnects (e.g., 0x96).
 - Prefer GET-only scans first; only attempt SET once you understand constraints/ranges.
+- See `docs/research/open-investigations.md` for codes still being researched.
 
 

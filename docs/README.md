@@ -112,7 +112,7 @@ docs/
 1. Use `msi-cli dangerously-read-raw-feature ...` to probe GET responses conservatively (start with shorter timeouts).
 2. Validate behaviour on hardware (for writes, consider `msi-hwtest --interactive`).
 3. Add/update the feature in `crates/msi-core/src/features/definitions.rs` (constraint + encoding).
-4. Document anything user-visible in `KNOWN_ISSUES.md` and protocol notes in `docs/protocol/` and/or `docs/research/`.
+4. Document anything user-visible in `docs/guides/troubleshooting.md` and open investigations in `docs/research/open-investigations.md`.
 
 ### Protocol Questions?
 Check **[`protocol/usb-hid-reference.md`](protocol/usb-hid-reference.md)** first - it’s the canonical framing doc.
