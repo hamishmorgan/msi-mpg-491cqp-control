@@ -67,9 +67,8 @@ pub fn cmd_features(
             "system" => Category::System,
             "osd" => Category::OSD,
             _ => {
-                return Err(msi_core::Error::ParseError(format!(
-                    "Unknown category: {}",
-                    cat_str
+                return Err(msi_core::Error::Input(msi_core::InputError::InvalidNumber(
+                    format!("Unknown category: {}", cat_str),
                 )));
             }
         };
@@ -80,9 +79,9 @@ pub fn cmd_features(
 
     // Filter by read/write status
     if writable_only && readable_only {
-        return Err(msi_core::Error::ParseError(
+        return Err(msi_core::Error::Input(msi_core::InputError::InvalidNumber(
             "Cannot specify both --writable and --readable".to_string(),
-        ));
+        )));
     }
     if writable_only {
         features.retain(|f| !f.read_only);
@@ -156,15 +155,15 @@ pub fn cmd_features(
             }
             Err(e) => {
                 // Show specific reason for N/A with yellow/dim colors
-                use msi_core::Error;
+                use msi_core::{DeviceError, Error, FeatureError, ProtocolError};
                 match e {
-                    Error::UnsupportedFeature(_) => {
+                    Error::Feature(FeatureError::NotSupported(_)) => {
                         ("N/A (not supported)".to_string(), Some(Color::DarkYellow))
                     }
-                    Error::DeviceDisconnected => {
+                    Error::Device(DeviceError::Disconnected) => {
                         ("N/A (disconnected)".to_string(), Some(Color::Yellow))
                     }
-                    Error::CommandRejected { .. } => {
+                    Error::Protocol(ProtocolError::CommandRejected { .. }) => {
                         ("N/A (rejected)".to_string(), Some(Color::Yellow))
                     }
                     _ => ("N/A (error)".to_string(), Some(Color::Red)),

@@ -43,9 +43,10 @@ pub mod values;
 
 // Re-export commonly used types
 pub use catalog::DeviceDefinition;
-pub use device::{DeviceIndex, HidDevice};
+pub use device::{DeviceError, DeviceIndex, HidDevice};
+pub use encoding::EncodingError;
 pub use error::{Error, Result};
-pub use features::FeatureCode;
+pub use features::{FeatureCode, FeatureError, InputError};
 pub use logging::init_logging;
 pub use monitor::{FirmwareVersion, MonitorSession, PowerStatus};
-pub use protocol::{Response, build_get_command, build_set_command};
+pub use protocol::{ProtocolError, Response, build_get_command, build_set_command};

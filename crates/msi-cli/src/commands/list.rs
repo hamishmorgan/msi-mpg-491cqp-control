@@ -34,7 +34,7 @@ pub fn cmd_list(catalog: &Catalog, json: bool) -> Result<()> {
             .collect();
 
         let json_str = serde_json::to_string_pretty(&devices_json)
-            .map_err(|e| msi_core::Error::ParseError(e.to_string()))?;
+            .map_err(|e| msi_core::Error::Config(e.to_string()))?;
         println!("{}", json_str);
     } else {
         println!("Detected MSI monitors:");

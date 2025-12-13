@@ -12,6 +12,7 @@
 mod category;
 pub mod code;
 mod conditions;
+mod error;
 mod feature;
 mod group;
 mod input_kind;
@@ -22,6 +23,7 @@ pub mod value_spec;
 pub use category::Category;
 pub use code::FeatureCode;
 pub use conditions::{EnableCondition, LockCondition, PRO_MODE_LOCKED_VALUES};
+pub use error::{FeatureError, InputError};
 pub use feature::Feature;
 pub use group::{FeatureGroup, FeatureGroupId, SubFeature};
 pub use input_kind::InputKind;

@@ -1,7 +1,7 @@
 //! Feature code type and constants
 
+use crate::encoding::EncodingError;
 use crate::encoding::bcd_ascii;
-use crate::error::Result;
 
 /// Feature code identifier (20-bit value)
 ///
@@ -81,7 +81,7 @@ impl FeatureCode {
     /// let kvm = FeatureCode::decode(b"008>0").unwrap();
     /// assert_eq!(kvm, FeatureCode::KVM_MODE);
     /// ```
-    pub fn decode(bytes: &[u8; 5]) -> Result<Self> {
+    pub fn decode(bytes: &[u8; 5]) -> Result<Self, EncodingError> {
         let value = bcd_ascii::decode_n::<5>(bytes)?;
         Ok(Self(value))
     }

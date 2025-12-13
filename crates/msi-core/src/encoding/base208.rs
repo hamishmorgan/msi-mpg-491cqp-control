@@ -65,7 +65,10 @@
 //! | 3-byte capacity | 4,096 | 8,998,912 |
 //! | Use case | Feature codes | Model IDs |
 
-use crate::error::{Error, Result};
+use super::EncodingError;
+
+/// Result type for base-208 encoding operations
+pub type Result<T> = std::result::Result<T, EncodingError>;
 
 /// ASCII offset for encoding (0x30 = '0')
 const ASCII_OFFSET: u8 = 0x30;
@@ -146,15 +149,10 @@ impl From<Digit> for u8 {
 }
 
 impl TryFrom<u8> for Digit {
-    type Error = Error;
+    type Error = EncodingError;
 
     fn try_from(value: u8) -> Result<Self> {
-        Self::try_new(value).ok_or_else(|| {
-            Error::ProtocolError(format!(
-                "Invalid base-208 digit: {} (expected 0-207)",
-                value
-            ))
-        })
+        Self::try_new(value).ok_or(EncodingError::InvalidBase208Digit { value })
     }
 }
 
@@ -201,10 +199,7 @@ pub fn decode_digit(byte: u8) -> Result<Digit> {
     if byte >= MIN_ENCODED {
         Ok(Digit(byte - ASCII_OFFSET))
     } else {
-        Err(Error::ProtocolError(format!(
-            "Invalid base-208 byte: 0x{:02X} (expected >= 0x30)",
-            byte
-        )))
+        Err(EncodingError::InvalidBase208Byte { byte })
     }
 }
 
@@ -243,9 +238,9 @@ pub fn decode_digit(byte: u8) -> Result<Digit> {
 /// ```
 pub fn decode(bytes: &[u8]) -> Result<u64> {
     if bytes.is_empty() {
-        return Err(Error::ProtocolError(
-            "Cannot decode empty base-208 string".to_string(),
-        ));
+        return Err(EncodingError::EmptyInput {
+            encoding: "base-208",
+        });
     }
 
     let mut result: u64 = 0;
@@ -255,22 +250,26 @@ pub fn decode(bytes: &[u8]) -> Result<u64> {
 
         // Check for overflow before multiplication
         let power = bytes.len() - 1 - i;
-        let place_value = BASE.checked_pow(power as u32).ok_or_else(|| {
-            Error::ProtocolError(format!(
-                "Base-208 value overflow: string too long ({} digits)",
-                bytes.len()
-            ))
-        })?;
+        let place_value =
+            BASE.checked_pow(power as u32)
+                .ok_or_else(|| EncodingError::Overflow {
+                    encoding: "base-208",
+                    details: format!("string too long ({} digits)", bytes.len()),
+                })?;
 
         let contribution = (digit.value() as u64)
             .checked_mul(place_value)
-            .ok_or_else(|| {
-                Error::ProtocolError("Base-208 value overflow during multiplication".to_string())
+            .ok_or_else(|| EncodingError::Overflow {
+                encoding: "base-208",
+                details: "overflow during multiplication".to_string(),
             })?;
 
-        result = result.checked_add(contribution).ok_or_else(|| {
-            Error::ProtocolError("Base-208 value overflow during addition".to_string())
-        })?;
+        result = result
+            .checked_add(contribution)
+            .ok_or_else(|| EncodingError::Overflow {
+                encoding: "base-208",
+                details: "overflow during addition".to_string(),
+            })?;
     }
 
     Ok(result)

@@ -4,7 +4,7 @@
 //! setting feature values, not for wire encoding (use `AnyValue` for that).
 
 use super::InputKind;
-use crate::error::{Error, Result};
+use super::error::InputError;
 
 /// Parsed user input value
 #[derive(Debug, Clone, PartialEq)]
@@ -19,11 +19,11 @@ pub enum ParsedInput {
 
 impl ParsedInput {
     /// Convert to protocol value (u16)
-    pub fn to_u16(&self) -> Result<u16> {
+    pub fn to_u16(&self) -> Result<u16, InputError> {
         match self {
             Self::Integer(v) => Ok(*v),
             Self::Boolean(b) => Ok(if *b { 1 } else { 0 }),
-            Self::String(_) => Err(Error::ParseError("String value cannot be set".into())),
+            Self::String(_) => Err(InputError::StringNotSettable),
         }
     }
 
@@ -36,26 +36,26 @@ impl ParsedInput {
     }
 
     /// Parse from string (for CLI input)
-    pub fn parse(s: &str, kind: InputKind) -> Result<Self> {
+    pub fn parse(s: &str, kind: InputKind) -> Result<Self, InputError> {
         match kind {
             InputKind::Boolean => match s.to_lowercase().as_str() {
                 "true" | "on" | "yes" | "1" => Ok(Self::Boolean(true)),
                 "false" | "off" | "no" | "0" => Ok(Self::Boolean(false)),
-                _ => Err(Error::ParseError(format!("Invalid boolean: {s}"))),
+                _ => Err(InputError::InvalidBoolean(s.to_string())),
             },
             InputKind::Integer => {
                 let v = s
                     .parse::<u16>()
-                    .map_err(|e| Error::ParseError(format!("Invalid integer: {e}")))?;
+                    .map_err(|_| InputError::InvalidNumber(s.to_string()))?;
                 Ok(Self::Integer(v))
             }
             InputKind::Percentage => {
-                let v = s
-                    .trim_end_matches('%')
+                let trimmed = s.trim_end_matches('%');
+                let v = trimmed
                     .parse::<u16>()
-                    .map_err(|e| Error::ParseError(format!("Invalid percentage: {e}")))?;
+                    .map_err(|_| InputError::InvalidPercentage(s.to_string()))?;
                 if v > 100 {
-                    return Err(Error::ParseError("Percentage must be 0-100".into()));
+                    return Err(InputError::InvalidPercentage(s.to_string()));
                 }
                 Ok(Self::Integer(v))
             }
@@ -175,17 +175,17 @@ mod tests {
     #[test]
     fn test_parse_boolean_invalid() {
         let err = ParsedInput::parse("maybe", InputKind::Boolean).unwrap_err();
-        assert!(matches!(err, crate::error::Error::ParseError(_)));
+        assert!(matches!(err, InputError::InvalidBoolean(_)));
     }
 
     #[test]
     fn test_parse_percentage_invalid_format() {
         // Non-numeric percentage should fail
         let err = ParsedInput::parse("abc%", InputKind::Percentage).unwrap_err();
-        assert!(matches!(err, crate::error::Error::ParseError(_)));
+        assert!(matches!(err, InputError::InvalidPercentage(_)));
 
         // Non-numeric without %
         let err2 = ParsedInput::parse("xyz", InputKind::Percentage).unwrap_err();
-        assert!(matches!(err2, crate::error::Error::ParseError(_)));
+        assert!(matches!(err2, InputError::InvalidPercentage(_)));
     }
 }

@@ -13,13 +13,12 @@ pub fn cmd_hid_debug(catalog: &Catalog, device_index: DeviceIndex) -> Result<()>
 
     // Enumerate supported monitors
     let devices = catalog.enumerate_monitors()?;
-    let device_info =
-        devices
-            .get(*device_index)
-            .ok_or_else(|| msi_core::Error::DeviceNotFound {
-                vid: msi_core::device::VendorId::new(0x1462),
-                pid: msi_core::device::ProductId::new(0x3FA4),
-            })?;
+    let device_info = devices.get(*device_index).ok_or_else(|| {
+        msi_core::Error::Device(msi_core::DeviceError::NotFound {
+            vid: msi_core::device::VendorId::new(0x1462),
+            pid: msi_core::device::ProductId::new(0x3FA4),
+        })
+    })?;
 
     // Device info table
     let mut table = Table::new();

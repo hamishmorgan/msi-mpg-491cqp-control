@@ -1,10 +1,9 @@
 //! Feature definition with metadata
 
-use crate::error::{Error, Result};
-
 use super::FeatureCode;
 use super::category::Category;
 use super::conditions::LockCondition;
+use super::error::FeatureError;
 use super::group::FeatureGroupId;
 use super::value_spec::ValueSpec;
 
@@ -26,18 +25,14 @@ pub struct Feature {
 
 impl Feature {
     /// Validate a value against this feature's spec
-    pub fn validate(&self, value: u16) -> Result<()> {
+    pub fn validate(&self, value: u16) -> Result<(), FeatureError> {
         if self.read_only {
-            return Err(Error::InvalidValue {
-                feature: self.name.to_string(),
-                value,
-                constraint: "read-only".to_string(),
-            });
+            return Err(FeatureError::ReadOnly(self.name.to_string()));
         }
 
         self.spec
             .validate(value)
-            .map_err(|constraint| Error::InvalidValue {
+            .map_err(|constraint| FeatureError::InvalidValue {
                 feature: self.name.to_string(),
                 value,
                 constraint,
