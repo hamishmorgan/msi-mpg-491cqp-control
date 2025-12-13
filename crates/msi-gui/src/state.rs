@@ -178,8 +178,4 @@ pub enum MonitorResponse {
         name: String,
         message: String,
     },
-    #[allow(dead_code)]
-    Error {
-        message: String,
-    },
 }

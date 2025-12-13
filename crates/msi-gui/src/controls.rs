@@ -4,7 +4,7 @@
 //! to UI control types. This is GUI-specific - the CLI and other UIs can
 //! have their own mappings.
 
-use msi_core::features::{Constraint, ValueSpec};
+use msi_core::features::Constraint;
 
 /// UI control type for rendering features
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -17,18 +17,6 @@ pub enum ControlType {
     Combobox,
     /// Read-only label for display-only values
     Label,
-}
-
-impl ControlType {
-    #[allow(dead_code)]
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Slider => "slider",
-            Self::Checkbox => "checkbox",
-            Self::Combobox => "combobox",
-            Self::Label => "label",
-        }
-    }
 }
 
 /// Metadata for rendering a UI control
@@ -89,66 +77,6 @@ pub fn control_metadata_from_constraint(constraint: &Constraint) -> ControlMetad
             control_type: ControlType::Label,
             min: 0,
             max: 65535,
-            enum_values: &[],
-            enum_names: &[],
-            disabled_indices: &[],
-        },
-    }
-}
-
-/// Derive UI control metadata from a ValueSpec
-///
-/// This is the newer API that should be preferred when available.
-#[allow(dead_code)]
-pub fn control_metadata_from_spec(spec: &ValueSpec) -> ControlMetadata {
-    match spec {
-        ValueSpec::Percentage => ControlMetadata {
-            control_type: ControlType::Slider,
-            min: 0,
-            max: 100,
-            enum_values: &[],
-            enum_names: &[],
-            disabled_indices: &[],
-        },
-        ValueSpec::Bounded { min, max } => ControlMetadata {
-            control_type: ControlType::Slider,
-            min: *min,
-            max: *max,
-            enum_values: &[],
-            enum_names: &[],
-            disabled_indices: &[],
-        },
-        ValueSpec::Boolean => ControlMetadata {
-            control_type: ControlType::Checkbox,
-            min: 0,
-            max: 1,
-            enum_values: &[],
-            enum_names: &[],
-            disabled_indices: &[],
-        },
-        ValueSpec::Enum { values, names } => ControlMetadata {
-            control_type: ControlType::Combobox,
-            min: 0,
-            max: values.len() as u16,
-            enum_values: values,
-            enum_names: names,
-            disabled_indices: &[],
-        },
-        ValueSpec::String | ValueSpec::ChecksummedString | ValueSpec::Base208 | ValueSpec::Raw => {
-            ControlMetadata {
-                control_type: ControlType::Label,
-                min: 0,
-                max: 65535,
-                enum_values: &[],
-                enum_names: &[],
-                disabled_indices: &[],
-            }
-        }
-        ValueSpec::Triple { min, max } => ControlMetadata {
-            // Triple values show as label (rendered specially)
-            control_type: ControlType::Label,
-            min: *min,
-            max: *max,
             enum_values: &[],
             enum_names: &[],
             disabled_indices: &[],
