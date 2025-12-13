@@ -10,7 +10,7 @@
 1. [Protocol Overview](#protocol-overview)
 2. [Transport Layer](#transport-layer)
 3. [Command Protocol](#command-protocol)
-4. [Complete Command Reference](#complete-command-reference)
+4. [Command Reference](#command-reference)
 5. [Response Format](#response-format)
 6. [Implementation Guide](#implementation-guide)
 7. [Error Handling](#error-handling)
@@ -223,7 +223,7 @@ Time(ms)   Command        Purpose
 
 ---
 
-## Complete Command Reference
+## Command Reference
 
 ### Command Categories
 
@@ -686,7 +686,7 @@ Report ID must be 0x01. Original tests with 0x00 failed silently due to this sin
 
 - [MPG491CQP-feature-codes.md](MPG491CQP-feature-codes.md) - Feature code reference
 - [validated-commands.md](validated-commands.md) - Windows-captured SET value ranges
-- `data/analysis/usb_commands_complete.csv` - Full command database
+- `docs/research/data/feature-command-dictionary.csv` - Full command database
 
 ---
 

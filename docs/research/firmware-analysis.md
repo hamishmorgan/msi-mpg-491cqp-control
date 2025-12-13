@@ -113,7 +113,7 @@ Feature codes are 16-bit values encoded as 5 ASCII characters:
 
 ---
 
-## Complete Feature Code Registry
+## Feature Code Registry
 
 ### Table Locations
 
