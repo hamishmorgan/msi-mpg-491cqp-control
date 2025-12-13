@@ -7,17 +7,17 @@ mod info;
 mod manufacturer_name;
 mod product_id;
 mod product_name;
+mod report;
 mod serial_number;
 mod vendor_id;
 
 pub use device_index::DeviceIndex;
 pub use error::DeviceError;
-pub use hid::{
-    DEFAULT_READ_TIMEOUT, DEFAULT_READ_TIMEOUT_MS, HID_REPORT_SIZE, HidDevice, REPORT_ID, Report,
-};
+pub use hid::{DEFAULT_READ_TIMEOUT, DEFAULT_READ_TIMEOUT_MS, HidDevice};
 pub use info::Info;
 pub use manufacturer_name::ManufacturerName;
 pub use product_id::ProductId;
 pub use product_name::ProductName;
+pub use report::{HID_REPORT_SIZE, REPORT_ID, Report};
 pub use serial_number::SerialNumber;
 pub use vendor_id::VendorId;
