@@ -282,9 +282,8 @@ See **[docs/protocol/usb-hid-reference.md](docs/protocol/usb-hid-reference.md)**
 - **[Validated Commands](docs/protocol/validated-commands.md)** - Tested command reference
 - **[API Documentation](crates/msi-core/README.md)** - Rust library API
 
-### Hardware Modifications
-- **[KVM Hardware Mod](docs/hardware/hardware-kvm-mod.md)** - Physical button modification
-- **[Sleep Workarounds](docs/hardware/sleep-workarounds.md)** - USB power management
+### Hardware Notes
+- **[Sleep Workarounds](docs/hardware/sleep-workarounds.md)** - Solutions for waking sleeping PCs
 
 See **[docs/README.md](docs/README.md)** for complete documentation index.
 

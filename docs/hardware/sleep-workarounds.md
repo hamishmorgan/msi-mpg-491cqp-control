@@ -133,24 +133,6 @@ sudo systemctl mask sleep.target suspend.target
 
 ---
 
-### Option 4: Hardware KVM Button (Future)
-
-**Build dedicated device that:**
-1. Sends WoL packet
-2. Waits for wake
-3. Switches video via USB HID (`msi-cli` / `msi-core`)
-
-See `hardware-kvm-mod.md` for design.
-
-**Pros:**
-- One button does everything
-- No software on computers
-- Elegant solution
-
-**Cons:**
-- Requires hardware build
-- Still needs WoL on PCs
-
 ---
 
 ## Recommendation
@@ -166,10 +148,9 @@ See `hardware-kvm-mod.md` for design.
    ./msi-kvm-wake.sh hdmi2  # Just works!
    ```
 
-3. **For hardware button:**
-   - Build device with Pi Zero
-   - Have it run same WoL + DDC/CI sequence
-   - See `hardware-kvm-mod.md`
+3. **For automation:**
+   - Build a Pi Zero/ESP32 device running the WoL + `msi-cli` sequence
+   - Or integrate with Home Assistant / similar
 
 ---
 
