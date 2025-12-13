@@ -2,7 +2,7 @@
 
 use msi_core::Result;
 use msi_core::features::ValueSpec;
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 use serde_json::json;
 
 /// Convert a ValueSpec to JSON representation
@@ -31,7 +31,7 @@ fn spec_to_json(spec: &ValueSpec) -> serde_json::Value {
 
 pub fn output_features_json(
     features: &[&msi_core::features::Feature],
-    monitor: &Monitor,
+    monitor: &MonitorSession,
 ) -> Result<()> {
     let features_json: Vec<serde_json::Value> = features
         .iter()

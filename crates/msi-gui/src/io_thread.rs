@@ -7,7 +7,7 @@
 use crate::state::{IoCommand, IoResponse};
 use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 use msi_core::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
@@ -28,7 +28,7 @@ pub fn monitor_io_thread(
     cmd_rx: Receiver<IoCommand>,
     resp_tx: UnboundedSender<IoResponse>,
 ) {
-    let monitor = match Monitor::open(catalog, DeviceIndex::new(0)) {
+    let monitor = match MonitorSession::open(catalog, DeviceIndex::new(0)) {
         Ok(monitor) => {
             let info = monitor.info();
             let info_str = format!(
@@ -72,7 +72,7 @@ pub fn monitor_io_thread(
 }
 
 fn handle_set_feature(
-    monitor: &Monitor,
+    monitor: &MonitorSession,
     resp_tx: &UnboundedSender<IoResponse>,
     code: msi_core::features::FeatureCode,
     name: String,
@@ -115,7 +115,7 @@ fn handle_set_feature(
 }
 
 fn handle_refresh_feature(
-    monitor: &Monitor,
+    monitor: &MonitorSession,
     resp_tx: &UnboundedSender<IoResponse>,
     code: msi_core::features::FeatureCode,
     name: String,
@@ -132,7 +132,7 @@ fn handle_refresh_feature(
 }
 
 fn handle_refresh_group(
-    monitor: &Monitor,
+    monitor: &MonitorSession,
     resp_tx: &UnboundedSender<IoResponse>,
     group_id: msi_core::features::FeatureGroupId,
 ) {
@@ -142,7 +142,7 @@ fn handle_refresh_group(
 
 /// Refresh all values for a specific group
 fn refresh_group_values(
-    monitor: &Monitor,
+    monitor: &MonitorSession,
     group_id: msi_core::features::FeatureGroupId,
 ) -> HashMap<String, Option<AnyValue>> {
     let mut values = HashMap::new();

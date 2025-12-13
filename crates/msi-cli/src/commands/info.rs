@@ -5,7 +5,7 @@ use msi_core::Result;
 use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::FeatureCode;
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 
 /// Structured monitor information for display
 #[derive(Debug, Clone)]
@@ -32,7 +32,7 @@ struct MonitorInfoDisplay {
 }
 
 pub fn cmd_info(catalog: &Catalog, device_index: DeviceIndex, json: bool) -> Result<()> {
-    let monitor = Monitor::open(catalog, device_index)?;
+    let monitor = MonitorSession::open(catalog, device_index)?;
     let display_info = gather_info(&monitor)?;
 
     if json {
@@ -43,7 +43,7 @@ pub fn cmd_info(catalog: &Catalog, device_index: DeviceIndex, json: bool) -> Res
 }
 
 /// Gather all monitor information
-fn gather_info(monitor: &Monitor) -> Result<MonitorInfoDisplay> {
+fn gather_info(monitor: &MonitorSession) -> Result<MonitorInfoDisplay> {
     let info = monitor.info();
 
     // Try to read display controller ID (may not be available on all monitors)

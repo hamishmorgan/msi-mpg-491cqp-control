@@ -3,7 +3,7 @@
 use msi_core::Result;
 use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
-use msi_core::monitor::Monitor;
+use msi_core::monitor::MonitorSession;
 
 pub fn cmd_set(
     catalog: &Catalog,
@@ -11,7 +11,7 @@ pub fn cmd_set(
     feature_name: &str,
     value_str: &str,
 ) -> Result<()> {
-    let monitor = Monitor::open(catalog, device_index)?;
+    let monitor = MonitorSession::open(catalog, device_index)?;
 
     // Use smart string parsing
     monitor.set_from_string(feature_name, value_str)?;

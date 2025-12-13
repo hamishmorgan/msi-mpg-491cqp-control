@@ -32,7 +32,7 @@ fn format_spec(spec: &ValueSpec) -> String {
 pub fn display_composite_group(
     table: &mut comfy_table::Table,
     group: &msi_core::features::FeatureGroup,
-    monitor: Option<&msi_core::Monitor>,
+    monitor: Option<&msi_core::MonitorSession>,
     no_color: bool,
 ) {
     // Add group header row
