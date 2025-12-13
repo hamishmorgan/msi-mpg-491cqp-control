@@ -5,8 +5,7 @@
 
 use super::definitions::create_feature_list;
 use super::groups::create_feature_groups;
-use super::types::{Category, Feature, FeatureGroup, FeatureGroupId};
-use crate::features::FeatureCode;
+use super::{Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
