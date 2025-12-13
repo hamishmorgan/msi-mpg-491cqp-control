@@ -1,10 +1,10 @@
 //! Get feature value command
 
 use crate::output::{format_value, format_value_for_json};
+use msi_core::Result;
 use msi_core::features::FEATURE_REGISTRY;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 
 pub fn cmd_get(device_index: DeviceIndex, feature_name: &str, json: bool) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
@@ -35,4 +35,3 @@ pub fn cmd_get(device_index: DeviceIndex, feature_name: &str, json: bool) -> Res
 
     Ok(())
 }
-

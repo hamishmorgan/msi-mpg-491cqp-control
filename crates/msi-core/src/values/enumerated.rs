@@ -22,11 +22,7 @@ pub struct EnumValue {
 
 impl EnumValue {
     /// Create a new enum value if it's one of the allowed values
-    pub fn new(
-        value: u16,
-        values: &'static [u16],
-        names: &'static [&'static str],
-    ) -> Option<Self> {
+    pub fn new(value: u16, values: &'static [u16], names: &'static [&'static str]) -> Option<Self> {
         let index = values.iter().position(|&v| v == value);
         if index.is_some() {
             Some(Self {
@@ -196,4 +192,3 @@ mod tests {
         }
     }
 }
-

@@ -564,10 +564,7 @@ mod tests {
         );
 
         // With trailing null/cr
-        assert_eq!(
-            Encoding::String.decode(b"V59\r\0").as_string(),
-            Some("V59")
-        );
+        assert_eq!(Encoding::String.decode(b"V59\r\0").as_string(), Some("V59"));
     }
 
     #[test]
@@ -622,10 +619,7 @@ mod tests {
     #[test]
     fn decode_alarm_time() {
         // 3661 = 61 minutes + 1 second (61*60 + 1)
-        assert_eq!(
-            Encoding::AlarmTime.decode(b"3661").as_integer(),
-            Some(3661)
-        );
+        assert_eq!(Encoding::AlarmTime.decode(b"3661").as_integer(), Some(3661));
     }
 
     // ========================================================================
@@ -650,10 +644,7 @@ mod tests {
 
     #[test]
     fn encode_alarm_time() {
-        assert_eq!(
-            Encoding::AlarmTime.encode_u16(3661),
-            Some(b"3661".to_vec())
-        );
+        assert_eq!(Encoding::AlarmTime.encode_u16(3661), Some(b"3661".to_vec()));
         // Out of range
         assert_eq!(Encoding::AlarmTime.encode_u16(6000), None);
     }
@@ -705,10 +696,7 @@ mod tests {
         assert_eq!(ChecksummedString::compute_checksum(b"hello"), 20); // 532 mod 256
 
         // Real serial number checksum
-        assert_eq!(
-            ChecksummedString::compute_checksum(b"FA8T034100037"),
-            0xD5
-        );
+        assert_eq!(ChecksummedString::compute_checksum(b"FA8T034100037"), 0xD5);
     }
 
     #[test]
@@ -888,7 +876,10 @@ mod tests {
     fn decode_decimal_whitespace() {
         // Trailing whitespace/null/CR should be trimmed
         assert_eq!(Encoding::Decimal.decode(b"070\r\0").as_integer(), Some(70));
-        assert_eq!(Encoding::Decimal.decode(b"070\0\0\0").as_integer(), Some(70));
+        assert_eq!(
+            Encoding::Decimal.decode(b"070\0\0\0").as_integer(),
+            Some(70)
+        );
     }
 
     #[test]
@@ -944,10 +935,7 @@ mod tests {
     #[test]
     fn encode_alarm_time_boundary() {
         // Valid max value
-        assert_eq!(
-            Encoding::AlarmTime.encode_u16(5999),
-            Some(b"5999".to_vec())
-        );
+        assert_eq!(Encoding::AlarmTime.encode_u16(5999), Some(b"5999".to_vec()));
         // Invalid (exceeds 99:59)
         assert_eq!(Encoding::AlarmTime.encode_u16(6000), None);
     }
@@ -993,4 +981,3 @@ mod tests {
         assert_eq!(decoded.as_u16(), Some(107));
     }
 }
-

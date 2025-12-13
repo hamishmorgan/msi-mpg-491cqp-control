@@ -1,8 +1,8 @@
 //! JSON output formatting
 
+use msi_core::Result;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 use serde_json::json;
 
 pub fn output_features_json(features: &[&msi_core::features::Feature]) -> Result<()> {
@@ -51,4 +51,3 @@ pub fn output_features_json(features: &[&msi_core::features::Feature]) -> Result
     println!("{}", json_str);
     Ok(())
 }
-

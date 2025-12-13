@@ -98,4 +98,3 @@ pub fn display_composite_group(
         ]);
     }
 }
-

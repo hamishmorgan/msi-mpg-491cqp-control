@@ -68,4 +68,3 @@ pub fn format_value_for_json(value: &AnyValue) -> serde_json::Value {
         AnyValue::Raw(r) => json!(r.as_text()),
     }
 }
-

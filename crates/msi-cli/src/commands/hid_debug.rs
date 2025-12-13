@@ -1,10 +1,10 @@
 //! HID protocol debugging commands
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
-use hidparser::{parse_report_descriptor, ReportDescriptor, ReportField};
+use hidparser::{ReportDescriptor, ReportField, parse_report_descriptor};
+use msi_core::Result;
 use msi_core::device::HidDevice;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 
 /// Dump HID report descriptor and debug information
 pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
@@ -13,12 +13,13 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
 
     // Enumerate devices first
     let devices = HidDevice::enumerate()?;
-    let device_info = devices.get(*device_index).ok_or_else(|| {
-        msi_core::MonitorError::DeviceNotFound {
-            vid: msi_core::types::VendorId::new(0x1462),
-            pid: msi_core::types::ProductId::new(0x3FA4),
-        }
-    })?;
+    let device_info =
+        devices
+            .get(*device_index)
+            .ok_or_else(|| msi_core::MonitorError::DeviceNotFound {
+                vid: msi_core::types::VendorId::new(0x1462),
+                pid: msi_core::types::ProductId::new(0x3FA4),
+            })?;
 
     // Device info table
     let mut table = Table::new();
@@ -160,7 +161,13 @@ fn print_descriptor_hex(data: &[u8]) {
         let hex: Vec<String> = chunk.iter().map(|b| format!("{:02x}", b)).collect();
         let ascii: String = chunk
             .iter()
-            .map(|&b| if (0x20..=0x7e).contains(&b) { b as char } else { '.' })
+            .map(|&b| {
+                if (0x20..=0x7e).contains(&b) {
+                    b as char
+                } else {
+                    '.'
+                }
+            })
             .collect();
         println!("   {:04x}: {:48} {}", i * 16, hex.join(" "), ascii);
     }

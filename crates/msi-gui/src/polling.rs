@@ -314,11 +314,15 @@ mod tests {
 
             assert_eq!(
                 state.feature_values.get("brightness"),
-                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(50, 0, 100))))
+                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(
+                    50, 0, 100
+                ))))
             );
             assert_eq!(
                 state.feature_values.get("contrast"),
-                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(75, 0, 100))))
+                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(
+                    75, 0, 100
+                ))))
             );
             assert_eq!(state.feature_values.get("unknown_feature"), Some(&None));
             assert!(!state.is_refreshing);
@@ -342,7 +346,9 @@ mod tests {
 
             assert_eq!(
                 state.feature_values.get("brightness"),
-                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(80, 0, 100))))
+                Some(&Some(AnyValue::Bounded(BoundedValue::new_clamped(
+                    80, 0, 100
+                ))))
             );
             assert!(!state.loading_features.contains("brightness"));
             assert!(!state.feature_errors.contains_key("brightness"));

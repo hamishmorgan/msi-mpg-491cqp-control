@@ -1,9 +1,9 @@
 //! List monitors command
 
+use msi_core::Result;
 use msi_core::device::HidDevice;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 
 pub fn cmd_list(json: bool) -> Result<()> {
     let devices = HidDevice::enumerate()?;
@@ -64,4 +64,3 @@ pub fn cmd_list(json: bool) -> Result<()> {
 
     Ok(())
 }
-

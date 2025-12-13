@@ -1,8 +1,8 @@
 //! Set feature value command
 
+use msi_core::Result;
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
-use msi_core::Result;
 
 pub fn cmd_set(device_index: DeviceIndex, feature_name: &str, value_str: &str) -> Result<()> {
     let monitor = Monitor::open(device_index)?;
@@ -14,4 +14,3 @@ pub fn cmd_set(device_index: DeviceIndex, feature_name: &str, value_str: &str) -
 
     Ok(())
 }
-

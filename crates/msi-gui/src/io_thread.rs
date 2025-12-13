@@ -152,16 +152,20 @@ fn refresh_group_values(
         // Sub-features are always integers (bounded values)
         for sub_feature in &group.sub_features {
             let sub_name = format!("{}_{}", group.name, sub_feature.name);
-            let value = monitor.get_sub_feature(sub_feature).ok().map(|v| {
-                AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(v, 0, 100))
-            });
+            let value = monitor
+                .get_sub_feature(sub_feature)
+                .ok()
+                .map(|v| AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(v, 0, 100)));
             values.insert(sub_name, value);
         }
     } else if let Some(_group) = FEATURE_GROUPS.get(&group_id) {
         // Simple group - refresh all features with this group_id using spec-aware decoding
         for feature in FEATURE_REGISTRY.all() {
             if feature.group == Some(group_id) {
-                let value = monitor.get_feature_decoded(feature.code).ok().map(|(d, _)| d);
+                let value = monitor
+                    .get_feature_decoded(feature.code)
+                    .ok()
+                    .map(|(d, _)| d);
                 values.insert(feature.name.to_string(), value);
             }
         }
@@ -169,4 +173,3 @@ fn refresh_group_values(
 
     values
 }
-

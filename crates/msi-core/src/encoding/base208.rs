@@ -262,9 +262,13 @@ pub fn decode(bytes: &[u8]) -> Result<u64> {
             ))
         })?;
 
-        let contribution = (digit.value() as u64).checked_mul(place_value).ok_or_else(|| {
-            MonitorError::ProtocolError("Base-208 value overflow during multiplication".to_string())
-        })?;
+        let contribution = (digit.value() as u64)
+            .checked_mul(place_value)
+            .ok_or_else(|| {
+                MonitorError::ProtocolError(
+                    "Base-208 value overflow during multiplication".to_string(),
+                )
+            })?;
 
         result = result.checked_add(contribution).ok_or_else(|| {
             MonitorError::ProtocolError("Base-208 value overflow during addition".to_string())
@@ -574,13 +578,13 @@ mod tests {
         #[test]
         fn decode_model_ids() {
             // Real p140 model IDs from msigd
-            assert_eq!(decode(b"001").unwrap(), 1);   // MPG27CQ
-            assert_eq!(decode(b"002").unwrap(), 2);   // MAG241C
-            assert_eq!(decode(b"004").unwrap(), 4);   // MAG241CR
-            assert_eq!(decode(b"00;").unwrap(), 11);  // MAG321CURV (';' = 0x3B)
-            assert_eq!(decode(b"00:").unwrap(), 10);  // MAG321CQR (':' = 0x3A)
-            assert_eq!(decode(b"00>").unwrap(), 14);  // MPG341CQR ('>' = 0x3E)
-            assert_eq!(decode(b"00?").unwrap(), 15);  // PS341WU ('?' = 0x3F)
+            assert_eq!(decode(b"001").unwrap(), 1); // MPG27CQ
+            assert_eq!(decode(b"002").unwrap(), 2); // MAG241C
+            assert_eq!(decode(b"004").unwrap(), 4); // MAG241CR
+            assert_eq!(decode(b"00;").unwrap(), 11); // MAG321CURV (';' = 0x3B)
+            assert_eq!(decode(b"00:").unwrap(), 10); // MAG321CQR (':' = 0x3A)
+            assert_eq!(decode(b"00>").unwrap(), 14); // MPG341CQR ('>' = 0x3E)
+            assert_eq!(decode(b"00?").unwrap(), 15); // PS341WU ('?' = 0x3F)
             assert_eq!(decode(b"00\x85").unwrap(), 85); // MD272QP
         }
 
@@ -604,14 +608,14 @@ mod tests {
 
         #[test]
         fn decode_invalid_byte() {
-            assert!(decode(b"\x2f").is_err());  // Below 0x30
+            assert!(decode(b"\x2f").is_err()); // Below 0x30
             assert!(decode(b"00\x00").is_err());
         }
 
         #[test]
         fn encode_single_digit() {
-            assert_eq!(encode(0, 1), b"0");   // 0 + 0x30 = 0x30 = '0'
-            assert_eq!(encode(9, 1), b"9");   // 9 + 0x30 = 0x39 = '9'
+            assert_eq!(encode(0, 1), b"0"); // 0 + 0x30 = 0x30 = '0'
+            assert_eq!(encode(9, 1), b"9"); // 9 + 0x30 = 0x39 = '9'
             // 85 + 0x30 = 85 + 48 = 133 = 0x85
             assert_eq!(encode(85, 1), b"\x85");
             // 159 + 0x30 = 159 + 48 = 207 = 0xCF
@@ -643,7 +647,7 @@ mod tests {
         #[test]
         fn encode_extends_when_needed() {
             // Value too large for min_width
-            assert_eq!(encode(43264, 2), b"100");  // Extends to 3 digits
+            assert_eq!(encode(43264, 2), b"100"); // Extends to 3 digits
             assert_eq!(encode(8998912, 3), b"1000"); // Extends to 4 digits
         }
 
@@ -750,4 +754,3 @@ mod tests {
         }
     }
 }
-

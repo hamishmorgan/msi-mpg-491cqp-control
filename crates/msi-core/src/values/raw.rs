@@ -142,4 +142,3 @@ mod tests {
         let _: RawBytes = (&[1u8, 2, 3][..]).into();
     }
 }
-

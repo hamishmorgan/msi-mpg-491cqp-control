@@ -219,10 +219,7 @@ impl HidDevice {
     ///
     /// Returns `Timeout` if no data received within the specified duration.
     /// Returns `DeviceDisconnected` if the underlying HID error indicates disconnection.
-    pub fn read_response_with_timeout(
-        &self,
-        timeout: Duration,
-    ) -> Result<[u8; HID_REPORT_SIZE]> {
+    pub fn read_response_with_timeout(&self, timeout: Duration) -> Result<[u8; HID_REPORT_SIZE]> {
         let mut response = [0u8; HID_REPORT_SIZE];
         let timeout_ms = timeout.as_millis() as i32;
 

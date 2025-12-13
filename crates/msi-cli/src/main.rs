@@ -1,8 +1,8 @@
 //! MSI Monitor Control CLI
 
 use clap::{Parser, Subcommand};
-use msi_core::types::DeviceIndex;
 use msi_core::Result;
+use msi_core::types::DeviceIndex;
 
 mod commands;
 mod output;
@@ -160,9 +160,12 @@ fn main() -> Result<()> {
             writable,
             readable,
         } => cmd_features(category, writable, readable, no_color, json),
-        Command::DangerouslyReadRawFeature { code, compact, timeout, show_errors } => {
-            cmd_dangerous_raw_read(device_index, &code, json, compact, timeout, show_errors)
-        }
+        Command::DangerouslyReadRawFeature {
+            code,
+            compact,
+            timeout,
+            show_errors,
+        } => cmd_dangerous_raw_read(device_index, &code, json, compact, timeout, show_errors),
         Command::HidDebug => cmd_hid_debug(device_index),
     }
 }
