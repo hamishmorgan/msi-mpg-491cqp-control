@@ -3,7 +3,7 @@
 use crate::device::HidDevice;
 use crate::error::{MonitorError, Result};
 use crate::features::{
-    FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, FeatureValue, SubFeature, ValueSpec,
+    FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, ParsedInput, SubFeature, ValueSpec,
 };
 use crate::monitor::{DeviceInfo, MonitorConfig};
 use crate::protocol::Response;
@@ -414,20 +414,20 @@ impl Monitor {
         self.set_feature(feature.code, value)
     }
 
-    /// Get feature value as FeatureValue enum
-    pub fn get_value(&self, name: &str) -> Result<FeatureValue> {
+    /// Get feature value as ParsedInput enum
+    pub fn get_value(&self, name: &str) -> Result<ParsedInput> {
         let feature = FEATURE_REGISTRY
             .get_by_name(name)
             .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
 
         let raw_value = self.get_feature(feature.code)?;
-        let hint = feature.constraint.value_hint();
+        let kind = feature.constraint.input_kind();
 
-        Ok(FeatureValue::from_u16(raw_value, hint))
+        Ok(ParsedInput::from_u16(raw_value, kind))
     }
 
-    /// Set feature value from FeatureValue enum
-    pub fn set_value(&self, name: &str, value: FeatureValue) -> Result<()> {
+    /// Set feature value from ParsedInput enum
+    pub fn set_value(&self, name: &str, value: ParsedInput) -> Result<()> {
         let raw_value = value.to_u16()?;
         self.set_feature_by_name(name, raw_value)
     }
@@ -449,8 +449,8 @@ impl Monitor {
             .get_by_name(name)
             .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
 
-        let hint = feature.constraint.value_hint();
-        let value = FeatureValue::parse(value_str, hint)?;
+        let kind = feature.constraint.input_kind();
+        let value = ParsedInput::parse(value_str, kind)?;
         let raw_value = value.to_u16()?;
 
         self.set_feature(feature.code, raw_value)
