@@ -4,7 +4,7 @@ USB HID control for MSI MPG 491CQP monitor. Rust implementation.
 
 ## Project Structure
 
-```
+```text
 crates/
 ├── msi-core/       # Core library (protocol, features, monitor API)
 ├── msi-cli/        # Command-line interface
