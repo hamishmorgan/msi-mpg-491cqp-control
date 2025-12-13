@@ -9,10 +9,13 @@ Features and protocol details that need further research.
 - **Status**: Feature exists, feature code unknown
 - **Confirmed**: USB HID controllable (Windows MSI Gaming Intelligence can control it)
 - **Tested and ruled out** (MPG 491CQP, 2024-12-09):
-  - NOT 0x2A0 (that's ASPECT_RATIO, doesn't change with OptixScope state)
-  - NOT 0x2A1, 0x2A2 (return error codes, not supported)
-  - NOT 0x290, 0x2B0, 0x2C0, 0x2D0 (tested, no correlation)
-- **Documentation confusion**: Docs claimed 0x2A0 with values 1000-1002 (size) and 2000-2002 (aspect), but testing disproved this
+  - NOT 0x2A0: ASPECT_RATIO is at this code, doesn't change when OptixScope toggles
+  - NOT 0x2A1: Returns error 56006 (not supported)
+  - NOT 0x2A2: Returns error 56006 (not supported)
+  - NOT 0x290: Valid code (value=0) but doesn't correlate with OptixScope state
+  - NOT 0x2C0: Returns error 56006 (not supported)
+  - NOT 0x2D0: Returns error 56006 (not supported)
+- **Documentation confusion**: Docs claimed 0x2A0 with values 0-1 (on/off), 1000-1002 (size), 2000-2002 (aspect ratio), but testing disproved this
 - **Next step**: Systematic scanning or Windows USB capture analysis
 - **Note**: ASPECT_RATIO (0x2A0) is a separate, working feature (values 0-6 for display scaling)
 

@@ -242,26 +242,7 @@ impl FeatureCode {
     /// Confirmed working via USB HID testing (value=0 observed for OFF)
     pub const AI_VISION: Self = Self(0x2B0);
 
-    // TODO: OPTIX_SCOPE - Feature Code Unknown
-    //
-    // OptixScope (magnifying zoom overlay for gaming) exists and IS controllable
-    // via USB HID (Windows MSI Gaming Intelligence software can control it), but
-    // the feature code has not been identified yet.
-    //
-    // Testing ruled out (MPG 491CQP, 2024-12-09):
-    // - NOT 0x2A0: ASPECT_RATIO is at this code, doesn't change when OptixScope toggles
-    // - NOT 0x2A1: Returns error 56006 (not supported)
-    // - NOT 0x2A2: Returns error 56006 (not supported)
-    // - NOT 0x290: Valid code (value=0) but doesn't correlate with OptixScope state
-    // - NOT 0x2C0: Returns error 56006 (not supported)
-    // - NOT 0x2D0: Returns error 56006 (not supported)
-    //
-    // Documentation claimed 0x2A0 with values 0-1 (on/off), 1000-1002 (size),
-    // 2000-2002 (aspect ratio), but testing disproved this. The actual code
-    // remains to be discovered through systematic scanning or Windows software
-    // USB capture analysis.
-    //
-    // pub const OPTIX_SCOPE: Self = Self(0x???);  // Code TBD
+    // Note: OptixScope feature code is unknown. See docs/research/open-investigations.md
 
     // ========================================================================
     // Professional Color & Display Settings (0x300-0x3F0)
