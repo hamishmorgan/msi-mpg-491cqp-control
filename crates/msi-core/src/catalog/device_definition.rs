@@ -158,3 +158,275 @@ impl std::fmt::Debug for DeviceDefinition {
             .finish()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::Catalog;
+
+    fn test_definition() -> &'static DeviceDefinition {
+        Catalog::new()
+            .lookup(ProductId::new(0x3FA4))
+            .expect("MPG 491CQP definition should exist")
+    }
+
+    mod basic_accessors {
+        use super::*;
+
+        #[test]
+        fn get_feature_by_code() {
+            let def = test_definition();
+            let feature = def.get_feature(&FeatureCode::BRIGHTNESS);
+            assert!(feature.is_some());
+            assert_eq!(feature.unwrap().name, "brightness");
+        }
+
+        #[test]
+        fn get_feature_by_code_unknown() {
+            let def = test_definition();
+            let feature = def.get_feature(&FeatureCode::new(0xFFFF));
+            assert!(feature.is_none());
+        }
+
+        #[test]
+        fn get_feature_by_name() {
+            let def = test_definition();
+            let feature = def.get_feature_by_name("brightness");
+            assert!(feature.is_some());
+            assert_eq!(feature.unwrap().code, FeatureCode::BRIGHTNESS);
+        }
+
+        #[test]
+        fn get_feature_by_name_unknown() {
+            let def = test_definition();
+            let feature = def.get_feature_by_name("nonexistent_feature");
+            assert!(feature.is_none());
+        }
+
+        #[test]
+        fn features_returns_all() {
+            let def = test_definition();
+            let features = def.features();
+            assert!(!features.is_empty());
+            assert!(features.len() >= 60);
+        }
+
+        #[test]
+        fn features_by_category() {
+            let def = test_definition();
+            let gaming = def.features_by_category(Category::Gaming);
+            assert!(!gaming.is_empty());
+            for f in &gaming {
+                assert_eq!(f.category, Category::Gaming);
+            }
+        }
+
+        #[test]
+        fn writable_features() {
+            let def = test_definition();
+            let writable = def.writable_features();
+            assert!(!writable.is_empty());
+            for f in &writable {
+                assert!(!f.read_only);
+            }
+        }
+
+        #[test]
+        fn read_only_features() {
+            let def = test_definition();
+            let readonly = def.read_only_features();
+            assert!(!readonly.is_empty());
+            for f in &readonly {
+                assert!(f.read_only);
+            }
+        }
+
+        #[test]
+        fn filter_features_by_category() {
+            let def = test_definition();
+            let filtered = def.filter_features(Some(Category::Display), "");
+            assert!(!filtered.is_empty());
+            for f in &filtered {
+                assert_eq!(f.category, Category::Display);
+            }
+        }
+
+        #[test]
+        fn filter_features_by_search() {
+            let def = test_definition();
+            let filtered = def.filter_features(None, "brightness");
+            assert!(!filtered.is_empty());
+            assert!(filtered.iter().any(|f| f.name == "brightness"));
+        }
+
+        #[test]
+        fn groups_returns_all() {
+            let def = test_definition();
+            let groups = def.groups();
+            assert!(!groups.is_empty());
+        }
+
+        #[test]
+        fn get_group_known() {
+            let def = test_definition();
+            let group = def.get_group(FeatureGroupId::ColorCalibration);
+            assert!(group.is_some());
+            assert_eq!(group.unwrap().display_name, "Color Calibration");
+        }
+
+        #[test]
+        fn get_group_all_known_ids() {
+            let def = test_definition();
+            // All FeatureGroupId variants should have corresponding groups
+            let _ = def.get_group(FeatureGroupId::ColorCalibration);
+            let _ = def.get_group(FeatureGroupId::InputSource);
+            let _ = def.get_group(FeatureGroupId::Crosshair);
+            // Just verify these don't panic
+        }
+    }
+
+    mod composite_group_utilities {
+        use super::*;
+
+        #[test]
+        fn is_composite_group_true() {
+            let def = test_definition();
+            // ColorCalibration has sub-features
+            assert!(def.is_composite_group(FeatureGroupId::ColorCalibration));
+        }
+
+        #[test]
+        fn is_composite_group_false_for_simple_group() {
+            let def = test_definition();
+            // Find a group without sub-features
+            for (id, group) in def.groups() {
+                if group.sub_features.is_empty() {
+                    assert!(!def.is_composite_group(*id));
+                    return;
+                }
+            }
+            // If all groups have sub-features, that's fine too
+        }
+
+        #[test]
+        fn is_composite_group_for_known_groups() {
+            let def = test_definition();
+            // These groups should exist and some may be composite
+            let _ = def.is_composite_group(FeatureGroupId::ColorCalibration);
+            let _ = def.is_composite_group(FeatureGroupId::Crosshair);
+            // Just verify it doesn't panic for valid IDs
+        }
+
+        #[test]
+        fn get_composite_group_returns_group() {
+            let def = test_definition();
+            let group = def.get_composite_group(FeatureGroupId::ColorCalibration);
+            assert!(group.is_some());
+            assert!(!group.unwrap().sub_features.is_empty());
+        }
+
+        #[test]
+        fn get_composite_group_none_for_simple() {
+            let def = test_definition();
+            // Find a simple group and verify get_composite_group returns None
+            for (id, group) in def.groups() {
+                if group.sub_features.is_empty() {
+                    assert!(def.get_composite_group(*id).is_none());
+                    return;
+                }
+            }
+        }
+
+        #[test]
+        fn is_composite_parent_true() {
+            let def = test_definition();
+            // Find a feature that is a parent of sub-features
+            for feature in def.features() {
+                if def.is_composite_parent(feature) {
+                    // Verify it has a group with sub-features referencing its code
+                    let group = def.get_feature_group(feature).unwrap();
+                    assert!(
+                        group
+                            .sub_features
+                            .iter()
+                            .any(|sf| sf.parent_code == feature.code)
+                    );
+                    return;
+                }
+            }
+            panic!("Expected at least one composite parent feature");
+        }
+
+        #[test]
+        fn is_composite_parent_false_for_regular() {
+            let def = test_definition();
+            // brightness is not a composite parent
+            let brightness = def.get_feature_by_name("brightness").unwrap();
+            assert!(!def.is_composite_parent(brightness));
+        }
+
+        #[test]
+        fn get_feature_group_returns_group() {
+            let def = test_definition();
+            // Find a feature with a group
+            for feature in def.features() {
+                if feature.group.is_some() {
+                    let group = def.get_feature_group(feature);
+                    assert!(group.is_some());
+                    return;
+                }
+            }
+        }
+
+        #[test]
+        fn get_feature_group_none_for_ungrouped() {
+            let def = test_definition();
+            // Find a feature without a group
+            for feature in def.features() {
+                if feature.group.is_none() {
+                    assert!(def.get_feature_group(feature).is_none());
+                    return;
+                }
+            }
+        }
+
+        #[test]
+        fn get_sub_feature_by_name_found() {
+            let def = test_definition();
+            // Find a sub-feature name from a composite group
+            for group in def.groups().values() {
+                if !group.sub_features.is_empty() {
+                    let sf = &group.sub_features[0];
+                    let full_name = format!("{}_{}", group.name, sf.name);
+                    let result = def.get_sub_feature_by_name(&full_name);
+                    assert!(result.is_some());
+                    let (found_group, found_sf) = result.unwrap();
+                    assert_eq!(found_group.name, group.name);
+                    assert_eq!(found_sf.name, sf.name);
+                    return;
+                }
+            }
+        }
+
+        #[test]
+        fn get_sub_feature_by_name_not_found() {
+            let def = test_definition();
+            let result = def.get_sub_feature_by_name("nonexistent_subfeature");
+            assert!(result.is_none());
+        }
+    }
+
+    mod debug_impl {
+        use super::*;
+
+        #[test]
+        fn debug_format() {
+            let def = test_definition();
+            let debug_str = format!("{:?}", def);
+            assert!(debug_str.contains("Definition"));
+            assert!(debug_str.contains("vid"));
+            assert!(debug_str.contains("pid"));
+            assert!(debug_str.contains("name"));
+        }
+    }
+}
