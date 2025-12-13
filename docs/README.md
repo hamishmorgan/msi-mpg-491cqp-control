@@ -9,8 +9,6 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ### For Users
 - **[Usage](guides/usage.md)** - Build and run the CLI/GUI
 - **[Troubleshooting](guides/troubleshooting.md)** - Permissions, timeouts, and common gotchas
-- **[USB Capture Guide](guides/usb-capture-guide.md)** - How to capture and analyze Windows USB traffic
-- **[Wireshark Filters](guides/wireshark-filters.txt)** - Pre-configured filters for USB HID analysis
 
 ### For Developers
 - **[USB HID Protocol](protocol/usb-hid-reference.md)** - Protocol framing, command formats, response formats
@@ -104,13 +102,11 @@ docs/
 │   ├── hardware-kvm-mod.md
 │   └── sleep-workarounds.md
 ├── guides/             # User guides
-│   ├── usb-capture-guide.md
-│   └── wireshark-filters.txt
+│   ├── usage.md
+│   └── troubleshooting.md
 └── research/           # Research & analysis
     ├── msigd-prior-art.md
-    ├── encoding-rationale.md
-    ├── status.md
-    └── open-questions.md
+    └── encoding-rationale.md
 ```
 
 ---
