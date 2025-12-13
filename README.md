@@ -275,8 +275,6 @@ See **[docs/protocol/usb-hid-reference.md](docs/protocol/usb-hid-reference.md)**
 ### User Guides
 - **[Usage](docs/guides/usage.md)** - CLI/GUI usage and examples
 - **[Troubleshooting](docs/guides/troubleshooting.md)** - Common issues
-- **[USB Capture Guide](docs/guides/usb-capture-guide.md)** - Capture and analyze Windows USB traffic
-- **[Wireshark Filters](docs/guides/wireshark-filters.txt)** - Handy filters for USB HID analysis
 
 ### Developer Documentation
 - **[USB HID Protocol](docs/protocol/usb-hid-reference.md)** - Complete protocol spec
