@@ -107,7 +107,7 @@ pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = Laz
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::spec::ValueSpec;
+    use crate::features::value_spec::ValueSpec;
 
     #[test]
     fn test_registry_get_by_code() {

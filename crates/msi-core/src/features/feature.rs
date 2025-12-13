@@ -6,7 +6,7 @@ use super::FeatureCode;
 use super::category::Category;
 use super::conditions::LockCondition;
 use super::group::FeatureGroupId;
-use super::spec::ValueSpec;
+use super::value_spec::ValueSpec;
 
 /// Feature definition with metadata
 #[derive(Debug, Clone, PartialEq)]

@@ -2,14 +2,14 @@
 
 use super::{FirmwareVersion, PowerStatus};
 use crate::device::{
-    DeviceInfo as UsbDeviceInfo, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId,
+    Info as UsbInfo, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId,
 };
 
-/// Complete device identification information
+/// Complete monitor identification information
 ///
 /// Combines USB descriptor info with HID-queried values
 #[derive(Debug, Clone)]
-pub struct DeviceInfo {
+pub struct Info {
     // USB descriptor info
     pub usb_vid: VendorId,
     pub usb_pid: ProductId,
@@ -23,10 +23,10 @@ pub struct DeviceInfo {
     pub firmware_version: FirmwareVersion,
 }
 
-impl DeviceInfo {
+impl Info {
     /// Create from USB info and HID queries
     pub fn new(
-        usb_info: UsbDeviceInfo,
+        usb_info: UsbInfo,
         power_status: PowerStatus,
         uart_version: String,
         firmware_version: FirmwareVersion,
@@ -44,7 +44,7 @@ impl DeviceInfo {
     }
 }
 
-impl std::fmt::Display for DeviceInfo {
+impl std::fmt::Display for Info {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
@@ -64,7 +64,7 @@ mod tests {
 
     #[test]
     fn test_display() {
-        let usb_info = UsbDeviceInfo {
+        let usb_info = UsbInfo {
             vendor_id: VendorId::new(0x1462),
             product_id: ProductId::new(0x3FA4),
             manufacturer: ManufacturerName::try_new("MSI".to_string()).unwrap(),
@@ -72,7 +72,7 @@ mod tests {
             serial_number: SerialNumber::try_new("ABC123".to_string()).unwrap(),
         };
 
-        let info = DeviceInfo::new(
+        let info = Info::new(
             usb_info,
             PowerStatus::new(1),
             "0V59".to_string(),
