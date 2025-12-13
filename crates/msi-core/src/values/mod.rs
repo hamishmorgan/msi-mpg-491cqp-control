@@ -12,7 +12,6 @@ mod bounded;
 mod checksummed;
 mod enumerated;
 mod error;
-mod percentage;
 mod raw;
 mod triple;
 
@@ -21,7 +20,6 @@ pub use bounded::BoundedValue;
 pub use checksummed::ChecksummedString;
 pub use enumerated::EnumValue;
 pub use error::DecodeError;
-pub use percentage::WirePercentage;
 pub use raw::RawBytes;
 pub use triple::Triple;
 

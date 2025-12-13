@@ -1,7 +1,7 @@
 //! Newtype wrappers for primitive types with validation
 //!
 //! Note: For percentage values that need wire encoding/decoding,
-//! see `values::WirePercentage` which implements the `Value` trait.
+//! see `values::BoundedValue::percentage()` which implements the `WireCodec` trait.
 
 use crate::error::{MonitorError, Result};
 use std::ops::Deref;

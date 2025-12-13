@@ -11,7 +11,6 @@
 
 use crate::values::{
     AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, RawBytes, Triple, WireCodec,
-    WirePercentage,
 };
 
 /// Specification for a feature's value type.
@@ -61,8 +60,8 @@ impl ValueSpec {
     pub fn decode(&self, bytes: &[u8]) -> Result<AnyValue, DecodeError> {
         match self {
             Self::Percentage => {
-                let p = WirePercentage::from_wire(bytes)?;
-                Ok(AnyValue::Percentage(p))
+                let b = BoundedValue::from_wire_ranged(bytes, 0, 100)?;
+                Ok(AnyValue::Percentage(b))
             }
 
             Self::Bounded { min, max } => {
@@ -130,7 +129,7 @@ impl ValueSpec {
     /// Encode a u16 value to wire bytes
     pub fn encode_u16(&self, value: u16) -> Option<Vec<u8>> {
         match self {
-            Self::Percentage => WirePercentage::new(value.min(100) as u8).map(|p| p.to_wire()),
+            Self::Percentage => Some(BoundedValue::percentage(value.min(100) as u8).to_wire()),
 
             Self::Bounded { min, max } => {
                 Some(BoundedValue::new_clamped(value, *min, *max).to_wire())
