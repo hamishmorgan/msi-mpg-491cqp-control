@@ -40,6 +40,7 @@
 
 use clap::{Parser, ValueEnum};
 use colored::*;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::{Category, FeatureCode, SubFeature, ValueSpec};
 use msi_core::logging::init_logging_with_default;
@@ -152,9 +153,12 @@ fn main() {
     println!("{}", "=".repeat(50).bright_black());
     println!();
 
+    // Create the catalog once for all operations
+    let catalog = Catalog::new();
+
     // Open monitor first (needed to get its definition for test generation)
     println!("Opening monitor {}...", args.monitor);
-    let mut monitor = match Monitor::open(DeviceIndex::new(args.monitor)) {
+    let mut monitor = match Monitor::open(&catalog, DeviceIndex::new(args.monitor)) {
         Ok(m) => {
             println!("{} Monitor opened successfully\n", "✓".green());
             m

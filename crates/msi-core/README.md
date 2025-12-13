@@ -18,9 +18,13 @@ This is the core library that powers the `msi-cli` CLI and `msi-gui` application
 ```rust
 use msi_core::monitor::Monitor;
 use msi_core::device::DeviceIndex;
+use msi_core::catalog::Catalog;
+
+// Create catalog (once, then reuse)
+let catalog = Catalog::new();
 
 // Open the first MSI monitor
-let monitor = Monitor::open(DeviceIndex::new(0))?;
+let monitor = Monitor::open(&catalog, DeviceIndex::new(0))?;
 
 // Get monitor information
 let info = monitor.info();
@@ -48,9 +52,13 @@ monitor.set_from_string("gaming_mode", "1")?;    // Enum-like features currently
 ```rust
 use msi_core::monitor::Monitor;
 use msi_core::device::DeviceIndex;
+use msi_core::catalog::Catalog;
+
+// Create catalog (once, then reuse throughout your app)
+let catalog = Catalog::new();
 
 // Open monitor by index (0 = first monitor)
-let monitor = Monitor::open(DeviceIndex::new(0))?;
+let monitor = Monitor::open(&catalog, DeviceIndex::new(0))?;
 
 // Get feature value (returns u16)
 let value = monitor.get_feature(feature_code)?;
@@ -68,8 +76,10 @@ monitor.set_from_string("brightness", "75%")?;
 use msi_core::monitor::Monitor;
 use msi_core::device::DeviceIndex;
 use msi_core::features::Category;
+use msi_core::catalog::Catalog;
 
-let monitor = Monitor::open(DeviceIndex::new(0))?;
+let catalog = Catalog::new();
+let monitor = Monitor::open(&catalog, DeviceIndex::new(0))?;
 let definition = monitor.definition();
 
 // Look up feature by name

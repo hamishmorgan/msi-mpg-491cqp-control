@@ -10,6 +10,7 @@ mod state;
 
 use components::{Header, SearchBar, Sidebar, render_feature_list};
 use dioxus::prelude::*;
+use msi_core::catalog::Catalog;
 use polling::{Debouncer, apply_response, process_refresh_queue, try_dismiss_errors};
 use state::{AppState, IoCommand, IoResponse};
 use std::sync::mpsc::{self, Sender};
@@ -34,6 +35,9 @@ fn App() -> Element {
     let mut state = use_signal(AppState::default);
     let debouncer = use_signal(Debouncer::new);
 
+    // Create the catalog once for the lifetime of the app
+    let catalog = use_hook(Catalog::new);
+
     // I/O channels (created once, stored in a signal for the coroutine to access)
     // We store just the cmd_tx since the coroutine owns the resp_rx
     let cmd_tx = use_signal(|| {
@@ -41,8 +45,9 @@ fn App() -> Element {
         let (resp_tx, resp_rx) = tokio_mpsc::unbounded_channel::<IoResponse>();
 
         // Spawn the I/O thread - it blocks on cmd_rx and sends to resp_tx
+        // Catalog is Copy so we can move it into the thread
         std::thread::spawn(move || {
-            io_thread::monitor_io_thread(cmd_rx, resp_tx);
+            io_thread::monitor_io_thread(&catalog, cmd_rx, resp_tx);
         });
 
         // Spawn the response handler coroutine with access to cmd_tx for queue processing

@@ -2,6 +2,7 @@
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
 use msi_core::Result;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::features::FeatureCode;
 use msi_core::monitor::Monitor;
@@ -9,6 +10,7 @@ use serde_json::json;
 use std::time::Duration;
 
 pub fn cmd_dangerous_raw_read(
+    catalog: &Catalog,
     device_index: DeviceIndex,
     code_str: &str,
     json: bool,
@@ -20,12 +22,28 @@ pub fn cmd_dangerous_raw_read(
 
     // Check if this is a range (contains '..')
     if code_str.contains("..") {
-        return scan_range(device_index, code_str, json, compact, timeout, show_errors);
+        return scan_range(
+            catalog,
+            device_index,
+            code_str,
+            json,
+            compact,
+            timeout,
+            show_errors,
+        );
     }
 
     // Check if this is a pattern (contains '?')
     if code_str.contains('?') {
-        return scan_pattern(device_index, code_str, json, compact, timeout, show_errors);
+        return scan_pattern(
+            catalog,
+            device_index,
+            code_str,
+            json,
+            compact,
+            timeout,
+            show_errors,
+        );
     }
 
     // Parse single code (supports 0x prefix for hex, otherwise decimal)
@@ -52,7 +70,7 @@ pub fn cmd_dangerous_raw_read(
         eprintln!();
     }
 
-    let monitor = Monitor::open(device_index)?;
+    let monitor = Monitor::open(catalog, device_index)?;
     let raw_bytes = monitor.get_feature_raw_with_timeout(feature_code, timeout)?;
 
     if compact {
@@ -89,6 +107,7 @@ fn parse_code_value(s: &str) -> std::result::Result<u32, String> {
 
 /// Scan a range like "0x1000..0xFFFF" (inclusive)
 fn scan_range(
+    catalog: &Catalog,
     device_index: DeviceIndex,
     range_str: &str,
     json: bool,
@@ -135,7 +154,7 @@ fn scan_range(
         eprintln!();
     }
 
-    let monitor = Monitor::open(device_index)?;
+    let monitor = Monitor::open(catalog, device_index)?;
 
     // Known dangerous codes to skip
     const DANGEROUS_CODES: &[u32] = &[
@@ -208,6 +227,7 @@ fn scan_range(
 
 /// Scan a pattern like "0x14?" or "0x2?0"
 fn scan_pattern(
+    catalog: &Catalog,
     device_index: DeviceIndex,
     pattern: &str,
     json: bool,
@@ -250,7 +270,7 @@ fn scan_pattern(
         eprintln!();
     }
 
-    let monitor = Monitor::open(device_index)?;
+    let monitor = Monitor::open(catalog, device_index)?;
 
     // Known dangerous codes to skip (cause device to become unresponsive)
     const DANGEROUS_CODES: &[u32] = &[

@@ -1,6 +1,6 @@
 //! High-level monitor control interface
 
-use crate::catalog::{self, Definition};
+use crate::catalog::{Catalog, Definition};
 use crate::device::{DeviceIndex, HidDevice, ProductId, VendorId};
 use crate::error::{Error, Result};
 use crate::features::{FeatureCode, ParsedInput, SubFeature, ValueSpec};
@@ -22,18 +22,24 @@ pub struct Monitor {
 impl Monitor {
     /// Open monitor by index (0-based)
     ///
+    /// # Arguments
+    /// * `catalog` - The monitor catalog (create once, pass everywhere)
+    /// * `index` - Which monitor to open (0 = first)
+    ///
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::device::DeviceIndex;
-    /// let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// let catalog = Catalog::new();
+    /// let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// println!("Monitor: {}", monitor.info());
     /// ```
-    pub fn open(index: DeviceIndex) -> Result<Self> {
+    pub fn open(catalog: &Catalog, index: DeviceIndex) -> Result<Self> {
         tracing::debug!(index = *index, "Opening monitor");
         let start = std::time::Instant::now();
 
-        let devices = catalog::Catalog::new().enumerate_monitors()?;
+        let devices = catalog.enumerate_monitors()?;
 
         let device_info = devices.get(*index).ok_or(Error::DeviceNotFound {
             vid: VendorId::new(0x1462),
@@ -48,13 +54,12 @@ impl Monitor {
         let info = Self::query_device_info(&device)?;
 
         // Look up monitor definition
-        let definition =
-            catalog::Catalog::new()
-                .lookup(info.usb_pid)
-                .ok_or(Error::UnsupportedMonitor {
-                    vid: info.usb_vid,
-                    pid: info.usb_pid,
-                })?;
+        let definition = catalog
+            .lookup(info.usb_pid)
+            .ok_or(Error::UnsupportedMonitor {
+                vid: info.usb_vid,
+                pid: info.usb_pid,
+            })?;
 
         let elapsed_ms = start.elapsed().as_millis();
         tracing::info!(
@@ -130,7 +135,9 @@ impl Monitor {
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// let brightness = monitor.get_feature(FeatureCode::BRIGHTNESS).unwrap();
     /// println!("Brightness: {}", brightness);
     /// ```
@@ -217,7 +224,9 @@ impl Monitor {
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// let raw = monitor.get_feature_raw(FeatureCode::BRIGHTNESS).unwrap();
     /// println!("Raw bytes: {:?}", raw);
     /// ```
@@ -259,7 +268,9 @@ impl Monitor {
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::values::AnyValue;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// let (value, raw) = monitor.get_feature_decoded(FeatureCode::BRIGHTNESS).unwrap();
     /// if let Some(v) = value.as_u16() {
     ///     println!("Brightness: {}", v);
@@ -309,7 +320,9 @@ impl Monitor {
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::values::AnyValue;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// let (value, _raw) = monitor.get_feature_decoded_by_name("brightness").unwrap();
     /// if let Some(v) = value.as_u16() {
     ///     println!("Brightness: {}", v);
@@ -331,7 +344,9 @@ impl Monitor {
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::features::FeatureCode;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// monitor.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
     /// ```
     pub fn set_feature(&self, code: FeatureCode, value: u16) -> Result<()> {
@@ -382,7 +397,9 @@ impl Monitor {
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// let brightness = monitor.get_feature_by_name("brightness").unwrap();
     /// println!("Brightness: {}", brightness);
     /// ```
@@ -401,7 +418,9 @@ impl Monitor {
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// monitor.set_feature_by_name("brightness", 75).unwrap();
     /// ```
     pub fn set_feature_by_name(&self, name: &str, value: u16) -> Result<()> {
@@ -440,7 +459,9 @@ impl Monitor {
     /// ```no_run
     /// # use msi_core::monitor::Monitor;
     /// # use msi_core::device::DeviceIndex;
-    /// # let monitor = Monitor::open(DeviceIndex::new(0)).unwrap();
+    /// # use msi_core::catalog::Catalog;
+    /// # let catalog = Catalog::new();
+    /// # let monitor = Monitor::open(&catalog, DeviceIndex::new(0)).unwrap();
     /// monitor.set_from_string("brightness", "75%").unwrap();
     /// monitor.set_from_string("fps_counter", "on").unwrap();
     /// ```

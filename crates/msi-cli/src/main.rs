@@ -2,6 +2,7 @@
 
 use clap::{Parser, Subcommand};
 use msi_core::Result;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 
 mod commands;
@@ -146,26 +147,44 @@ fn main() -> Result<()> {
     };
     msi_core::logging::init_logging_with_default(log_level);
 
+    // Create catalog once, pass to all commands
+    let catalog = Catalog::new();
     let device_index = DeviceIndex::new(cli.device);
     let json = cli.json;
     let no_color = cli.no_color;
 
     match cli.command {
-        Command::List => cmd_list(json),
-        Command::Info => cmd_info(device_index, json),
-        Command::Get { feature } => cmd_get(device_index, &feature, json),
-        Command::Set { feature, value } => cmd_set(device_index, &feature, &value),
+        Command::List => cmd_list(&catalog, json),
+        Command::Info => cmd_info(&catalog, device_index, json),
+        Command::Get { feature } => cmd_get(&catalog, device_index, &feature, json),
+        Command::Set { feature, value } => cmd_set(&catalog, device_index, &feature, &value),
         Command::Features {
             category,
             writable,
             readable,
-        } => cmd_features(device_index, category, writable, readable, no_color, json),
+        } => cmd_features(
+            &catalog,
+            device_index,
+            category,
+            writable,
+            readable,
+            no_color,
+            json,
+        ),
         Command::DangerouslyReadRawFeature {
             code,
             compact,
             timeout,
             show_errors,
-        } => cmd_dangerous_raw_read(device_index, &code, json, compact, timeout, show_errors),
-        Command::HidDebug => cmd_hid_debug(device_index),
+        } => cmd_dangerous_raw_read(
+            &catalog,
+            device_index,
+            &code,
+            json,
+            compact,
+            timeout,
+            show_errors,
+        ),
+        Command::HidDebug => cmd_hid_debug(&catalog, device_index),
     }
 }
