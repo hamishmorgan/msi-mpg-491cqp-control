@@ -27,8 +27,6 @@ cargo install --path crates/msi-gui
 msi-gui
 ```
 
-![GUI Screenshot](docs/images/gui-screenshot.png)
-
 ### CLI Usage
 
 ```bash
@@ -62,10 +60,10 @@ cargo run --bin msi-cli -- --json features
 
 ```bash
 # Switch to HDMI-1
-cargo run --bin msi-cli -- set video_source 4  # HDMI-1
+cargo run --bin msi-cli -- set input_source 0  # HDMI1
 
-# Switch to DisplayPort-1
-cargo run --bin msi-cli -- set video_source 1  # DP-1
+# Switch to DisplayPort
+cargo run --bin msi-cli -- set input_source 2  # DisplayPort
 
 # Enable KVM Auto mode (USB follows video input)
 cargo run --bin msi-cli -- set kvm_mode 0  # Auto
@@ -109,7 +107,7 @@ brew install libusb
 
 ```bash
 # Clone repository
-git clone https://github.com/yourusername/msi-mpg-491cqp-control
+git clone https://github.com/hamishmorgan/msi-mpg-491cqp-control
 cd msi-mpg-491cqp-control
 
 # Build release binaries
@@ -140,64 +138,43 @@ sudo usermod -a -G plugdev $USER
 
 ## Available Features
 
-### Display Settings (8 features)
-- **brightness** - Screen brightness (0-100%)
-- **contrast** - Screen contrast (0-100%)
-- **sharpness** - Image sharpness (0-5)
-- **color_temperature** - Color preset (Normal, Warm, Cool, Custom, sRGB, Adobe RGB)
-- **color_red/green/blue** - RGB gains (0-100%)
+The canonical list of features (including allowed ranges / enum values) lives in the `msi-core`
+feature registry and is surfaced via the CLI:
 
-### Gaming Features (15 features)
-- **gaming_mode** - Preset profiles (User, FPS, Racing, RTS, RPG, Reader)
-- **black_equalizer** - Shadow detail enhancement (0-20)
-- **response_time** - Pixel response (Normal, Fast, Fastest)
-- **motion_blur_free** - Motion blur reduction (on/off)
-- **fps_counter** - Show FPS overlay (Off, On, Top-Left, Top-Right, etc.)
-- **crosshair** - Aiming crosshair styles and colors
-- **game_timer** - On-screen timer (Off, Top-Left, Top-Right, etc.)
-- **adaptive_sync** - FreeSync/G-Sync Compatible (on/off)
-- **optix_scope** - Zoom overlay (Off, On, sizes, aspect ratios)
-- **alarm_clock** - Timer alarm (Off, 30min, 1hr, 2hr, 3hr, 4hr)
-- **night_vision** - Low-light enhancement (0-20, AI mode)
-- **screen_assistance** - Grid overlays (Off, Grid1-5, Border1-5)
+```bash
+cargo run --bin msi-cli -- features
+```
 
-### KVM Features (7 features)
-- **kvm_mode** - USB switching (Auto, Upstream, Type-C)
-- **video_source** - Input selection (DP-1, DP-2, HDMI-1, HDMI-2, Type-C)
-- **pip_mode** - Picture-in-Picture (Off, PIP, PBP)
-- **pbp_split** - PBP split ratio (1:1, 3:1, 1:3, etc.)
-- **pip_input** - PIP video source
-- **pip_size/position** - PIP window control
+Examples of commonly used features (not exhaustive):
 
-### Audio Features (4 features)
-- **audio_volume** - Speaker volume (0-100)
-- **audio_select** - Audio source selection
-- **audio_mute** - Mute toggle
+### Display
+- **brightness**, **contrast**, **sharpness**
+- **color_temperature**, **color_red**, **color_green**, **color_blue**
 
-### RGB Lighting (2 features)
-- **mystic_light** - RGB mode (Off, Rainbow, Meteor, Planet, etc.)
-- **rgb_color** - RGB color selection
+### Gaming
+- **gaming_mode**, **black_equalizer**, **response_time**, **motion_blur_free**
+- **fps_counter**, **crosshair**, **game_timer**, **adaptive_sync**, **night_vision**
 
-### OLED Protection (6 features)
-- **pixel_shift** - Pixel shift amount (0-5)
-- **screen_saver** - Screensaver timeout (Off, 5min, 10min, 15min, 30min)
-- **logo_brightness** - LED logo brightness (0-100%)
-- **oled_care** - OLED maintenance features
+### Input / multi-input
+- **input_source**, **auto_scan**
+- **pip_pbp_mode**, **pip_source**, **pip_size**, **pip_location**, **pbp_split**
 
-### Power & System (24 features)
-- **power_led** - Power LED on/off
-- **hdmi_21_features** - HDMI 2.1 features
-- **eye_saver** - Blue light filter (on/off)
-- **refresh_rate** - Current refresh rate (read-only)
-- **freesync_status** - FreeSync status (read-only)
-- **hdr_status** - HDR mode status (read-only)
-- **power_status** - Power state (1=on, 0=standby presumed)
-- **fw_version** - Firmware version (read-only)
-- **uart_version** - UART controller version (read-only)
+### KVM
+- **kvm_mode** (Auto / Upstream / Type-C)
 
-**Total: 66 features** across 8 categories
+### Audio
+- **audio_select**, **audio_volume**, **audio_picture_mode**
 
-See `cargo run --bin msi-cli -- features` for the complete list with current values.
+### RGB
+- **mystic_light**, **mystic_light_mode**, **rgb_brightness**
+
+### OLED protection
+- **pixel_shift**, **logo_detection**, **multi_logo_detection**
+
+### System information
+- **serial_number**, **display_controller**, **uart_version**, **fw_version**
+
+Run `msi-cli features` for the full list and current values.
 
 ## Architecture
 
@@ -237,7 +214,8 @@ The MSI MPG 491CQP uses a custom ASCII-based protocol over USB HID:
 - **USB Device:** VID=0x1462, PID=0x3FA4
 - **Report ID:** 0x01 (critical - 0x00 doesn't work!)
 - **Report Size:** 65 bytes (1 byte Report ID + 64 byte data)
-- **Encoding:** ASCII characters 0x30-0x3F (characters '0' through '?')
+- **Feature code encoding:** 5 ASCII chars where each nibble is encoded as `digit + 0x30` (so hex A-F become `:;<=>?`)
+- **Value encoding:** Feature-dependent (usually ASCII decimal; sometimes strings or non-ASCII bytes)
 
 ### Command Format
 
@@ -248,18 +226,18 @@ The MSI MPG 491CQP uses a custom ASCII-based protocol over USB HID:
 
 **SET Command:**
 ```
-[5b][feature_5chars][value_5chars]\r
+[5b][feature_5chars][value]\r
 ```
 
 **Examples:**
 ```
-Get brightness: 5800400\r
-Set brightness: 5b00400064\r  (sets to 100)
+GET brightness: 5800400\r
+SET brightness: 5b00400075\r  (sets to 75; values are zero-padded decimal: 075)
 ```
 
 ### Feature Code Encoding
 
-Feature codes are 16-bit values encoded as 5 ASCII characters:
+Feature codes are 5-hex-digit values (5 nibbles, up to 0xFFFFF) encoded as 5 ASCII characters:
 - Each hex digit encoded as ASCII 0x30-0x3F (offset by 0x30)
 - Example: Feature 0x0400 (brightness) → "00400"
   - 0x0 → '0' (0x30)
@@ -271,7 +249,7 @@ Feature codes are 16-bit values encoded as 5 ASCII characters:
 
 **GET Response:**
 ```
-[5b][feature_5chars][value_5chars]
+[5b][feature_5chars][value]\r
 ```
 
 **SET Response:**
@@ -295,14 +273,14 @@ See **[docs/protocol/usb-hid-reference.md](docs/protocol/usb-hid-reference.md)**
 ## Documentation
 
 ### User Guides
-- **[CLI Reference](docs/guides/cli-reference.md)** - Complete CLI documentation
-- **[GUI Guide](docs/guides/gui-guide.md)** - GUI features and usage
-- **[Feature List](docs/guides/features.md)** - All 66 features explained
+- **[Usage](docs/guides/usage.md)** - CLI/GUI usage and examples
 - **[Troubleshooting](docs/guides/troubleshooting.md)** - Common issues
+- **[USB Capture Guide](docs/guides/usb-capture-guide.md)** - Capture and analyze Windows USB traffic
+- **[Wireshark Filters](docs/guides/wireshark-filters.txt)** - Handy filters for USB HID analysis
 
 ### Developer Documentation
 - **[USB HID Protocol](docs/protocol/usb-hid-reference.md)** - Complete protocol spec
-- **[Feature Codes](docs/protocol/usb-hid-command-reference.md)** - All feature codes
+- **[Feature Codes](docs/protocol/MPG491CQP-feature-codes.md)** - MPG 491CQP feature code reference
 - **[Validated Commands](docs/protocol/validated-commands.md)** - Tested command reference
 - **[API Documentation](crates/msi-core/README.md)** - Rust library API
 
@@ -327,7 +305,7 @@ This project builds on extensive reverse engineering work:
 - ✅ **66 Features** - Full feature set documented and validated
 - ✅ **KVM Control** - USB switching modes (Auto/Upstream/Type-C)
 - ✅ **OLED Protection** - Pixel shift, screensaver, OLED care features
-- ✅ **Timing Requirements** - Critical 200-500ms delays for SET operations
+- ✅ **Timing Notes** - Typical responses are ~200ms; library uses a 1000ms read timeout and does not enforce a fixed inter-command delay
 - ✅ **Response Parsing** - GET and SET response formats documented
 
 ## Credits & Prior Art
@@ -368,7 +346,7 @@ MIT License - See [LICENSE](LICENSE) for details.
 
 ## Support
 
-- **Issues:** [GitHub Issues](https://github.com/yourusername/msi-mpg-491cqp-control/issues)
+- **Issues:** [GitHub Issues](https://github.com/hamishmorgan/msi-mpg-491cqp-control/issues)
 - **Documentation:** [docs/](docs/)
 - **Protocol Specs:** [docs/protocol/](docs/protocol/)
 

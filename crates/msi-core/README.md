@@ -36,10 +36,10 @@ println!("Current brightness: {}", brightness);
 // Set brightness to 75
 monitor.set_feature(brightness_feature.code, 75)?;
 
-// Smart string parsing
-monitor.set_from_string("gaming_mode", "FPS")?;  // Uses enum name
+// String parsing helpers (percentages + booleans)
 monitor.set_from_string("brightness", "75%")?;   // Accepts percentage
 monitor.set_from_string("fps_counter", "on")?;   // Boolean string
+monitor.set_from_string("gaming_mode", "1")?;    // Enum-like features currently require numeric values
 ```
 
 ## API Overview
@@ -59,7 +59,7 @@ let value = monitor.get_feature(feature_code)?;
 // Set feature value
 monitor.set_feature(feature_code, value)?;
 
-// Smart string parsing (handles %, on/off, enum names)
+// String parsing helpers (handles %, on/off)
 monitor.set_from_string("brightness", "75%")?;
 ```
 
