@@ -1,6 +1,5 @@
 direction: right
 
-# Styles
 classes: {
   owns: { style.stroke: "#000" }
   uses: { style.stroke: "#7f7f7f"; style.stroke-dash: 3 }
@@ -57,7 +56,7 @@ msi_core_protocol_command: "protocol::command"
 msi_core_protocol_error: "protocol::error"
 msi_core_protocol_response: "protocol::response"
 
-# Ownership (contains)
+# Ownership
 msi_core -> msi_core_catalog: { class: owns }
 msi_core -> msi_core_device: { class: owns }
 msi_core -> msi_core_encoding: { class: owns }
@@ -108,7 +107,7 @@ msi_core_protocol -> msi_core_protocol_command: { class: owns }
 msi_core_protocol -> msi_core_protocol_error: { class: owns }
 msi_core_protocol -> msi_core_protocol_response: { class: owns }
 
-# Dependencies (uses)
+# Dependencies
 msi_core_catalog -> msi_core_device_error: { class: uses }
 msi_core_catalog -> msi_core_device_hid: { class: uses }
 msi_core_catalog -> msi_core_device_product_id: { class: uses }
@@ -142,8 +141,6 @@ msi_core_device_hid -> msi_core_device_product_id: { class: uses }
 msi_core_device_hid -> msi_core_device_product_name: { class: uses }
 msi_core_device_hid -> msi_core_device_serial_number: { class: uses }
 msi_core_device_hid -> msi_core_device_vendor_id: { class: uses }
-msi_core_device_hid -> msi_core_features_code: { class: uses }
-msi_core_device_hid -> msi_core_protocol_command: { class: uses }
 msi_core_device_info -> msi_core_device_manufacturer_name: { class: uses }
 msi_core_device_info -> msi_core_device_product_id: { class: uses }
 msi_core_device_info -> msi_core_device_product_name: { class: uses }
@@ -222,6 +219,7 @@ msi_core_monitor_session -> msi_core_features_values_any: { class: uses }
 msi_core_monitor_session -> msi_core_monitor_firmware_version: { class: uses }
 msi_core_monitor_session -> msi_core_monitor_info: { class: uses }
 msi_core_monitor_session -> msi_core_monitor_power_status: { class: uses }
+msi_core_monitor_session -> msi_core_protocol_command: { class: uses }
 msi_core_monitor_session -> msi_core_protocol_error: { class: uses }
 msi_core_monitor_session -> msi_core_protocol_response: { class: uses }
 msi_core_protocol_command -> msi_core_features_code: { class: uses }
