@@ -26,7 +26,6 @@ msi-mpg-491cqp-control/
 ├── Cargo.toml                           # Workspace configuration
 ├── AGENTS.md                            # This file - agent context
 ├── README.md                            # User documentation
-├── KNOWN_ISSUES.md                      # Known bugs and limitations
 │
 ├── crates/                              # Rust workspace members
 │   ├── msi-core/                        # Core library
