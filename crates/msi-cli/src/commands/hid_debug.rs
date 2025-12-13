@@ -16,7 +16,7 @@ pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
     let device_info =
         devices
             .get(*device_index)
-            .ok_or_else(|| msi_core::MonitorError::DeviceNotFound {
+            .ok_or_else(|| msi_core::Error::DeviceNotFound {
                 vid: msi_core::types::VendorId::new(0x1462),
                 pid: msi_core::types::ProductId::new(0x3FA4),
             })?;

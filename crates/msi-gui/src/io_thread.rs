@@ -4,7 +4,7 @@
 //! the `hidapi` library uses blocking I/O. The thread receives commands
 //! via a sync channel and sends responses via a tokio channel.
 
-use crate::state::{MonitorCommand, MonitorResponse};
+use crate::state::{IoCommand, IoResponse};
 use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
@@ -22,10 +22,7 @@ use tokio::sync::mpsc::UnboundedSender;
 /// # Arguments
 /// - `cmd_rx`: Sync receiver for commands (blocking recv)
 /// - `resp_tx`: Async sender for responses (tokio unbounded channel)
-pub fn monitor_io_thread(
-    cmd_rx: Receiver<MonitorCommand>,
-    resp_tx: UnboundedSender<MonitorResponse>,
-) {
+pub fn monitor_io_thread(cmd_rx: Receiver<IoCommand>, resp_tx: UnboundedSender<IoResponse>) {
     let monitor = match Monitor::open(DeviceIndex::new(0)) {
         Ok(monitor) => {
             let info = monitor.info();
@@ -35,11 +32,11 @@ pub fn monitor_io_thread(
                 info.firmware_version,
                 info.serial_number
             );
-            let _ = resp_tx.send(MonitorResponse::Connected { info: info_str });
+            let _ = resp_tx.send(IoResponse::Connected { info: info_str });
             monitor
         }
         Err(e) => {
-            let _ = resp_tx.send(MonitorResponse::Disconnected {
+            let _ = resp_tx.send(IoResponse::Disconnected {
                 error: format!("Failed to open monitor: {}", e),
             });
             return;
@@ -49,13 +46,13 @@ pub fn monitor_io_thread(
     tracing::debug!("I/O thread started");
     loop {
         match cmd_rx.recv() {
-            Ok(MonitorCommand::SetFeature { code, name, value }) => {
+            Ok(IoCommand::SetFeature { code, name, value }) => {
                 handle_set_feature(&monitor, &resp_tx, code, name, value);
             }
-            Ok(MonitorCommand::RefreshFeature { code, name }) => {
+            Ok(IoCommand::RefreshFeature { code, name }) => {
                 handle_refresh_feature(&monitor, &resp_tx, code, name);
             }
-            Ok(MonitorCommand::RefreshGroup { group_id }) => {
+            Ok(IoCommand::RefreshGroup { group_id }) => {
                 handle_refresh_group(&monitor, &resp_tx, group_id);
             }
             Err(_) => {
@@ -68,7 +65,7 @@ pub fn monitor_io_thread(
 
 fn handle_set_feature(
     monitor: &Monitor,
-    resp_tx: &UnboundedSender<MonitorResponse>,
+    resp_tx: &UnboundedSender<IoResponse>,
     code: msi_core::features::FeatureCode,
     name: String,
     value: u16,
@@ -85,7 +82,7 @@ fn handle_set_feature(
                 }
             };
 
-            let _ = resp_tx.send(MonitorResponse::FeatureSet {
+            let _ = resp_tx.send(IoResponse::FeatureSet {
                 name: name.clone(),
                 value: decoded_value,
             });
@@ -96,12 +93,12 @@ fn handle_set_feature(
             {
                 let values = refresh_group_values(monitor, group_id);
                 if !values.is_empty() {
-                    let _ = resp_tx.send(MonitorResponse::AllValues { values });
+                    let _ = resp_tx.send(IoResponse::AllValues { values });
                 }
             }
         }
         Err(e) => {
-            let _ = resp_tx.send(MonitorResponse::FeatureError {
+            let _ = resp_tx.send(IoResponse::FeatureError {
                 name: name.clone(),
                 message: e.to_string(),
             });
@@ -111,7 +108,7 @@ fn handle_set_feature(
 
 fn handle_refresh_feature(
     monitor: &Monitor,
-    resp_tx: &UnboundedSender<MonitorResponse>,
+    resp_tx: &UnboundedSender<IoResponse>,
     code: msi_core::features::FeatureCode,
     name: String,
 ) {
@@ -123,16 +120,16 @@ fn handle_refresh_feature(
             None
         }
     };
-    let _ = resp_tx.send(MonitorResponse::FeatureValue { name, value });
+    let _ = resp_tx.send(IoResponse::FeatureValue { name, value });
 }
 
 fn handle_refresh_group(
     monitor: &Monitor,
-    resp_tx: &UnboundedSender<MonitorResponse>,
+    resp_tx: &UnboundedSender<IoResponse>,
     group_id: msi_core::features::FeatureGroupId,
 ) {
     let values = refresh_group_values(monitor, group_id);
-    let _ = resp_tx.send(MonitorResponse::AllValues { values });
+    let _ = resp_tx.send(IoResponse::AllValues { values });
 }
 
 /// Refresh all values for a specific group

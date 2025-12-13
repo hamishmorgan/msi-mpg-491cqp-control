@@ -1,6 +1,6 @@
 //! Response parsing for USB HID protocol
 
-use crate::error::{MonitorError, Result};
+use crate::error::{Error, Result};
 use crate::features::{FeatureCode, ValueSpec};
 use crate::values::AnyValue;
 
@@ -86,7 +86,7 @@ impl Response {
             // Other 5600{digit} codes = feature not supported
             Ok(Self::NotSupported)
         } else {
-            Err(MonitorError::ProtocolError(format!(
+            Err(Error::ProtocolError(format!(
                 "Unknown response format: {}",
                 s
             )))
@@ -148,7 +148,7 @@ impl Response {
         if content.starts_with(b"5b") && content.len() >= 7 {
             let feature_bytes: [u8; 5] = content[2..7]
                 .try_into()
-                .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
+                .map_err(|_| Error::ProtocolError("Invalid feature code".into()))?;
             let feature = FeatureCode::decode(&feature_bytes)?;
 
             // Extract raw value bytes (everything after "5b" + feature, up to \r or null)
@@ -174,7 +174,7 @@ impl Response {
             });
         }
 
-        Err(MonitorError::ProtocolError(format!(
+        Err(Error::ProtocolError(format!(
             "Unknown response format: {:02x?}",
             &content[..content.len().min(20)]
         )))
@@ -185,16 +185,13 @@ impl Response {
         // Minimum length: "5b" + 5-char feature + 1-digit value = 8 chars
         // (\r may be stripped by trim)
         if s.len() < 8 {
-            return Err(MonitorError::ProtocolError(format!(
-                "Response too short: {}",
-                s
-            )));
+            return Err(Error::ProtocolError(format!("Response too short: {}", s)));
         }
 
         // Extract feature code (bytes 2-6, after "5b" prefix)
         let feature_bytes: [u8; 5] = s.as_bytes()[2..7]
             .try_into()
-            .map_err(|_| MonitorError::ProtocolError("Invalid feature code".into()))?;
+            .map_err(|_| Error::ProtocolError("Invalid feature code".into()))?;
         let feature = FeatureCode::decode(&feature_bytes)?;
 
         // Extract value (everything after feature code, trimming \r and \0 if present)
@@ -415,10 +412,7 @@ mod tests {
         let data = b"\x01UNKNOWN\r\x00\x00\x00\x00\x00\x00\x00\x00";
         let result = Response::parse(data);
         assert!(result.is_err());
-        assert!(matches!(
-            result.unwrap_err(),
-            MonitorError::ProtocolError(_)
-        ));
+        assert!(matches!(result.unwrap_err(), Error::ProtocolError(_)));
     }
 
     #[test]

@@ -3,7 +3,7 @@
 use crate::components::{CompositeFeatureGroup, FeatureRow};
 use crate::controls::control_metadata_from_constraint;
 use crate::polling::{Debouncer, process_refresh_queue};
-use crate::state::{AppState, MonitorCommand};
+use crate::state::{AppState, IoCommand};
 use dioxus::prelude::*;
 use msi_core::features::{Category, FEATURE_GROUPS, Feature};
 use msi_core::values::{AnyValue, WireCodec};
@@ -19,7 +19,7 @@ pub fn render_feature_list(
     current_state: &AppState,
     state: Signal<AppState>,
     debouncer: Signal<Debouncer>,
-    cmd_tx: Signal<Sender<MonitorCommand>>,
+    cmd_tx: Signal<Sender<IoCommand>>,
 ) -> Element {
     // If a specific category is selected, render flat list
     if current_state.selected_category.is_some() {
@@ -83,7 +83,7 @@ fn render_flat_list(
     current_state: &AppState,
     state: Signal<AppState>,
     debouncer: Signal<Debouncer>,
-    cmd_tx: Signal<Sender<MonitorCommand>>,
+    cmd_tx: Signal<Sender<IoCommand>>,
 ) -> Element {
     let mut processed_groups = HashSet::new();
     let mut rows = vec![];
@@ -135,7 +135,7 @@ fn render_composite_group(
     group_id: msi_core::features::FeatureGroupId,
     state: Signal<AppState>,
     debouncer: Signal<Debouncer>,
-    cmd_tx: Signal<Sender<MonitorCommand>>,
+    cmd_tx: Signal<Sender<IoCommand>>,
 ) -> Element {
     let group_name = group.name.to_string();
     let group_display = group.display_name.to_string();
@@ -161,7 +161,7 @@ fn render_regular_feature(
     current_state: &AppState,
     mut state: Signal<AppState>,
     mut debouncer: Signal<Debouncer>,
-    cmd_tx: Signal<Sender<MonitorCommand>>,
+    cmd_tx: Signal<Sender<IoCommand>>,
 ) -> Element {
     let meta = control_metadata_from_constraint(&feature.spec);
     let fname = feature.name.to_string();

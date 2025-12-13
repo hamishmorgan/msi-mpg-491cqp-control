@@ -3,7 +3,7 @@
 //! Note: For percentage values that need wire encoding/decoding,
 //! see `values::BoundedValue::percentage()` which implements the `WireCodec` trait.
 
-use crate::error::{MonitorError, Result};
+use crate::error::{Error, Result};
 use std::ops::Deref;
 
 /// USB Vendor ID
@@ -181,9 +181,7 @@ impl SerialNumber {
     /// Create a new serial number
     pub fn try_new(value: String) -> Result<Self> {
         if value.trim().is_empty() {
-            Err(MonitorError::ParseError(
-                "Serial number cannot be empty".into(),
-            ))
+            Err(Error::ParseError("Serial number cannot be empty".into()))
         } else {
             Ok(Self(value))
         }
@@ -196,7 +194,7 @@ impl SerialNumber {
 }
 
 impl TryFrom<String> for SerialNumber {
-    type Error = MonitorError;
+    type Error = Error;
 
     fn try_from(value: String) -> Result<Self> {
         Self::try_new(value)
@@ -225,7 +223,7 @@ impl ManufacturerName {
     /// Create a new manufacturer name
     pub fn try_new(value: String) -> Result<Self> {
         if value.trim().is_empty() {
-            Err(MonitorError::ParseError(
+            Err(Error::ParseError(
                 "Manufacturer name cannot be empty".into(),
             ))
         } else {
@@ -240,7 +238,7 @@ impl ManufacturerName {
 }
 
 impl TryFrom<String> for ManufacturerName {
-    type Error = MonitorError;
+    type Error = Error;
 
     fn try_from(value: String) -> Result<Self> {
         Self::try_new(value)
@@ -269,9 +267,7 @@ impl ProductName {
     /// Create a new product name
     pub fn try_new(value: String) -> Result<Self> {
         if value.trim().is_empty() {
-            Err(MonitorError::ParseError(
-                "Product name cannot be empty".into(),
-            ))
+            Err(Error::ParseError("Product name cannot be empty".into()))
         } else {
             Ok(Self(value))
         }
@@ -284,7 +280,7 @@ impl ProductName {
 }
 
 impl TryFrom<String> for ProductName {
-    type Error = MonitorError;
+    type Error = Error;
 
     fn try_from(value: String) -> Result<Self> {
         Self::try_new(value)

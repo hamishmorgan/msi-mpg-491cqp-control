@@ -39,7 +39,7 @@ pub mod values;
 
 // Re-export commonly used types
 pub use device::{DeviceInfo as UsbDeviceInfo, HidDevice};
-pub use error::{MonitorError, Result};
+pub use error::{Error, Result};
 pub use features::FeatureCode;
 pub use logging::init_logging;
 pub use monitor::{DeviceInfo, Monitor, MonitorConfig};

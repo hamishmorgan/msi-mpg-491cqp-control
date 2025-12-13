@@ -5,11 +5,11 @@ use std::time::Duration;
 use thiserror::Error;
 
 /// Result type for monitor operations
-pub type Result<T> = std::result::Result<T, MonitorError>;
+pub type Result<T> = std::result::Result<T, Error>;
 
 /// Errors that can occur during monitor operations
 #[derive(Error, Debug)]
-pub enum MonitorError {
+pub enum Error {
     /// USB HID error from hidapi
     #[error("USB HID error: {0}")]
     HidError(#[from] hidapi::HidError),
@@ -79,7 +79,7 @@ pub enum MonitorError {
     IntParseError(#[from] std::num::ParseIntError),
 }
 
-impl MonitorError {
+impl Error {
     /// Returns true if this error indicates a likely device disconnection
     ///
     /// This includes both explicit disconnection and HID errors that typically
