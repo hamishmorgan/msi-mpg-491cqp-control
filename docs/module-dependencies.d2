@@ -1,0 +1,234 @@
+direction: right
+
+# Styles
+classes: {
+  owns: { style.stroke: "#000" }
+  uses: { style.stroke: "#7f7f7f"; style.stroke-dash: 3 }
+}
+
+msi_core: "msi_core"
+msi_core_catalog: "catalog"
+msi_core_catalog_device_definition: "catalog::device_definition"
+msi_core_catalog_mpg_491cqp: "catalog::mpg_491cqp"
+msi_core_catalog_mpg_491cqp_features: "catalog::mpg_491cqp::features"
+msi_core_catalog_mpg_491cqp_groups: "catalog::mpg_491cqp::groups"
+msi_core_device: "device"
+msi_core_device_device_index: "device::device_index"
+msi_core_device_error: "device::error"
+msi_core_device_hid: "device::hid"
+msi_core_device_info: "device::info"
+msi_core_device_manufacturer_name: "device::manufacturer_name"
+msi_core_device_product_id: "device::product_id"
+msi_core_device_product_name: "device::product_name"
+msi_core_device_serial_number: "device::serial_number"
+msi_core_device_vendor_id: "device::vendor_id"
+msi_core_encoding: "encoding"
+msi_core_encoding_base208: "encoding::base208"
+msi_core_encoding_bcd_ascii: "encoding::bcd_ascii"
+msi_core_encoding_error: "encoding::error"
+msi_core_error: "error"
+msi_core_features: "features"
+msi_core_features_category: "features::category"
+msi_core_features_code: "features::code"
+msi_core_features_conditions: "features::conditions"
+msi_core_features_error: "features::error"
+msi_core_features_feature: "features::feature"
+msi_core_features_group: "features::group"
+msi_core_features_input_kind: "features::input_kind"
+msi_core_features_parsed_input: "features::parsed_input"
+msi_core_features_value_spec: "features::value_spec"
+msi_core_features_values: "features::values"
+msi_core_features_values_WireCodec: "features::values::WireCodec"
+msi_core_features_values_any: "features::values::any"
+msi_core_features_values_bounded: "features::values::bounded"
+msi_core_features_values_checksummed: "features::values::checksummed"
+msi_core_features_values_enumerated: "features::values::enumerated"
+msi_core_features_values_error: "features::values::error"
+msi_core_features_values_raw: "features::values::raw"
+msi_core_features_values_triple: "features::values::triple"
+msi_core_logging: "logging"
+msi_core_monitor: "monitor"
+msi_core_monitor_firmware_version: "monitor::firmware_version"
+msi_core_monitor_info: "monitor::info"
+msi_core_monitor_power_status: "monitor::power_status"
+msi_core_monitor_session: "monitor::session"
+msi_core_protocol: "protocol"
+msi_core_protocol_command: "protocol::command"
+msi_core_protocol_error: "protocol::error"
+msi_core_protocol_response: "protocol::response"
+
+# Ownership (contains)
+msi_core -> msi_core_catalog: { class: owns }
+msi_core -> msi_core_device: { class: owns }
+msi_core -> msi_core_encoding: { class: owns }
+msi_core -> msi_core_error: { class: owns }
+msi_core -> msi_core_features: { class: owns }
+msi_core -> msi_core_logging: { class: owns }
+msi_core -> msi_core_monitor: { class: owns }
+msi_core -> msi_core_protocol: { class: owns }
+msi_core_catalog -> msi_core_catalog_device_definition: { class: owns }
+msi_core_catalog -> msi_core_catalog_mpg_491cqp: { class: owns }
+msi_core_catalog_mpg_491cqp -> msi_core_catalog_mpg_491cqp_features: { class: owns }
+msi_core_catalog_mpg_491cqp -> msi_core_catalog_mpg_491cqp_groups: { class: owns }
+msi_core_device -> msi_core_device_device_index: { class: owns }
+msi_core_device -> msi_core_device_error: { class: owns }
+msi_core_device -> msi_core_device_hid: { class: owns }
+msi_core_device -> msi_core_device_info: { class: owns }
+msi_core_device -> msi_core_device_manufacturer_name: { class: owns }
+msi_core_device -> msi_core_device_product_id: { class: owns }
+msi_core_device -> msi_core_device_product_name: { class: owns }
+msi_core_device -> msi_core_device_serial_number: { class: owns }
+msi_core_device -> msi_core_device_vendor_id: { class: owns }
+msi_core_encoding -> msi_core_encoding_base208: { class: owns }
+msi_core_encoding -> msi_core_encoding_bcd_ascii: { class: owns }
+msi_core_encoding -> msi_core_encoding_error: { class: owns }
+msi_core_features -> msi_core_features_category: { class: owns }
+msi_core_features -> msi_core_features_code: { class: owns }
+msi_core_features -> msi_core_features_conditions: { class: owns }
+msi_core_features -> msi_core_features_error: { class: owns }
+msi_core_features -> msi_core_features_feature: { class: owns }
+msi_core_features -> msi_core_features_group: { class: owns }
+msi_core_features -> msi_core_features_input_kind: { class: owns }
+msi_core_features -> msi_core_features_parsed_input: { class: owns }
+msi_core_features -> msi_core_features_value_spec: { class: owns }
+msi_core_features -> msi_core_features_values: { class: owns }
+msi_core_features_values -> msi_core_features_values_WireCodec: { class: owns }
+msi_core_features_values -> msi_core_features_values_any: { class: owns }
+msi_core_features_values -> msi_core_features_values_bounded: { class: owns }
+msi_core_features_values -> msi_core_features_values_checksummed: { class: owns }
+msi_core_features_values -> msi_core_features_values_enumerated: { class: owns }
+msi_core_features_values -> msi_core_features_values_error: { class: owns }
+msi_core_features_values -> msi_core_features_values_raw: { class: owns }
+msi_core_features_values -> msi_core_features_values_triple: { class: owns }
+msi_core_monitor -> msi_core_monitor_firmware_version: { class: owns }
+msi_core_monitor -> msi_core_monitor_info: { class: owns }
+msi_core_monitor -> msi_core_monitor_power_status: { class: owns }
+msi_core_monitor -> msi_core_monitor_session: { class: owns }
+msi_core_protocol -> msi_core_protocol_command: { class: owns }
+msi_core_protocol -> msi_core_protocol_error: { class: owns }
+msi_core_protocol -> msi_core_protocol_response: { class: owns }
+
+# Dependencies (uses)
+msi_core_catalog -> msi_core_device_error: { class: uses }
+msi_core_catalog -> msi_core_device_hid: { class: uses }
+msi_core_catalog -> msi_core_device_product_id: { class: uses }
+msi_core_catalog -> msi_core_error: { class: uses }
+msi_core_catalog_device_definition -> msi_core_device_product_id: { class: uses }
+msi_core_catalog_device_definition -> msi_core_device_vendor_id: { class: uses }
+msi_core_catalog_device_definition -> msi_core_features_category: { class: uses }
+msi_core_catalog_device_definition -> msi_core_features_code: { class: uses }
+msi_core_catalog_device_definition -> msi_core_features_feature: { class: uses }
+msi_core_catalog_device_definition -> msi_core_features_group: { class: uses }
+msi_core_catalog_mpg_491cqp -> msi_core_catalog_device_definition: { class: uses }
+msi_core_catalog_mpg_491cqp -> msi_core_device_product_id: { class: uses }
+msi_core_catalog_mpg_491cqp -> msi_core_device_vendor_id: { class: uses }
+msi_core_catalog_mpg_491cqp_features -> msi_core_features_category: { class: uses }
+msi_core_catalog_mpg_491cqp_features -> msi_core_features_code: { class: uses }
+msi_core_catalog_mpg_491cqp_features -> msi_core_features_conditions: { class: uses }
+msi_core_catalog_mpg_491cqp_features -> msi_core_features_feature: { class: uses }
+msi_core_catalog_mpg_491cqp_features -> msi_core_features_group: { class: uses }
+msi_core_catalog_mpg_491cqp_features -> msi_core_features_value_spec: { class: uses }
+msi_core_catalog_mpg_491cqp_groups -> msi_core_features_category: { class: uses }
+msi_core_catalog_mpg_491cqp_groups -> msi_core_features_code: { class: uses }
+msi_core_catalog_mpg_491cqp_groups -> msi_core_features_conditions: { class: uses }
+msi_core_catalog_mpg_491cqp_groups -> msi_core_features_group: { class: uses }
+msi_core_catalog_mpg_491cqp_groups -> msi_core_features_value_spec: { class: uses }
+msi_core_device_error -> msi_core_device_product_id: { class: uses }
+msi_core_device_error -> msi_core_device_vendor_id: { class: uses }
+msi_core_device_hid -> msi_core_device_error: { class: uses }
+msi_core_device_hid -> msi_core_device_info: { class: uses }
+msi_core_device_hid -> msi_core_device_manufacturer_name: { class: uses }
+msi_core_device_hid -> msi_core_device_product_id: { class: uses }
+msi_core_device_hid -> msi_core_device_product_name: { class: uses }
+msi_core_device_hid -> msi_core_device_serial_number: { class: uses }
+msi_core_device_hid -> msi_core_device_vendor_id: { class: uses }
+msi_core_device_hid -> msi_core_features_code: { class: uses }
+msi_core_device_hid -> msi_core_protocol_command: { class: uses }
+msi_core_device_info -> msi_core_device_manufacturer_name: { class: uses }
+msi_core_device_info -> msi_core_device_product_id: { class: uses }
+msi_core_device_info -> msi_core_device_product_name: { class: uses }
+msi_core_device_info -> msi_core_device_serial_number: { class: uses }
+msi_core_device_info -> msi_core_device_vendor_id: { class: uses }
+msi_core_encoding_base208 -> msi_core_encoding_error: { class: uses }
+msi_core_encoding_bcd_ascii -> msi_core_encoding_error: { class: uses }
+msi_core_error -> msi_core_device_error: { class: uses }
+msi_core_error -> msi_core_encoding_error: { class: uses }
+msi_core_error -> msi_core_features_error: { class: uses }
+msi_core_error -> msi_core_protocol_error: { class: uses }
+msi_core_features_code -> msi_core_encoding_bcd_ascii: { class: uses }
+msi_core_features_code -> msi_core_encoding_error: { class: uses }
+msi_core_features_error -> msi_core_features_values_error: { class: uses }
+msi_core_features_feature -> msi_core_features_category: { class: uses }
+msi_core_features_feature -> msi_core_features_code: { class: uses }
+msi_core_features_feature -> msi_core_features_conditions: { class: uses }
+msi_core_features_feature -> msi_core_features_error: { class: uses }
+msi_core_features_feature -> msi_core_features_group: { class: uses }
+msi_core_features_feature -> msi_core_features_value_spec: { class: uses }
+msi_core_features_group -> msi_core_features_category: { class: uses }
+msi_core_features_group -> msi_core_features_code: { class: uses }
+msi_core_features_group -> msi_core_features_conditions: { class: uses }
+msi_core_features_group -> msi_core_features_value_spec: { class: uses }
+msi_core_features_parsed_input -> msi_core_features_error: { class: uses }
+msi_core_features_parsed_input -> msi_core_features_input_kind: { class: uses }
+msi_core_features_value_spec -> msi_core_features_input_kind: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_WireCodec: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_any: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_bounded: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_checksummed: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_enumerated: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_error: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_raw: { class: uses }
+msi_core_features_value_spec -> msi_core_features_values_triple: { class: uses }
+msi_core_features_values_any -> msi_core_features_values_WireCodec: { class: uses }
+msi_core_features_values_any -> msi_core_features_values_bounded: { class: uses }
+msi_core_features_values_any -> msi_core_features_values_checksummed: { class: uses }
+msi_core_features_values_any -> msi_core_features_values_enumerated: { class: uses }
+msi_core_features_values_any -> msi_core_features_values_raw: { class: uses }
+msi_core_features_values_any -> msi_core_features_values_triple: { class: uses }
+msi_core_features_values_bounded -> msi_core_features_values_WireCodec: { class: uses }
+msi_core_features_values_bounded -> msi_core_features_values_error: { class: uses }
+msi_core_features_values_checksummed -> msi_core_features_values_WireCodec: { class: uses }
+msi_core_features_values_checksummed -> msi_core_features_values_error: { class: uses }
+msi_core_features_values_enumerated -> msi_core_features_values_WireCodec: { class: uses }
+msi_core_features_values_enumerated -> msi_core_features_values_error: { class: uses }
+msi_core_features_values_raw -> msi_core_features_values_WireCodec: { class: uses }
+msi_core_features_values_raw -> msi_core_features_values_error: { class: uses }
+msi_core_features_values_triple -> msi_core_features_values_WireCodec: { class: uses }
+msi_core_features_values_triple -> msi_core_features_values_error: { class: uses }
+msi_core_monitor_info -> msi_core_device_info: { class: uses }
+msi_core_monitor_info -> msi_core_device_manufacturer_name: { class: uses }
+msi_core_monitor_info -> msi_core_device_product_id: { class: uses }
+msi_core_monitor_info -> msi_core_device_product_name: { class: uses }
+msi_core_monitor_info -> msi_core_device_serial_number: { class: uses }
+msi_core_monitor_info -> msi_core_device_vendor_id: { class: uses }
+msi_core_monitor_info -> msi_core_monitor_firmware_version: { class: uses }
+msi_core_monitor_info -> msi_core_monitor_power_status: { class: uses }
+msi_core_monitor_session -> msi_core_catalog: { class: uses }
+msi_core_monitor_session -> msi_core_catalog_device_definition: { class: uses }
+msi_core_monitor_session -> msi_core_device_device_index: { class: uses }
+msi_core_monitor_session -> msi_core_device_error: { class: uses }
+msi_core_monitor_session -> msi_core_device_hid: { class: uses }
+msi_core_monitor_session -> msi_core_device_info: { class: uses }
+msi_core_monitor_session -> msi_core_device_product_id: { class: uses }
+msi_core_monitor_session -> msi_core_device_vendor_id: { class: uses }
+msi_core_monitor_session -> msi_core_error: { class: uses }
+msi_core_monitor_session -> msi_core_features_code: { class: uses }
+msi_core_monitor_session -> msi_core_features_error: { class: uses }
+msi_core_monitor_session -> msi_core_features_group: { class: uses }
+msi_core_monitor_session -> msi_core_features_input_kind: { class: uses }
+msi_core_monitor_session -> msi_core_features_parsed_input: { class: uses }
+msi_core_monitor_session -> msi_core_features_value_spec: { class: uses }
+msi_core_monitor_session -> msi_core_features_values_any: { class: uses }
+msi_core_monitor_session -> msi_core_monitor_firmware_version: { class: uses }
+msi_core_monitor_session -> msi_core_monitor_info: { class: uses }
+msi_core_monitor_session -> msi_core_monitor_power_status: { class: uses }
+msi_core_monitor_session -> msi_core_protocol_error: { class: uses }
+msi_core_monitor_session -> msi_core_protocol_response: { class: uses }
+msi_core_protocol_command -> msi_core_features_code: { class: uses }
+msi_core_protocol_command -> msi_core_features_value_spec: { class: uses }
+msi_core_protocol_error -> msi_core_encoding_error: { class: uses }
+msi_core_protocol_response -> msi_core_features_code: { class: uses }
+msi_core_protocol_response -> msi_core_features_value_spec: { class: uses }
+msi_core_protocol_response -> msi_core_features_values_any: { class: uses }
+msi_core_protocol_response -> msi_core_features_values_raw: { class: uses }
+msi_core_protocol_response -> msi_core_protocol_error: { class: uses }

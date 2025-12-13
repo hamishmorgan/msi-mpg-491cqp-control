@@ -5,7 +5,7 @@ use crate::device::{DeviceError, DeviceIndex, HidDevice, ProductId, VendorId};
 use crate::error::Result;
 use crate::features::{AnyValue, FeatureCode, FeatureError, ParsedInput, SubFeature, ValueSpec};
 use crate::monitor::{FirmwareVersion, Info, PowerStatus};
-use crate::protocol::{ProtocolError, Response};
+use crate::protocol::{ProtocolError, Response, build_get_command, build_set_command};
 use parking_lot::Mutex;
 use std::sync::Arc;
 
@@ -89,7 +89,7 @@ impl MonitorSession {
         let usb_info = dev.device_info()?;
 
         // Get power status (0x100)
-        let power_response = dev.get_feature(FeatureCode::POWER_STATUS)?;
+        let power_response = dev.send_command(&build_get_command(FeatureCode::POWER_STATUS))?;
         let power_status = Response::parse(&power_response)?.value().ok_or(
             ProtocolError::UnexpectedResponseType {
                 expected: "Value",
@@ -98,11 +98,11 @@ impl MonitorSession {
         )?;
 
         // Get UART version (string response)
-        let uart_response = dev.get_feature(FeatureCode::UART_VERSION)?;
+        let uart_response = dev.send_command(&build_get_command(FeatureCode::UART_VERSION))?;
         let uart_str = parse_string_response(&uart_response)?;
 
         // Get firmware version
-        let fw_response = dev.get_feature(FeatureCode::FW_VERSION)?;
+        let fw_response = dev.send_command(&build_get_command(FeatureCode::FW_VERSION))?;
         let fw_version = Response::parse(&fw_response)?.value().ok_or(
             ProtocolError::UnexpectedResponseType {
                 expected: "Value",
@@ -164,7 +164,7 @@ impl MonitorSession {
         let start = std::time::Instant::now();
 
         let dev = self.device.lock();
-        let response = dev.get_feature(code)?;
+        let response = dev.send_command(&build_get_command(code))?;
         let parsed = Response::parse(&response)?;
 
         let elapsed_ms = start.elapsed().as_millis();
@@ -252,7 +252,7 @@ impl MonitorSession {
         tracing::debug!(feature = %code, "Reading RAW feature bytes");
 
         let dev = self.device.lock();
-        let response = dev.get_feature(code)?;
+        let response = dev.send_command(&build_get_command(code))?;
 
         Ok(response.to_vec())
     }
@@ -269,7 +269,7 @@ impl MonitorSession {
         tracing::debug!(feature = %code, timeout_ms = timeout.as_millis(), "Reading RAW feature bytes");
 
         let dev = self.device.lock();
-        let response = dev.get_feature_with_timeout(code, timeout)?;
+        let response = dev.send_command_with_timeout(&build_get_command(code), timeout)?;
 
         Ok(response.to_vec())
     }
@@ -303,7 +303,7 @@ impl MonitorSession {
         let start = std::time::Instant::now();
 
         let dev = self.device.lock();
-        let response = dev.get_feature(code)?;
+        let response = dev.send_command(&build_get_command(code))?;
         let parsed = Response::parse_with_spec(&response, spec)?;
 
         let elapsed_ms = start.elapsed().as_millis();
@@ -390,7 +390,7 @@ impl MonitorSession {
         }
 
         let dev = self.device.lock();
-        let response = dev.set_feature(code, value)?;
+        let response = dev.send_command(&build_set_command(code, value))?;
         let parsed = Response::parse(&response)?;
 
         let elapsed_ms = start.elapsed().as_millis();

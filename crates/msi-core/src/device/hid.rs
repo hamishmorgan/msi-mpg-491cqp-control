@@ -1,12 +1,20 @@
 //! HID device wrapper for MSI monitors
+//!
+//! This module provides low-level USB HID communication. It is intentionally
+//! unaware of the protocol or feature abstractions - it just sends and receives
+//! raw byte buffers.
 
 use super::{DeviceError, Info, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
-use crate::features::FeatureCode;
-use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
 use std::time::Duration;
 
 /// Result type for device operations
 pub type Result<T> = std::result::Result<T, DeviceError>;
+
+/// HID report size (1 byte report ID + 64 bytes payload)
+pub const HID_REPORT_SIZE: usize = 65;
+
+/// Report ID for MSI monitor commands
+pub const REPORT_ID: u8 = 0x01;
 
 /// Default read timeout in milliseconds
 pub const DEFAULT_READ_TIMEOUT_MS: u32 = 1000;
@@ -103,73 +111,48 @@ impl HidDevice {
         })
     }
 
-    /// Send GET command and read response
+    /// Send a command and read the response
+    ///
+    /// This is the primary method for communicating with the device.
+    /// Use `protocol::build_get_command` or `protocol::build_set_command` to
+    /// construct the command buffer.
     ///
     /// # Errors
     ///
-    /// - `Timeout` if no response received within 1 second
+    /// - `Timeout` if no response received within default timeout (1 second)
     /// - `Disconnected` if the device is no longer available
     /// - `Hid` for other USB HID communication failures
     ///
     /// # Example
     /// ```no_run
     /// # use msi_core::device::HidDevice;
+    /// # use msi_core::protocol::build_get_command;
     /// # use msi_core::features::FeatureCode;
-    /// # let mut device = HidDevice::open(0x1462, 0x3FA4).unwrap();
-    /// let response = device.get_feature(FeatureCode::BRIGHTNESS).unwrap();
+    /// # let device = HidDevice::open(0x1462, 0x3FA4).unwrap();
+    /// let command = build_get_command(FeatureCode::BRIGHTNESS);
+    /// let response = device.send_command(&command).unwrap();
     /// ```
-    pub fn get_feature(&self, feature: FeatureCode) -> Result<[u8; HID_REPORT_SIZE]> {
-        self.get_feature_with_timeout(feature, DEFAULT_READ_TIMEOUT)
+    pub fn send_command(&self, command: &[u8; HID_REPORT_SIZE]) -> Result<[u8; HID_REPORT_SIZE]> {
+        self.send_command_with_timeout(command, DEFAULT_READ_TIMEOUT)
     }
 
-    /// Send GET command and read response with custom timeout
+    /// Send a command and read the response with custom timeout
     ///
     /// # Errors
     ///
     /// - `Timeout` if no response received within specified duration
     /// - `Disconnected` if the device is no longer available
     /// - `Hid` for other USB HID communication failures
-    pub fn get_feature_with_timeout(
+    pub fn send_command_with_timeout(
         &self,
-        feature: FeatureCode,
+        command: &[u8; HID_REPORT_SIZE],
         timeout: Duration,
     ) -> Result<[u8; HID_REPORT_SIZE]> {
-        let command = build_get_command(feature);
-
-        tracing::debug!("Sending GET command for feature: {}", feature);
-
         // Write command - this will fail with HidError if device is disconnected
-        self.write_command(&command)?;
+        self.write_command(command)?;
 
         // Read response with custom timeout
         self.read_response_with_timeout(timeout)
-    }
-
-    /// Send SET command and read response
-    ///
-    /// # Errors
-    ///
-    /// - `Timeout` if no response received within 1 second
-    /// - `Disconnected` if the device is no longer available
-    /// - `Hid` for other USB HID communication failures
-    ///
-    /// # Example
-    /// ```no_run
-    /// # use msi_core::device::HidDevice;
-    /// # use msi_core::features::FeatureCode;
-    /// # let mut device = HidDevice::open(0x1462, 0x3FA4).unwrap();
-    /// device.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
-    /// ```
-    pub fn set_feature(&self, feature: FeatureCode, value: u16) -> Result<[u8; HID_REPORT_SIZE]> {
-        let command = build_set_command(feature, value);
-
-        tracing::debug!("Sending SET command for feature: {}={}", feature, value);
-
-        // Write command - this will fail with HidError if device is disconnected
-        self.write_command(&command)?;
-
-        // Read response (acknowledgment or error)
-        self.read_response()
     }
 
     /// Write a command to the device
@@ -188,14 +171,6 @@ impl HidDevice {
                 }
             }
         }
-    }
-
-    /// Read a response from the device with default timeout
-    ///
-    /// Returns `Timeout` if no data received within DEFAULT_READ_TIMEOUT.
-    /// Returns `Disconnected` if the underlying HID error indicates disconnection.
-    fn read_response(&self) -> Result<[u8; HID_REPORT_SIZE]> {
-        self.read_response_with_timeout(DEFAULT_READ_TIMEOUT)
     }
 
     /// Read a response from the device with custom timeout
