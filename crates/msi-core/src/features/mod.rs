@@ -6,12 +6,10 @@
 //! - `FeatureGroup` - Groups of related features
 //! - `FeatureRegistry` - Lookup and query features
 //! - `Constraint` - Validation rules for feature values
-//! - `Encoding` - Wire format encoding/decoding
-//! - `ValueSpec` - Unified value specification
+//! - `ValueSpec` - Unified value specification (handles encoding/decoding)
 
 pub mod code;
 pub mod definitions;
-pub mod encoding;
 pub mod groups;
 pub mod registry;
 pub mod spec;
@@ -20,7 +18,6 @@ pub mod value;
 
 // Re-export core types
 pub use code::FeatureCode;
-pub use encoding::Encoding;
 pub use registry::{FEATURE_GROUPS, FEATURE_REGISTRY, FeatureRegistry};
 pub use spec::ValueSpec;
 pub use types::{

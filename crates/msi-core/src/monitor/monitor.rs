@@ -269,14 +269,14 @@ impl Monitor {
     pub fn get_feature_decoded(&self, code: FeatureCode) -> Result<(AnyValue, Vec<u8>)> {
         let feature = FEATURE_REGISTRY.get(&code);
         let feature_name = feature.map(|f| f.name).unwrap_or("unknown");
-        let spec = feature.map(|f| f.spec()).unwrap_or(ValueSpec::Raw);
+        let spec = feature.map(|f| f.spec()).unwrap_or(&ValueSpec::Raw);
 
         tracing::debug!(feature = %code, name = feature_name, spec = ?spec, "Reading feature (decoded)");
         let start = std::time::Instant::now();
 
         let dev = self.device.lock();
         let response = dev.get_feature(code)?;
-        let parsed = Response::parse_with_spec(&response, &spec)?;
+        let parsed = Response::parse_with_spec(&response, spec)?;
 
         let elapsed_ms = start.elapsed().as_millis();
 

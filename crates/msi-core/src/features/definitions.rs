@@ -5,7 +5,7 @@
 //! encoding, and any dependencies on other features.
 
 use super::types::{Category, Feature, FeatureGroupId, LockCondition, PRO_MODE_LOCKED_VALUES};
-use crate::features::{Constraint, Encoding, FeatureCode};
+use crate::features::{Constraint, FeatureCode, ValueSpec};
 
 /// Create the complete feature list
 ///
@@ -26,7 +26,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false, // Write capability untested but likely supported
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::SERIAL_NUMBER,
@@ -38,7 +38,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::String,
+            spec: ValueSpec::String,
         },
         Feature {
             code: FeatureCode::SERIAL_NUMBER_CHK,
@@ -50,7 +50,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::StringWithChecksum,
+            spec: ValueSpec::ChecksummedString,
         },
         Feature {
             code: FeatureCode::UART_VERSION,
@@ -62,7 +62,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Base208,
+            spec: ValueSpec::Base208,
         },
         Feature {
             code: FeatureCode::FW_VERSION,
@@ -74,7 +74,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Raw,
         },
         Feature {
             code: FeatureCode::CUR_MODE,
@@ -86,7 +86,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Raw,
         },
         Feature {
             code: FeatureCode::DISPLAY_CONTROLLER_ID,
@@ -98,7 +98,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::String,
+            spec: ValueSpec::String,
         },
         Feature {
             code: FeatureCode::FREESYNC_STATUS,
@@ -110,7 +110,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Raw,
         },
         Feature {
             code: FeatureCode::HDR_STATUS,
@@ -122,7 +122,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Raw,
         },
         // ====================================================================
         // Display Settings
@@ -137,7 +137,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Percentage,
         },
         Feature {
             code: FeatureCode::CONTRAST,
@@ -153,7 +153,7 @@ pub fn create_feature_list() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Percentage,
         },
         Feature {
             code: FeatureCode::SHARPNESS,
@@ -165,7 +165,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Bounded { min: 0, max: 5 },
         },
         Feature {
             code: FeatureCode::COLOR_TEMPERATURE,
@@ -184,7 +184,10 @@ pub fn create_feature_list() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["Cool", "Normal", "Warm", "Customization"],
+            },
         },
         Feature {
             code: FeatureCode::COLOR_R,
@@ -200,7 +203,7 @@ pub fn create_feature_list() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Percentage,
         },
         Feature {
             code: FeatureCode::COLOR_G,
@@ -216,7 +219,7 @@ pub fn create_feature_list() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Percentage,
         },
         Feature {
             code: FeatureCode::COLOR_B,
@@ -232,7 +235,7 @@ pub fn create_feature_list() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Percentage,
         },
         // ====================================================================
         // Gaming Features
@@ -250,7 +253,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3, 4, 5],
+                names: &["User", "FPS", "Racing", "RTS", "RPG", "Premium Color"],
+            },
         },
         Feature {
             code: FeatureCode::BLACK_EQUALIZER,
@@ -262,7 +268,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Bounded { min: 0, max: 20 },
         },
         Feature {
             code: FeatureCode::RESPONSE_TIME,
@@ -277,7 +283,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Normal", "Fast", "Fastest"],
+            },
         },
         Feature {
             code: FeatureCode::MOTION_BLUR_FREE,
@@ -289,7 +298,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::HDCR,
@@ -301,7 +310,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::FPS_COUNTER,
@@ -313,7 +322,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::FPS_COUNTER_POSITION,
@@ -328,7 +337,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
+            },
         },
         Feature {
             code: FeatureCode::GAME_TIMER,
@@ -350,7 +362,17 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::GameTimer),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 3000, 3001, 3002, 3003, 3004],
+                names: &[
+                    "Off",
+                    "Top-Left",
+                    "Top-Right",
+                    "Bottom-Left",
+                    "Bottom-Right",
+                    "Center",
+                ],
+            },
         },
         Feature {
             code: FeatureCode::CROSSHAIR,
@@ -367,7 +389,12 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::Crosshair),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3, 4, 5, 6],
+                names: &[
+                    "Off", "Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6",
+                ],
+            },
         },
         Feature {
             code: FeatureCode::CROSSHAIR_COLOR,
@@ -382,7 +409,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::Crosshair),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["White", "Red", "Auto"],
+            },
         },
         Feature {
             code: FeatureCode::ADAPTIVE_SYNC,
@@ -394,7 +424,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::ASPECT_RATIO,
@@ -409,7 +439,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3, 6],
+                names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
+            },
         },
         Feature {
             code: FeatureCode::AI_VISION,
@@ -424,7 +457,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3, 4],
+                names: &["Off", "Normal", "Strong", "Strongest", "AI"],
+            },
         },
         // ====================================================================
         // Professional Color & Display
@@ -451,7 +487,19 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3, 4, 5, 6, 7],
+                names: &[
+                    "User",
+                    "Anti-Blue",
+                    "Movie",
+                    "Office",
+                    "sRGB",
+                    "Adobe RGB",
+                    "Display P3",
+                    "Eco",
+                ],
+            },
         },
         Feature {
             code: FeatureCode::EYE_CARE,
@@ -463,7 +511,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::CONTRAST_ENHANCE,
@@ -475,7 +523,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Bounded { min: 0, max: 4 },
         },
         Feature {
             code: FeatureCode::DISPLAY_HDR,
@@ -487,7 +535,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         // ====================================================================
         // Video Input Features
@@ -505,7 +553,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::InputSource),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+            },
         },
         Feature {
             code: FeatureCode::AUTO_SCAN,
@@ -517,7 +568,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::InputSource),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::PIP_PBP_MODE,
@@ -532,7 +583,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Off", "PIP", "PBP"],
+            },
         },
         Feature {
             code: FeatureCode::PIP_SOURCE,
@@ -547,7 +601,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+            },
         },
         Feature {
             code: FeatureCode::PIP_SIZE,
@@ -562,7 +619,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Small", "Medium", "Large"],
+            },
         },
         Feature {
             code: FeatureCode::PIP_LOCATION,
@@ -577,7 +637,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 4],
+                names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
+            },
         },
         Feature {
             code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
@@ -592,7 +655,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
+            },
         },
         Feature {
             code: FeatureCode::PBP_SPLIT,
@@ -607,7 +673,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[1],
+                names: &["50/50"],
+            },
         },
         // ====================================================================
         // Power & Connectivity
@@ -622,7 +691,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::DEEP_SLEEP,
@@ -634,7 +703,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::HDMI_CEC,
@@ -646,7 +715,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::HDMI_21_FEATURES,
@@ -658,7 +727,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         // ====================================================================
         // OSD Settings
@@ -673,7 +742,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Bounded { min: 0, max: 5 },
         },
         Feature {
             code: FeatureCode::OSD_TIMEOUT,
@@ -688,7 +757,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[5, 10, 15, 20, 25, 30],
+                names: &["5s", "10s", "15s", "20s", "25s", "30s"],
+            },
         },
         // ====================================================================
         // KVM Features
@@ -706,7 +778,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
         },
         Feature {
             code: FeatureCode::HDMI1_KVM,
@@ -721,7 +796,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
         },
         Feature {
             code: FeatureCode::HDMI2_KVM,
@@ -736,7 +814,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
         },
         Feature {
             code: FeatureCode::DP_KVM,
@@ -751,7 +832,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Auto", "Upstream", "Type-C"],
+            },
         },
         // ====================================================================
         // Audio Features
@@ -769,7 +853,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["HDMI1", "HDMI2", "DP", "Type-C"],
+            },
         },
         Feature {
             code: FeatureCode::AUDIO_VOLUME,
@@ -781,7 +868,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Percentage,
         },
         // ====================================================================
         // RGB/LED Features
@@ -796,7 +883,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::MYSTIC_LIGHT_MODE,
@@ -808,7 +895,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Bounded { min: 0, max: 11 },
         },
         Feature {
             code: FeatureCode::RGB_BRIGHTNESS,
@@ -820,7 +907,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Bounded { min: 0, max: 11 },
         },
         Feature {
             code: FeatureCode::LOCAL_DIMMING,
@@ -835,7 +922,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 11],
+                names: &["Off", "On", "Custom"],
+            },
         },
         // ====================================================================
         // OLED Protection Features
@@ -850,7 +940,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: true, // Mark read-only to prevent accidental access
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Raw,
         },
         Feature {
             code: FeatureCode::PIXEL_SHIFT,
@@ -865,7 +955,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Slow", "Normal", "Fast"],
+            },
         },
         Feature {
             code: FeatureCode::MULTI_LOGO_DETECTION,
@@ -877,7 +970,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiLogoDetection),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
@@ -892,7 +985,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiLogoDetection),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1],
+                names: &["Level 1", "Level 2"],
+            },
         },
         Feature {
             code: FeatureCode::LOGO_DETECTION,
@@ -907,7 +1003,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::LogoProtection),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 1000, 1001, 1002],
+                names: &["Off", "On", "Low", "Medium", "High"],
+            },
         },
         Feature {
             code: FeatureCode::BOUNDARY_DETECTION,
@@ -922,7 +1021,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::BoundaryProtection),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 1000, 1001, 1002],
+                names: &["Off", "On", "Low", "Medium", "High"],
+            },
         },
         Feature {
             code: FeatureCode::TASKBAR_DETECTION,
@@ -934,7 +1036,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: Some(FeatureGroupId::TaskbarProtection),
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         // ====================================================================
         // Additional validated features from Windows capture
@@ -952,7 +1054,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2],
+                names: &["Mode0", "Mode1", "Mode2"],
+            },
         },
         Feature {
             code: FeatureCode::ALARM_CLOCK,
@@ -972,7 +1077,15 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[
+                    0, 1000, 1001, 2000, 2001, 3000, 3001, 3002, 3003, 3004, 3005, 3006,
+                ],
+                names: &[
+                    "Off", "Timer1-0", "Timer1-1", "Timer2-0", "Timer2-1", "Timer3-0", "Timer3-1",
+                    "Timer3-2", "Timer3-3", "Timer3-4", "Timer3-5", "Timer3-6",
+                ],
+            },
         },
         Feature {
             code: FeatureCode::UNKNOWN_66,
@@ -987,7 +1100,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[1],
+                names: &["Value1"],
+            },
         },
         Feature {
             code: FeatureCode::UNKNOWN_6E,
@@ -1002,7 +1118,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 1, 2, 3],
+                names: &["Value0", "Value1", "Value2", "Value3"],
+            },
         },
         Feature {
             code: FeatureCode::TYPEC_PD_CHARGE,
@@ -1014,7 +1133,7 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Boolean,
         },
         Feature {
             code: FeatureCode::UNKNOWN_93,
@@ -1029,7 +1148,10 @@ pub fn create_feature_list() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
-            encoding: Encoding::Decimal,
+            spec: ValueSpec::Enum {
+                values: &[0, 5, 11],
+                names: &["Mode0", "Mode5", "Mode11"],
+            },
         },
     ]
 }

@@ -10,7 +10,7 @@
 //! - `Feature` - Complete feature definition with metadata
 
 use crate::error::{MonitorError, Result};
-use crate::features::{Constraint, Encoding, FeatureCode, ValueSpec};
+use crate::features::{Constraint, FeatureCode, ValueSpec};
 
 /// Feature category for organization and display grouping
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -175,8 +175,8 @@ pub struct Feature {
     pub group: Option<FeatureGroupId>,
     /// Condition under which this feature becomes locked (read-only due to another setting)
     pub locked_when: LockCondition,
-    /// How this feature's value is encoded on the wire
-    pub encoding: Encoding,
+    /// Value specification for encoding/decoding wire format
+    pub spec: ValueSpec,
 }
 
 impl Feature {
@@ -209,50 +209,10 @@ impl Feature {
 
     /// Get the value specification for this feature
     ///
-    /// This derives a [`ValueSpec`] from the feature's constraint and encoding,
-    /// providing a unified view of how the value should be handled.
-    pub fn spec(&self) -> ValueSpec {
-        // First check encoding for type hints
-        match self.encoding {
-            Encoding::String => return ValueSpec::String,
-            Encoding::StringWithChecksum => return ValueSpec::ChecksummedString,
-            Encoding::Base208 => return ValueSpec::Base208,
-            Encoding::Triple => {
-                // Get bounds from constraint if Range, otherwise default to 0-100
-                let (min, max) = match &self.constraint {
-                    Constraint::Range { min, max } => (*min, *max),
-                    _ => (0, 100),
-                };
-                return ValueSpec::Triple { min, max };
-            }
-            Encoding::RawBytes => return ValueSpec::Raw,
-            // For Decimal, AlarmTime, Alarm4x - fall through to constraint-based logic
-            _ => {}
-        }
-
-        // Derive from constraint
-        match &self.constraint {
-            Constraint::Range { min: 0, max: 100 } => ValueSpec::Percentage,
-            Constraint::Range { min, max } => ValueSpec::Bounded {
-                min: *min,
-                max: *max,
-            },
-            Constraint::Enum { values, names } => ValueSpec::Enum { values, names },
-            Constraint::EnumWithDisabled { values, names, .. } => {
-                // For now, treat as regular enum (UI can handle disabled separately)
-                ValueSpec::Enum { values, names }
-            }
-            Constraint::Boolean => ValueSpec::Boolean,
-            Constraint::Any => {
-                // Check encoding for hints
-                match self.encoding {
-                    Encoding::Base208 => ValueSpec::Base208,
-                    Encoding::String => ValueSpec::String,
-                    Encoding::StringWithChecksum => ValueSpec::ChecksummedString,
-                    _ => ValueSpec::Raw,
-                }
-            }
-        }
+    /// Returns the feature's [`ValueSpec`], which defines how the value
+    /// is encoded/decoded on the wire and its type constraints.
+    pub fn spec(&self) -> &ValueSpec {
+        &self.spec
     }
 }
 
