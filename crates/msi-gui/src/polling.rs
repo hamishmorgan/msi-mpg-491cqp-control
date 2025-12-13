@@ -21,7 +21,7 @@
 
 use crate::state::{AppState, IoCommand, IoResponse};
 use dioxus::prelude::*;
-use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
+use msi_core::catalog::Catalog;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -99,8 +99,12 @@ fn send_feature_command(
     name: &str,
     value: u16,
 ) {
+    let catalog = Catalog::new();
+    let groups = catalog.default_feature_groups();
+    let registry = catalog.default_feature_registry();
+
     // First, check if this is a sub-feature by searching all groups
-    for group in FEATURE_GROUPS.values() {
+    for group in groups.values() {
         if !group.sub_features.is_empty() {
             for sub_feature in &group.sub_features {
                 let sub_name = format!("{}_{}", group.name, sub_feature.name);
@@ -118,7 +122,7 @@ fn send_feature_command(
     }
 
     // Not a sub-feature, try regular feature
-    if let Some(feature) = FEATURE_REGISTRY.get_by_name(name) {
+    if let Some(feature) = registry.get_by_name(name) {
         state.write().set_loading(name.to_string());
         let _ = cmd_tx.send(IoCommand::SetFeature {
             code: feature.code,

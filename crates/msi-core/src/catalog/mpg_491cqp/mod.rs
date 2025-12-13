@@ -13,7 +13,7 @@ use std::collections::HashMap;
 use std::sync::LazyLock;
 
 /// USB Vendor ID for MSI
-pub const VID: u16 = 0x1462;
+const VID: u16 = 0x1462;
 
 /// USB Product ID for MSI MPG 491CQP
 pub const PID: u16 = 0x3FA4;

@@ -2,8 +2,9 @@
 
 use comfy_table::{Attribute, Cell, Color, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
-use msi_core::features::{Category, FEATURE_REGISTRY, ValueSpec};
+use msi_core::features::{Category, ValueSpec};
 use msi_core::monitor::Monitor;
 
 use crate::output::{display_composite_group, output_features_json};
@@ -47,6 +48,7 @@ pub fn cmd_features(
     no_color: bool,
     json_output: bool,
 ) -> Result<()> {
+    let registry = Catalog::new().default_feature_registry();
     let mut features = if let Some(cat_str) = category_filter {
         let category = match cat_str.to_lowercase().as_str() {
             "display" => Category::Display,
@@ -66,9 +68,9 @@ pub fn cmd_features(
                 )));
             }
         };
-        FEATURE_REGISTRY.by_category(category)
+        registry.by_category(category)
     } else {
-        FEATURE_REGISTRY.all().iter().collect()
+        registry.all().iter().collect()
     };
 
     // Filter by read/write status
@@ -132,7 +134,7 @@ pub fn cmd_features(
             processed_groups.insert(group_id);
 
             // Get the group from registry
-            if let Some(group) = msi_core::features::FEATURE_GROUPS.get(&group_id)
+            if let Some(group) = Catalog::new().default_feature_groups().get(&group_id)
                 && !group.sub_features.is_empty()
             {
                 // This is a composite feature group - show sub-features instead
