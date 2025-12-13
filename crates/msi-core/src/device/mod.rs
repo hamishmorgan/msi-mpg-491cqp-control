@@ -18,6 +18,6 @@ pub use info::Info;
 pub use manufacturer_name::ManufacturerName;
 pub use product_id::ProductId;
 pub use product_name::ProductName;
-pub use report::{HID_REPORT_SIZE, REPORT_ID, Report, ReportBuilder};
+pub use report::{HID_REPORT_SIZE, Report, ReportBuilder};
 pub use serial_number::SerialNumber;
 pub use vendor_id::VendorId;

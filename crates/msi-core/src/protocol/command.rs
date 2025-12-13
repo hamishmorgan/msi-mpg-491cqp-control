@@ -1,7 +1,16 @@
-//! Command building for USB HID protocol
+//! Command building for MSI monitor USB HID protocol
+//!
+//! This module contains the MSI-specific protocol framing. The report ID,
+//! command prefixes, and terminator are all specific to MSI monitors.
 
 use crate::device::{HID_REPORT_SIZE, Report};
 use crate::features::{FeatureCode, ValueSpec};
+
+/// Report ID for MSI monitor commands
+///
+/// This is the HID report ID used by MSI monitors. Different devices
+/// may use different report IDs.
+pub const REPORT_ID: u8 = 0x01;
 
 /// Command terminator
 const TERMINATOR: u8 = b'\r';
@@ -28,6 +37,7 @@ const SET_PREFIX: &[u8] = b"5b";
 /// ```
 pub fn build_get_command(feature: FeatureCode) -> Report {
     let builder = Report::builder()
+        .write_byte(REPORT_ID)
         .write_bytes(GET_PREFIX)
         .write_bytes(&feature.encode())
         .write_byte(TERMINATOR);
@@ -69,6 +79,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
     };
 
     let builder = Report::builder()
+        .write_byte(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
         .write_bytes(value_str.as_bytes())
@@ -117,13 +128,14 @@ pub fn build_set_command_with_spec(
     // Encode the value using the specification
     let encoded = spec.encode_u16(value)?;
 
-    // Check if encoded value fits (prefix + code + value + terminator)
+    // Check if encoded value fits (report ID + prefix + code + value + terminator)
     // Position after report ID (1) + SET prefix (2) + feature code (5) = 8
     if 8 + encoded.len() + 1 > HID_REPORT_SIZE {
         return None;
     }
 
     let builder = Report::builder()
+        .write_byte(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
         .write_bytes(&encoded)
@@ -142,8 +154,8 @@ pub fn build_set_command_with_spec(
 
 #[cfg(test)]
 mod tests {
+    use super::REPORT_ID;
     use super::*;
-    use crate::device::REPORT_ID;
 
     #[test]
     fn test_build_get_command() {
