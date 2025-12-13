@@ -85,15 +85,14 @@ impl HidDevice {
         let info = self.device.get_device_info()?;
 
         let manufacturer =
-            ManufacturerName::try_new(info.manufacturer_string().unwrap_or("Unknown").to_string())
-                .unwrap_or_else(|_| ManufacturerName::try_new("Unknown".to_string()).unwrap());
+            ManufacturerName::new(info.manufacturer_string().unwrap_or("Unknown").to_string())
+                .unwrap_or_else(|| ManufacturerName::new_unchecked("Unknown"));
 
-        let product = ProductName::try_new(info.product_string().unwrap_or("Unknown").to_string())
-            .unwrap_or_else(|_| ProductName::try_new("Unknown".to_string()).unwrap());
+        let product = ProductName::new(info.product_string().unwrap_or("Unknown").to_string())
+            .unwrap_or_else(|| ProductName::new_unchecked("Unknown"));
 
-        let serial_number =
-            SerialNumber::try_new(info.serial_number().unwrap_or("N/A").to_string())
-                .unwrap_or_else(|_| SerialNumber::try_new("N/A".to_string()).unwrap());
+        let serial_number = SerialNumber::new(info.serial_number().unwrap_or("N/A").to_string())
+            .unwrap_or_else(|| SerialNumber::new_unchecked("N/A"));
 
         Ok(Info {
             vendor_id: VendorId::new(info.vendor_id()),
