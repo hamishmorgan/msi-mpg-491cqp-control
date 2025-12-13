@@ -12,3 +12,8 @@ rustflags = ["-L", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib"
 # rustdocflags are needed for doctests which compile independently
 [build]
 rustdocflags = ["-L", "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/lib"]
+
+# Convenience aliases
+[alias]
+lint = "clippy --all-targets --all-features"
+ci = "clippy --all-targets --all-features -- -D warnings"
