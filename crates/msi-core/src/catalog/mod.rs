@@ -35,9 +35,6 @@ use crate::error::{Error, Result};
 
 pub use definition::Definition;
 
-/// All known monitor definitions (compile-time constant)
-static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
-
 // =============================================================================
 // Catalog type
 // =============================================================================
@@ -71,10 +68,15 @@ pub struct Catalog {
 }
 
 impl Catalog {
+    /// All known monitor definitions
+    ///
+    /// To add a new monitor, add its definition here.
+    const ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
+
     /// Create a new catalog with all known monitor definitions
     pub fn new() -> Self {
         Self {
-            definitions: ALL_DEFINITIONS,
+            definitions: Self::ALL_DEFINITIONS,
         }
     }
 
