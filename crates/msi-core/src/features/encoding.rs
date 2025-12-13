@@ -3,140 +3,17 @@
 //! Specifies how feature values are encoded/decoded on the USB HID protocol.
 //!
 //! NOTE: This module is being migrated to the new `values` module.
-//! - `ChecksummedString` here duplicates `values::ChecksummedString`
+//! - `ChecksummedString` is now in `values::ChecksummedString`
 //! - `DecodedValue` will eventually be replaced by `values::AnyValue`
 //! - `Encoding` will be replaced by `features::ValueSpec`
 
 use crate::encoding::base208;
+use crate::values::{ChecksummedString, Value};
 use std::fmt;
 
-/// A string with an associated checksum byte.
-///
-/// DEPRECATED: Prefer `crate::values::ChecksummedString` for new code.
-/// This duplicate exists for backward compatibility with `DecodedValue`.
-///
-/// The checksum is computed as the sum of ASCII bytes modulo 256.
-/// This type stores both the string content and the received checksum,
-/// allowing validation to be performed lazily.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ChecksummedString {
-    /// The string content
-    content: String,
-    /// The received checksum byte
-    received_checksum: u8,
-}
-
-impl ChecksummedString {
-    /// Create a new checksummed string from content and received checksum
-    pub fn new(content: String, received_checksum: u8) -> Self {
-        Self {
-            content,
-            received_checksum,
-        }
-    }
-
-    /// Create a checksummed string by computing the checksum from content
-    pub fn from_content(content: String) -> Self {
-        let checksum = Self::compute_checksum(content.as_bytes());
-        Self {
-            content,
-            received_checksum: checksum,
-        }
-    }
-
-    /// Parse from wire bytes: string bytes followed by 1-byte checksum
-    pub fn from_wire(bytes: &[u8]) -> Self {
-        if bytes.is_empty() {
-            return Self::new(String::new(), 0);
-        }
-
-        let (string_bytes, checksum_byte) = bytes.split_at(bytes.len().saturating_sub(1));
-        let received_checksum = checksum_byte.first().copied().unwrap_or(0);
-
-        // Filter to printable ASCII
-        let content: String = string_bytes
-            .iter()
-            .filter(|&&b| b != 0 && b != b'\r')
-            .filter_map(|&b| {
-                if b.is_ascii_graphic() || b == b' ' {
-                    Some(b as char)
-                } else {
-                    None
-                }
-            })
-            .collect();
-
-        let result = Self::new(content, received_checksum);
-
-        // Log warning if checksum doesn't match
-        if !result.is_valid() {
-            tracing::warn!(
-                "Checksum mismatch for '{}': expected {}, got {}",
-                result.content,
-                result.expected_checksum(),
-                result.received_checksum
-            );
-        }
-
-        result
-    }
-
-    /// Compute checksum for a byte slice: sum of bytes mod 256
-    pub fn compute_checksum(bytes: &[u8]) -> u8 {
-        bytes.iter().fold(0u8, |acc, &b| acc.wrapping_add(b))
-    }
-
-    /// Get the string content
-    pub fn as_str(&self) -> &str {
-        &self.content
-    }
-
-    /// Get the received checksum
-    pub fn received_checksum(&self) -> u8 {
-        self.received_checksum
-    }
-
-    /// Compute the expected checksum from the content
-    pub fn expected_checksum(&self) -> u8 {
-        Self::compute_checksum(self.content.as_bytes())
-    }
-
-    /// Check if the received checksum matches the expected checksum
-    pub fn is_valid(&self) -> bool {
-        self.received_checksum == self.expected_checksum()
-    }
-
-    /// Encode to wire format: content bytes followed by checksum byte
-    pub fn to_wire(&self) -> Vec<u8> {
-        let mut bytes = self.content.as_bytes().to_vec();
-        bytes.push(self.expected_checksum());
-        bytes
-    }
-
-    /// Consume and return the inner string
-    pub fn into_string(self) -> String {
-        self.content
-    }
-}
-
-impl fmt::Display for ChecksummedString {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let status = if self.is_valid() { "✓" } else { "✗" };
-        write!(
-            f,
-            "{} [chk: {} {}]",
-            self.content, self.received_checksum, status
-        )
-    }
-}
-
-impl AsRef<str> for ChecksummedString {
-    fn as_ref(&self) -> &str {
-        &self.content
-    }
-}
-
 /// Decoded value from wire format
+///
+/// DEPRECATED: Prefer `crate::values::AnyValue` for new code.
 #[derive(Debug, Clone, PartialEq)]
 pub enum DecodedValue {
     /// Numeric value (from Decimal, Base208, AlarmTime)
@@ -347,7 +224,7 @@ impl Encoding {
 
             Self::StringWithChecksum => {
                 // String followed by 1-byte checksum
-                let cs = ChecksummedString::from_wire(bytes);
+                let cs = ChecksummedString::from_wire_bytes(bytes);
                 DecodedValue::ChecksummedString(cs)
             }
 
@@ -470,6 +347,21 @@ impl Encoding {
     }
 }
 
+impl fmt::Display for Encoding {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::RawBytes => write!(f, "RawBytes"),
+            Self::Decimal => write!(f, "Decimal"),
+            Self::Base208 => write!(f, "Base208"),
+            Self::String => write!(f, "String"),
+            Self::StringWithChecksum => write!(f, "StringWithChecksum"),
+            Self::Triple => write!(f, "Triple"),
+            Self::AlarmTime => write!(f, "AlarmTime"),
+            Self::Alarm4x => write!(f, "Alarm4x"),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -569,16 +461,14 @@ mod tests {
 
     #[test]
     fn decode_string_with_checksum() {
-        // Serial "FA8T034100037" has checksum sum of bytes mod 256
-        // F(70) + A(65) + 8(56) + T(84) + 0(48) + 3(51) + 4(52) + 1(49) + 0(48) + 0(48) + 0(48) + 3(51) + 7(55) = 725
-        // 725 mod 256 = 213 = 0xD5
+        // Serial "FA8T034100037" has checksum 0xD5
         let bytes = b"FA8T034100037\xD5";
         let result = Encoding::StringWithChecksum.decode(bytes);
 
         // as_string still works
         assert_eq!(result.as_string(), Some("FA8T034100037"));
 
-        // But we also get the checksummed string variant
+        // Checksum should be valid
         let cs = result.as_checksummed_string().unwrap();
         assert_eq!(cs.as_str(), "FA8T034100037");
         assert_eq!(cs.received_checksum(), 0xD5);
@@ -683,76 +573,6 @@ mod tests {
         assert_eq!(Encoding::Triple.encode_string("test"), None);
         assert_eq!(Encoding::AlarmTime.encode_string("test"), None);
         assert_eq!(Encoding::Alarm4x.encode_string("test"), None);
-    }
-
-    // ========================================================================
-    // ChecksummedString tests
-    // ========================================================================
-
-    #[test]
-    fn checksummed_string_compute_checksum() {
-        assert_eq!(ChecksummedString::compute_checksum(b""), 0);
-        assert_eq!(ChecksummedString::compute_checksum(b"A"), 65); // 0x41
-        assert_eq!(ChecksummedString::compute_checksum(b"hello"), 20); // 532 mod 256
-
-        // Real serial number checksum
-        assert_eq!(ChecksummedString::compute_checksum(b"FA8T034100037"), 0xD5);
-    }
-
-    #[test]
-    fn checksummed_string_from_content() {
-        let cs = ChecksummedString::from_content("hello".to_string());
-        assert_eq!(cs.as_str(), "hello");
-        assert_eq!(cs.received_checksum(), 20);
-        assert_eq!(cs.expected_checksum(), 20);
-        assert!(cs.is_valid());
-    }
-
-    #[test]
-    fn checksummed_string_from_wire() {
-        // Valid checksum
-        let cs = ChecksummedString::from_wire(b"hello\x14");
-        assert_eq!(cs.as_str(), "hello");
-        assert_eq!(cs.received_checksum(), 0x14);
-        assert!(cs.is_valid());
-
-        // Invalid checksum
-        let cs = ChecksummedString::from_wire(b"hello\xFF");
-        assert_eq!(cs.as_str(), "hello");
-        assert_eq!(cs.received_checksum(), 0xFF);
-        assert!(!cs.is_valid());
-    }
-
-    #[test]
-    fn checksummed_string_to_wire() {
-        let cs = ChecksummedString::from_content("hello".to_string());
-        assert_eq!(cs.to_wire(), b"hello\x14".to_vec());
-    }
-
-    #[test]
-    fn checksummed_string_display() {
-        let valid = ChecksummedString::from_content("hello".to_string());
-        assert_eq!(format!("{}", valid), "hello [chk: 20 ✓]");
-
-        let invalid = ChecksummedString::new("hello".to_string(), 0xFF);
-        assert_eq!(format!("{}", invalid), "hello [chk: 255 ✗]");
-    }
-
-    #[test]
-    fn checksummed_string_empty() {
-        let cs = ChecksummedString::from_wire(b"");
-        assert_eq!(cs.as_str(), "");
-        assert_eq!(cs.received_checksum(), 0);
-        assert!(cs.is_valid()); // Empty string has checksum 0
-    }
-
-    #[test]
-    fn checksummed_string_single_byte() {
-        // Just the checksum byte, no string content
-        let cs = ChecksummedString::from_wire(b"\x00");
-        assert_eq!(cs.as_str(), "");
-        assert_eq!(cs.received_checksum(), 0);
-        assert!(cs.is_valid());
     }
 
     // ========================================================================
@@ -979,5 +799,12 @@ mod tests {
         let raw = [0x30, 0x30, 0x9B]; // 0, 0, 107
         let decoded = Encoding::Base208.decode(&raw);
         assert_eq!(decoded.as_u16(), Some(107));
+    }
+
+    #[test]
+    fn encoding_display() {
+        assert_eq!(format!("{}", Encoding::Decimal), "Decimal");
+        assert_eq!(format!("{}", Encoding::String), "String");
+        assert_eq!(format!("{}", Encoding::Base208), "Base208");
     }
 }

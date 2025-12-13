@@ -22,7 +22,7 @@ use crate::values::{
 /// - Basic text representation
 ///
 /// UI-specific rendering is handled by each UI layer.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub enum ValueSpec {
     /// Percentage 0-100, displayed as "X%"
     Percentage,
@@ -52,6 +52,7 @@ pub enum ValueSpec {
     Base208,
 
     /// Raw bytes, no interpretation (fallback/unknown)
+    #[default]
     Raw,
 }
 
@@ -290,12 +291,6 @@ impl ValueSpec {
         }
     }
 
-}
-
-impl Default for ValueSpec {
-    fn default() -> Self {
-        Self::Raw
-    }
 }
 
 #[cfg(test)]
