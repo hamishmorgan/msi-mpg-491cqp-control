@@ -1,6 +1,6 @@
 //! HID device wrapper for MSI monitors
 
-use crate::error::{MonitorError, Result};
+use crate::error::{Error, Result};
 use crate::features::FeatureCode;
 use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
 use crate::types::{ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
@@ -61,7 +61,7 @@ impl HidDevice {
         tracing::debug!("Found {} MSI monitor device(s)", devices.len());
 
         if devices.is_empty() {
-            return Err(MonitorError::NoMonitorsFound);
+            return Err(Error::NoMonitorsFound);
         }
 
         Ok(devices)
@@ -191,15 +191,15 @@ impl HidDevice {
 
     /// Write a command to the device
     ///
-    /// Converts HID errors to appropriate MonitorError variants.
+    /// Converts HID errors to appropriate Error variants.
     fn write_command(&self, command: &[u8; HID_REPORT_SIZE]) -> Result<()> {
         match self.device.write(command) {
             Ok(_) => Ok(()),
             Err(e) => {
-                let error = MonitorError::HidError(e);
+                let error = Error::HidError(e);
                 if error.is_disconnection() {
                     tracing::warn!("Device appears disconnected during write");
-                    Err(MonitorError::DeviceDisconnected)
+                    Err(Error::DeviceDisconnected)
                 } else {
                     Err(error)
                 }
@@ -231,7 +231,7 @@ impl HidDevice {
                     "Read timeout after {}ms - device did not respond",
                     timeout_ms
                 );
-                Err(MonitorError::Timeout(timeout))
+                Err(Error::Timeout(timeout))
             }
             Ok(bytes_read) => {
                 tracing::debug!(
@@ -242,10 +242,10 @@ impl HidDevice {
                 Ok(response)
             }
             Err(e) => {
-                let error = MonitorError::HidError(e);
+                let error = Error::HidError(e);
                 if error.is_disconnection() {
                     tracing::warn!("Device appears disconnected during read");
-                    Err(MonitorError::DeviceDisconnected)
+                    Err(Error::DeviceDisconnected)
                 } else {
                     Err(error)
                 }
@@ -258,7 +258,7 @@ impl HidDevice {
     /// Writes the buffer directly to the HID device without any processing.
     /// The first byte should be the Report ID.
     pub fn raw_write(&self, buffer: &[u8]) -> Result<usize> {
-        self.device.write(buffer).map_err(MonitorError::HidError)
+        self.device.write(buffer).map_err(Error::HidError)
     }
 
     /// Raw read from device with timeout (for testing/debugging)
@@ -268,7 +268,7 @@ impl HidDevice {
     pub fn raw_read_timeout(&self, buffer: &mut [u8], timeout_ms: i32) -> Result<usize> {
         self.device
             .read_timeout(buffer, timeout_ms)
-            .map_err(MonitorError::HidError)
+            .map_err(Error::HidError)
     }
 }
 

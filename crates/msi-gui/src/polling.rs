@@ -19,7 +19,7 @@
 //!
 //! This prevents USB spam and provides a smoother user experience.
 
-use crate::state::{AppState, MonitorCommand, MonitorResponse};
+use crate::state::{AppState, IoCommand, IoResponse};
 use dioxus::prelude::*;
 use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
 use std::collections::HashMap;
@@ -38,7 +38,7 @@ pub struct Debouncer {
     /// Pending feature changes: name -> (value, timestamp)
     pending: HashMap<String, (u16, Instant)>,
     /// Command sender (set once on first use)
-    pub(crate) cmd_tx: Option<Sender<MonitorCommand>>,
+    pub(crate) cmd_tx: Option<Sender<IoCommand>>,
 }
 
 impl Debouncer {
@@ -49,7 +49,7 @@ impl Debouncer {
     /// Set the command sender
     ///
     /// Must be called before `queue` or `flush` can send commands.
-    pub fn set_cmd_tx(&mut self, tx: Sender<MonitorCommand>) {
+    pub fn set_cmd_tx(&mut self, tx: Sender<IoCommand>) {
         self.cmd_tx = Some(tx);
     }
 
@@ -95,7 +95,7 @@ impl Debouncer {
 /// Send a feature set command, resolving sub-features to their parent codes
 fn send_feature_command(
     state: &mut Signal<AppState>,
-    cmd_tx: &Sender<MonitorCommand>,
+    cmd_tx: &Sender<IoCommand>,
     name: &str,
     value: u16,
 ) {
@@ -106,7 +106,7 @@ fn send_feature_command(
                 let sub_name = format!("{}_{}", group.name, sub_feature.name);
                 if sub_name == name {
                     state.write().set_loading(name.to_string());
-                    let _ = cmd_tx.send(MonitorCommand::SetFeature {
+                    let _ = cmd_tx.send(IoCommand::SetFeature {
                         code: sub_feature.parent_code,
                         name: name.to_string(),
                         value,
@@ -120,7 +120,7 @@ fn send_feature_command(
     // Not a sub-feature, try regular feature
     if let Some(feature) = FEATURE_REGISTRY.get_by_name(name) {
         state.write().set_loading(name.to_string());
-        let _ = cmd_tx.send(MonitorCommand::SetFeature {
+        let _ = cmd_tx.send(IoCommand::SetFeature {
             code: feature.code,
             name: name.to_string(),
             value,
@@ -133,21 +133,21 @@ fn send_feature_command(
 /// Apply a response to the app state (pure logic, no Dioxus types)
 ///
 /// Returns true if a refresh completed and the queue should be processed.
-pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
+pub fn apply_response(state: &mut AppState, response: IoResponse) -> bool {
     match response {
-        MonitorResponse::Connected { info } => {
+        IoResponse::Connected { info } => {
             state.monitor_info = Some(info);
             state.error_message = None;
             false
         }
-        MonitorResponse::Disconnected { error } => {
+        IoResponse::Disconnected { error } => {
             state.error_message = Some(error);
             state.error_timestamp = Some(Instant::now());
             state.reset_refresh();
             state.is_refreshing = false;
             false
         }
-        MonitorResponse::AllValues { values } => {
+        IoResponse::AllValues { values } => {
             let names: Vec<String> = values.keys().cloned().collect();
             for (name, value) in values {
                 state.feature_values.insert(name.clone(), value);
@@ -155,18 +155,18 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
             state.complete_group_refresh(&names);
             true
         }
-        MonitorResponse::FeatureValue { name, value } => {
+        IoResponse::FeatureValue { name, value } => {
             state.feature_values.insert(name.clone(), value);
             state.complete_refresh(&name);
             true
         }
-        MonitorResponse::FeatureSet { name, value } => {
+        IoResponse::FeatureSet { name, value } => {
             state.feature_values.insert(name.clone(), Some(value));
             state.loading_features.remove(&name);
             state.feature_errors.remove(&name);
             false
         }
-        MonitorResponse::FeatureError { name, message } => {
+        IoResponse::FeatureError { name, message } => {
             tracing::warn!("Feature error for {}: {}", name, message);
             state.complete_refresh(&name);
             state.feature_errors.insert(name.clone(), message.clone());
@@ -180,17 +180,15 @@ pub fn apply_response(state: &mut AppState, response: MonitorResponse) -> bool {
 /// Process the refresh queue, sending the next command if available
 ///
 /// Returns true if a command was sent.
-pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) -> bool {
+pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<IoCommand>) -> bool {
     use crate::state::RefreshRequest;
 
     if let Some(request) = state.next_refresh() {
         let result = match request {
             RefreshRequest::Feature { code, name } => {
-                cmd_tx.send(MonitorCommand::RefreshFeature { code, name })
+                cmd_tx.send(IoCommand::RefreshFeature { code, name })
             }
-            RefreshRequest::Group { group_id } => {
-                cmd_tx.send(MonitorCommand::RefreshGroup { group_id })
-            }
+            RefreshRequest::Group { group_id } => cmd_tx.send(IoCommand::RefreshGroup { group_id }),
         };
         if let Err(e) = result {
             tracing::error!("Failed to send refresh command: {}", e);
@@ -233,7 +231,7 @@ mod tests {
 
             apply_response(
                 &mut state,
-                MonitorResponse::Connected {
+                IoResponse::Connected {
                     info: "MSI MPG 491CQP".to_string(),
                 },
             );
@@ -248,7 +246,7 @@ mod tests {
 
             apply_response(
                 &mut state,
-                MonitorResponse::Disconnected {
+                IoResponse::Disconnected {
                     error: "Device not found".to_string(),
                 },
             );
@@ -275,7 +273,7 @@ mod tests {
             );
             values.insert("unknown_feature".to_string(), None);
 
-            apply_response(&mut state, MonitorResponse::AllValues { values });
+            apply_response(&mut state, IoResponse::AllValues { values });
 
             assert_eq!(
                 state.feature_values.get("brightness"),
@@ -303,7 +301,7 @@ mod tests {
 
             apply_response(
                 &mut state,
-                MonitorResponse::FeatureSet {
+                IoResponse::FeatureSet {
                     name: "brightness".to_string(),
                     value: AnyValue::Bounded(BoundedValue::new_clamped(80, 0, 100)),
                 },
@@ -326,7 +324,7 @@ mod tests {
 
             apply_response(
                 &mut state,
-                MonitorResponse::FeatureError {
+                IoResponse::FeatureError {
                     name: "brightness".to_string(),
                     message: "Invalid value".to_string(),
                 },

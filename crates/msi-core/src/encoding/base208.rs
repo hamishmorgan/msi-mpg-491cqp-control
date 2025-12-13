@@ -65,7 +65,7 @@
 //! | 3-byte capacity | 4,096 | 8,998,912 |
 //! | Use case | Feature codes | Model IDs |
 
-use crate::error::{MonitorError, Result};
+use crate::error::{Error, Result};
 
 /// ASCII offset for encoding (0x30 = '0')
 const ASCII_OFFSET: u8 = 0x30;
@@ -146,11 +146,11 @@ impl From<Digit> for u8 {
 }
 
 impl TryFrom<u8> for Digit {
-    type Error = MonitorError;
+    type Error = Error;
 
     fn try_from(value: u8) -> Result<Self> {
         Self::try_new(value).ok_or_else(|| {
-            MonitorError::ProtocolError(format!(
+            Error::ProtocolError(format!(
                 "Invalid base-208 digit: {} (expected 0-207)",
                 value
             ))
@@ -201,7 +201,7 @@ pub fn decode_digit(byte: u8) -> Result<Digit> {
     if byte >= MIN_ENCODED {
         Ok(Digit(byte - ASCII_OFFSET))
     } else {
-        Err(MonitorError::ProtocolError(format!(
+        Err(Error::ProtocolError(format!(
             "Invalid base-208 byte: 0x{:02X} (expected >= 0x30)",
             byte
         )))
@@ -243,7 +243,7 @@ pub fn decode_digit(byte: u8) -> Result<Digit> {
 /// ```
 pub fn decode(bytes: &[u8]) -> Result<u64> {
     if bytes.is_empty() {
-        return Err(MonitorError::ProtocolError(
+        return Err(Error::ProtocolError(
             "Cannot decode empty base-208 string".to_string(),
         ));
     }
@@ -256,7 +256,7 @@ pub fn decode(bytes: &[u8]) -> Result<u64> {
         // Check for overflow before multiplication
         let power = bytes.len() - 1 - i;
         let place_value = BASE.checked_pow(power as u32).ok_or_else(|| {
-            MonitorError::ProtocolError(format!(
+            Error::ProtocolError(format!(
                 "Base-208 value overflow: string too long ({} digits)",
                 bytes.len()
             ))
@@ -265,13 +265,11 @@ pub fn decode(bytes: &[u8]) -> Result<u64> {
         let contribution = (digit.value() as u64)
             .checked_mul(place_value)
             .ok_or_else(|| {
-                MonitorError::ProtocolError(
-                    "Base-208 value overflow during multiplication".to_string(),
-                )
+                Error::ProtocolError("Base-208 value overflow during multiplication".to_string())
             })?;
 
         result = result.checked_add(contribution).ok_or_else(|| {
-            MonitorError::ProtocolError("Base-208 value overflow during addition".to_string())
+            Error::ProtocolError("Base-208 value overflow during addition".to_string())
         })?;
     }
 

@@ -3,7 +3,7 @@
 //! This module provides types for parsing user input from CLI or API.
 //! These are distinct from wire-encoded values (`values::AnyValue`).
 
-use crate::error::{MonitorError, Result};
+use crate::error::{Error, Result};
 
 /// Kind of input expected for parsing
 #[derive(Debug, Copy, Clone, PartialEq)]
@@ -36,9 +36,7 @@ impl ParsedInput {
         match self {
             Self::Integer(v) => Ok(*v),
             Self::Boolean(b) => Ok(if *b { 1 } else { 0 }),
-            Self::String(_) => Err(MonitorError::ParseError(
-                "String value cannot be set".into(),
-            )),
+            Self::String(_) => Err(Error::ParseError("String value cannot be set".into())),
         }
     }
 
@@ -56,21 +54,21 @@ impl ParsedInput {
             InputKind::Boolean => match s.to_lowercase().as_str() {
                 "true" | "on" | "yes" | "1" => Ok(Self::Boolean(true)),
                 "false" | "off" | "no" | "0" => Ok(Self::Boolean(false)),
-                _ => Err(MonitorError::ParseError(format!("Invalid boolean: {}", s))),
+                _ => Err(Error::ParseError(format!("Invalid boolean: {}", s))),
             },
             InputKind::Integer => {
                 let v = s
                     .parse::<u16>()
-                    .map_err(|e| MonitorError::ParseError(format!("Invalid integer: {}", e)))?;
+                    .map_err(|e| Error::ParseError(format!("Invalid integer: {}", e)))?;
                 Ok(Self::Integer(v))
             }
             InputKind::Percentage => {
                 let v = s
                     .trim_end_matches('%')
                     .parse::<u16>()
-                    .map_err(|e| MonitorError::ParseError(format!("Invalid percentage: {}", e)))?;
+                    .map_err(|e| Error::ParseError(format!("Invalid percentage: {}", e)))?;
                 if v > 100 {
-                    return Err(MonitorError::ParseError("Percentage must be 0-100".into()));
+                    return Err(Error::ParseError("Percentage must be 0-100".into()));
                 }
                 Ok(Self::Integer(v))
             }
@@ -190,17 +188,17 @@ mod tests {
     #[test]
     fn test_parse_boolean_invalid() {
         let err = ParsedInput::parse("maybe", InputKind::Boolean).unwrap_err();
-        assert!(matches!(err, crate::error::MonitorError::ParseError(_)));
+        assert!(matches!(err, crate::error::Error::ParseError(_)));
     }
 
     #[test]
     fn test_parse_percentage_invalid_format() {
         // Non-numeric percentage should fail
         let err = ParsedInput::parse("abc%", InputKind::Percentage).unwrap_err();
-        assert!(matches!(err, crate::error::MonitorError::ParseError(_)));
+        assert!(matches!(err, crate::error::Error::ParseError(_)));
 
         // Non-numeric without %
         let err2 = ParsedInput::parse("xyz", InputKind::Percentage).unwrap_err();
-        assert!(matches!(err2, crate::error::MonitorError::ParseError(_)));
+        assert!(matches!(err2, crate::error::Error::ParseError(_)));
     }
 }

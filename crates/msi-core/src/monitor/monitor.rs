@@ -1,7 +1,7 @@
 //! High-level monitor control interface
 
 use crate::device::HidDevice;
-use crate::error::{MonitorError, Result};
+use crate::error::{Error, Result};
 use crate::features::{
     FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, ParsedInput, SubFeature, ValueSpec,
 };
@@ -37,7 +37,7 @@ impl Monitor {
 
         let devices = HidDevice::enumerate()?;
 
-        let device_info = devices.get(*index).ok_or(MonitorError::DeviceNotFound {
+        let device_info = devices.get(*index).ok_or(Error::DeviceNotFound {
             vid: crate::types::VendorId::new(0x1462),
             pid: crate::types::ProductId::new(0x3FA4),
         })?;
@@ -50,7 +50,7 @@ impl Monitor {
         let info = Self::query_device_info(&device)?;
 
         // Load config
-        let config = MonitorConfig::load(info.usb_pid).ok_or(MonitorError::UnsupportedMonitor {
+        let config = MonitorConfig::load(info.usb_pid).ok_or(Error::UnsupportedMonitor {
             vid: info.usb_vid,
             pid: info.usb_pid,
         })?;
@@ -78,12 +78,9 @@ impl Monitor {
 
         // Get power status (0x100)
         let power_response = dev.get_feature(FeatureCode::POWER_STATUS)?;
-        let power_status =
-            Response::parse(&power_response)?
-                .value()
-                .ok_or(MonitorError::ProtocolError(
-                    "Expected value response".into(),
-                ))?;
+        let power_status = Response::parse(&power_response)?
+            .value()
+            .ok_or(Error::ProtocolError("Expected value response".into()))?;
 
         // Get UART version (string response)
         let uart_response = dev.get_feature(FeatureCode::UART_VERSION)?;
@@ -91,12 +88,9 @@ impl Monitor {
 
         // Get firmware version
         let fw_response = dev.get_feature(FeatureCode::FW_VERSION)?;
-        let fw_version =
-            Response::parse(&fw_response)?
-                .value()
-                .ok_or(MonitorError::ProtocolError(
-                    "Expected value response".into(),
-                ))?;
+        let fw_version = Response::parse(&fw_response)?
+            .value()
+            .ok_or(Error::ProtocolError("Expected value response".into()))?;
 
         tracing::debug!(
             "Device info: power_status={}, uart={}, fw={}",
@@ -170,7 +164,7 @@ impl Monitor {
                         }
                         Err(_) => {
                             tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric string identifier");
-                            Err(MonitorError::ProtocolError(format!(
+                            Err(Error::ProtocolError(format!(
                                 "Feature {} returned non-numeric string: {}",
                                 code, value
                             )))
@@ -186,7 +180,7 @@ impl Monitor {
                         }
                         Err(_) => {
                             tracing::error!(feature = %code, name = feature_name, value = %value, elapsed_ms = elapsed_ms, "Non-numeric value");
-                            Err(MonitorError::ProtocolError(format!(
+                            Err(Error::ProtocolError(format!(
                                 "Feature {} returned non-numeric value: {}",
                                 code, value
                             )))
@@ -196,13 +190,11 @@ impl Monitor {
             }
             Response::NotSupported => {
                 tracing::warn!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Feature not supported");
-                Err(MonitorError::UnsupportedFeature(code.to_string()))
+                Err(Error::UnsupportedFeature(code.to_string()))
             }
             _ => {
                 tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response type");
-                Err(MonitorError::ProtocolError(
-                    "Expected value response".into(),
-                ))
+                Err(Error::ProtocolError("Expected value response".into()))
             }
         }
     }
@@ -294,13 +286,11 @@ impl Monitor {
             }
             Response::NotSupported => {
                 tracing::warn!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Feature not supported");
-                Err(MonitorError::UnsupportedFeature(code.to_string()))
+                Err(Error::UnsupportedFeature(code.to_string()))
             }
             _ => {
                 tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response type");
-                Err(MonitorError::ProtocolError(
-                    "Expected Decoded response".into(),
-                ))
+                Err(Error::ProtocolError("Expected Decoded response".into()))
             }
         }
     }
@@ -321,7 +311,7 @@ impl Monitor {
     pub fn get_feature_decoded_by_name(&self, name: &str) -> Result<(AnyValue, Vec<u8>)> {
         let feature = FEATURE_REGISTRY
             .get_by_name(name)
-            .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         self.get_feature_decoded(feature.code)
     }
@@ -366,15 +356,13 @@ impl Monitor {
             }
             Response::Error => {
                 tracing::error!(feature = %code, name = feature_name, value = value, elapsed_ms = elapsed_ms, "Command rejected by monitor");
-                Err(MonitorError::CommandRejected {
+                Err(Error::CommandRejected {
                     feature: code.to_string(),
                 })
             }
             _ => {
                 tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response to SET");
-                Err(MonitorError::ProtocolError(
-                    "Unexpected response to SET".into(),
-                ))
+                Err(Error::ProtocolError("Unexpected response to SET".into()))
             }
         }
     }
@@ -392,7 +380,7 @@ impl Monitor {
     pub fn get_feature_by_name(&self, name: &str) -> Result<u16> {
         let feature = FEATURE_REGISTRY
             .get_by_name(name)
-            .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         self.get_feature(feature.code)
     }
@@ -409,7 +397,7 @@ impl Monitor {
     pub fn set_feature_by_name(&self, name: &str, value: u16) -> Result<()> {
         let feature = FEATURE_REGISTRY
             .get_by_name(name)
-            .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         self.set_feature(feature.code, value)
     }
@@ -418,7 +406,7 @@ impl Monitor {
     pub fn get_value(&self, name: &str) -> Result<ParsedInput> {
         let feature = FEATURE_REGISTRY
             .get_by_name(name)
-            .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         let raw_value = self.get_feature(feature.code)?;
         let kind = feature.spec.input_kind();
@@ -447,7 +435,7 @@ impl Monitor {
     pub fn set_from_string(&self, name: &str, value_str: &str) -> Result<()> {
         let feature = FEATURE_REGISTRY
             .get_by_name(name)
-            .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
+            .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         let kind = feature.spec.input_kind();
         let value = ParsedInput::parse(value_str, kind)?;
@@ -515,7 +503,7 @@ impl Monitor {
         sub_feature
             .spec
             .validate(value)
-            .map_err(|msg| MonitorError::InvalidValue {
+            .map_err(|msg| Error::InvalidValue {
                 feature: sub_feature.name.to_string(),
                 value,
                 constraint: msg,
@@ -554,7 +542,7 @@ impl Monitor {
     ) -> Result<Vec<(String, u16)>> {
         let group = FEATURE_GROUPS
             .get(&group_id)
-            .ok_or_else(|| MonitorError::UnsupportedFeature(format!("{:?}", group_id)))?;
+            .ok_or_else(|| Error::UnsupportedFeature(format!("{:?}", group_id)))?;
 
         let mut values = Vec::new();
         for sub_feature in &group.sub_features {
@@ -578,9 +566,7 @@ fn parse_string_response(data: &[u8]) -> Result<String> {
             // Fallback: convert integer to hex string
             Ok(format!("{:04X}", value))
         }
-        _ => Err(MonitorError::ProtocolError(
-            "Expected value response".into(),
-        )),
+        _ => Err(Error::ProtocolError("Expected value response".into())),
     }
 }
 

@@ -36,12 +36,10 @@ pub fn cmd_dangerous_raw_read(
     } else {
         code_str.parse::<u32>()
     }
-    .map_err(|e| {
-        msi_core::MonitorError::ParseError(format!("Invalid code '{}': {}", code_str, e))
-    })?;
+    .map_err(|e| msi_core::Error::ParseError(format!("Invalid code '{}': {}", code_str, e)))?;
 
     let feature_code = FeatureCode::try_new(code_value).ok_or_else(|| {
-        msi_core::MonitorError::ParseError(format!(
+        msi_core::Error::ParseError(format!(
             "Code 0x{:X} exceeds maximum value 0x{:X}",
             code_value,
             FeatureCode::MAX_VALUE
@@ -69,7 +67,7 @@ pub fn cmd_dangerous_raw_read(
             "length": raw_bytes.len(),
         });
         let json_str = serde_json::to_string_pretty(&value_json)
-            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+            .map_err(|e| msi_core::Error::ParseError(e.to_string()))?;
         println!("{}", json_str);
     } else {
         print_raw_response_human(&raw_bytes, code_value);
@@ -101,23 +99,23 @@ fn scan_range(
     // Parse range: "start..end" (inclusive)
     let parts: Vec<&str> = range_str.split("..").collect();
     if parts.len() != 2 {
-        return Err(msi_core::MonitorError::ParseError(
+        return Err(msi_core::Error::ParseError(
             "Range must be 'start..end' (e.g., 0x1000..0xFFFF)".to_string(),
         ));
     }
 
-    let start = parse_code_value(parts[0]).map_err(msi_core::MonitorError::ParseError)?;
-    let end = parse_code_value(parts[1]).map_err(msi_core::MonitorError::ParseError)?;
+    let start = parse_code_value(parts[0]).map_err(msi_core::Error::ParseError)?;
+    let end = parse_code_value(parts[1]).map_err(msi_core::Error::ParseError)?;
 
     if start > end {
-        return Err(msi_core::MonitorError::ParseError(format!(
+        return Err(msi_core::Error::ParseError(format!(
             "Start (0x{:X}) must be <= end (0x{:X})",
             start, end
         )));
     }
 
     if end > FeatureCode::MAX_VALUE {
-        return Err(msi_core::MonitorError::ParseError(format!(
+        return Err(msi_core::Error::ParseError(format!(
             "End 0x{:X} exceeds maximum 0x{:X}",
             end,
             FeatureCode::MAX_VALUE
@@ -201,7 +199,7 @@ fn scan_range(
     // Output JSON array if in JSON mode
     if json {
         let json_str = serde_json::to_string_pretty(&json_results)
-            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+            .map_err(|e| msi_core::Error::ParseError(e.to_string()))?;
         println!("{json_str}");
     }
 
@@ -222,13 +220,13 @@ fn scan_pattern(
         .strip_prefix("0x")
         .or_else(|| pattern.strip_prefix("0X"))
         .ok_or_else(|| {
-            msi_core::MonitorError::ParseError(
+            msi_core::Error::ParseError(
                 "Pattern must start with 0x (e.g., 0x14?, 0x2?0)".to_string(),
             )
         })?;
 
     if hex_pattern.is_empty() || hex_pattern.len() > 5 {
-        return Err(msi_core::MonitorError::ParseError(
+        return Err(msi_core::Error::ParseError(
             "Pattern must be 1-5 hex digits/wildcards".to_string(),
         ));
     }
@@ -237,7 +235,7 @@ fn scan_pattern(
     let codes = expand_pattern(hex_pattern)?;
 
     if codes.is_empty() {
-        return Err(msi_core::MonitorError::ParseError(
+        return Err(msi_core::Error::ParseError(
             "Pattern matched no codes".to_string(),
         ));
     }
@@ -317,7 +315,7 @@ fn scan_pattern(
     // Output JSON array if in JSON mode
     if json {
         let json_str = serde_json::to_string_pretty(&json_results)
-            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+            .map_err(|e| msi_core::Error::ParseError(e.to_string()))?;
         println!("{json_str}");
     }
 
@@ -336,7 +334,7 @@ fn expand_pattern(pattern: &str) -> Result<Vec<u32>> {
         .collect();
 
     if wildcard_positions.is_empty() {
-        return Err(msi_core::MonitorError::ParseError(
+        return Err(msi_core::Error::ParseError(
             "Pattern must contain at least one '?' wildcard".to_string(),
         ));
     }

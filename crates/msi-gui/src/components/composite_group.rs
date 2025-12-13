@@ -4,7 +4,7 @@ use crate::components::sub_feature_row::SubFeatureRow;
 use crate::controls::control_metadata_from_constraint;
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::AppState;
-use crate::state::MonitorCommand;
+use crate::state::IoCommand;
 use dioxus::prelude::*;
 use msi_core::features::{EnableCondition, FeatureGroupId, SubFeature, ValueSpec};
 use msi_core::values::AnyValue;
@@ -21,7 +21,7 @@ pub fn CompositeFeatureGroup(
     sub_features: Vec<SubFeature>,
     state: Signal<AppState>,
     debouncer: Signal<Debouncer>,
-    cmd_tx: Signal<Sender<MonitorCommand>>,
+    cmd_tx: Signal<Sender<IoCommand>>,
 ) -> Element {
     rsx! {
         div { class: "feature-group",

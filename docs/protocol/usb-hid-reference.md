@@ -27,7 +27,7 @@ The MSI MPG 491CQP monitor uses a custom ASCII-based protocol over USB HID for a
 - **Format:** ASCII text commands
 - **Encoding:** 7-bit ASCII with carriage return terminator
 - **Packet Size:** 65 bytes (1 byte Report ID + 64 bytes payload)
-- **Command Types:** GET (query), SET (write), STATUS (monitoring)
+- **Command Types:** GET (query), SET (write), STATUS (keepalive)
 
 ### Discovery Method
 
@@ -245,7 +245,7 @@ Time(ms)   Command        Purpose
 |----------|-------|-------------|
 | GET | 125 | Query monitor state |
 | SET | 18 | Change monitor settings |
-| STATUS | 1 | Monitoring/keepalive |
+| STATUS | 1 | Keepalive |
 | **Total** | **144** | **All documented commands** |
 
 ### GET Commands (Query Monitor State)

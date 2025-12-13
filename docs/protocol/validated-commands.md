@@ -1023,7 +1023,7 @@ send_set_command(f"5b{feature}{current}\r")
 
 **Most Frequently Changed Settings:**
 
-1. HDR query: 192 times (monitoring)
+1. HDR query: 192 times (polled frequently)
 2. Input Source: 181 times
 3. OptixScope: 179 times
 4. AdaptiveSync: 183 times

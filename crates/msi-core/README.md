@@ -146,17 +146,17 @@ See the [main README](../../README.md#available-features) for the complete featu
 ## Error Handling
 
 ```rust
-use msi_core::MonitorError;
+use msi_core::Error;
 
 match monitor.set_feature(code, value) {
     Ok(()) => println!("Success"),
-    Err(MonitorError::DeviceNotFound) => {
+    Err(Error::DeviceNotFound) => {
         eprintln!("No MSI monitor detected");
     }
-    Err(MonitorError::UnsupportedFeature(code)) => {
+    Err(Error::UnsupportedFeature(code)) => {
         eprintln!("Feature {:?} not supported", code);
     }
-    Err(MonitorError::CommandRejected { feature, value, reason }) => {
+    Err(Error::CommandRejected { feature, value, reason }) => {
         eprintln!("Monitor rejected {}: {} - {}", feature, value, reason);
     }
     Err(e) => eprintln!("Error: {}", e),

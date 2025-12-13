@@ -140,7 +140,7 @@ impl AppState {
 
 /// Commands sent to the I/O thread
 #[derive(Debug, Clone)]
-pub enum MonitorCommand {
+pub enum IoCommand {
     SetFeature {
         code: FeatureCode,
         name: String,
@@ -154,7 +154,7 @@ pub enum MonitorCommand {
 
 /// Responses from the I/O thread
 #[derive(Debug, Clone)]
-pub enum MonitorResponse {
+pub enum IoResponse {
     Connected {
         info: String,
     },

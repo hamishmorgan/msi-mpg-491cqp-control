@@ -12,7 +12,7 @@ use components::{Header, SearchBar, Sidebar, render_feature_list};
 use dioxus::prelude::*;
 use msi_core::features::{FEATURE_GROUPS, FEATURE_REGISTRY};
 use polling::{Debouncer, apply_response, process_refresh_queue, try_dismiss_errors};
-use state::{AppState, MonitorCommand, MonitorResponse};
+use state::{AppState, IoCommand, IoResponse};
 use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc as tokio_mpsc;
@@ -38,8 +38,8 @@ fn App() -> Element {
     // I/O channels (created once, stored in a signal for the coroutine to access)
     // We store just the cmd_tx since the coroutine owns the resp_rx
     let cmd_tx = use_signal(|| {
-        let (cmd_tx, cmd_rx) = mpsc::channel::<MonitorCommand>();
-        let (resp_tx, resp_rx) = tokio_mpsc::unbounded_channel::<MonitorResponse>();
+        let (cmd_tx, cmd_rx) = mpsc::channel::<IoCommand>();
+        let (resp_tx, resp_rx) = tokio_mpsc::unbounded_channel::<IoResponse>();
 
         // Spawn the I/O thread - it blocks on cmd_rx and sends to resp_tx
         std::thread::spawn(move || {
@@ -111,7 +111,7 @@ fn App() -> Element {
 /// This populates the refresh queue with all registered features.
 /// Composite groups are queued as groups (one read, all sub-features decoded).
 /// Regular features are queued individually.
-fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
+fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<IoCommand>) {
     tracing::info!("Refreshing all features");
     state.reset_refresh();
 
@@ -164,10 +164,10 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<MonitorCommand>) {
 /// 2. Processes the refresh queue when items complete
 /// 3. Periodically checks for error dismissal and debounce flushing
 fn spawn_response_handler(
-    mut resp_rx: tokio_mpsc::UnboundedReceiver<MonitorResponse>,
+    mut resp_rx: tokio_mpsc::UnboundedReceiver<IoResponse>,
     mut state: Signal<AppState>,
     mut debouncer: Signal<Debouncer>,
-    cmd_tx: Sender<MonitorCommand>,
+    cmd_tx: Sender<IoCommand>,
 ) {
     // Housekeeping interval for error dismissal and debounce flushing
     const HOUSEKEEPING_INTERVAL_MS: u64 = 100;

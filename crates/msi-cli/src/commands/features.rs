@@ -60,7 +60,7 @@ pub fn cmd_features(
             "system" => Category::System,
             "osd" => Category::OSD,
             _ => {
-                return Err(msi_core::MonitorError::ParseError(format!(
+                return Err(msi_core::Error::ParseError(format!(
                     "Unknown category: {}",
                     cat_str
                 )));
@@ -73,7 +73,7 @@ pub fn cmd_features(
 
     // Filter by read/write status
     if writable_only && readable_only {
-        return Err(msi_core::MonitorError::ParseError(
+        return Err(msi_core::Error::ParseError(
             "Cannot specify both --writable and --readable".to_string(),
         ));
     }
@@ -156,15 +156,15 @@ pub fn cmd_features(
                 }
                 Err(e) => {
                     // Show specific reason for N/A with yellow/dim colors
-                    use msi_core::MonitorError;
+                    use msi_core::Error;
                     match e {
-                        MonitorError::UnsupportedFeature(_) => {
+                        Error::UnsupportedFeature(_) => {
                             ("N/A (not supported)".to_string(), Some(Color::DarkYellow))
                         }
-                        MonitorError::DeviceDisconnected => {
+                        Error::DeviceDisconnected => {
                             ("N/A (disconnected)".to_string(), Some(Color::Yellow))
                         }
-                        MonitorError::CommandRejected { .. } => {
+                        Error::CommandRejected { .. } => {
                             ("N/A (rejected)".to_string(), Some(Color::Yellow))
                         }
                         _ => ("N/A (error)".to_string(), Some(Color::Red)),

@@ -9,7 +9,7 @@
 //! - `FeatureGroup` - Group of related features
 //! - `Feature` - Complete feature definition with metadata
 
-use crate::error::{MonitorError, Result};
+use crate::error::{Error, Result};
 use crate::features::{FeatureCode, ValueSpec};
 
 /// Feature category for organization and display grouping
@@ -183,7 +183,7 @@ impl Feature {
     /// Validate a value against this feature's spec
     pub fn validate(&self, value: u16) -> Result<()> {
         if self.read_only {
-            return Err(MonitorError::InvalidValue {
+            return Err(Error::InvalidValue {
                 feature: self.name.to_string(),
                 value,
                 constraint: "read-only".to_string(),
@@ -192,7 +192,7 @@ impl Feature {
 
         self.spec
             .validate(value)
-            .map_err(|constraint| MonitorError::InvalidValue {
+            .map_err(|constraint| Error::InvalidValue {
                 feature: self.name.to_string(),
                 value,
                 constraint,
