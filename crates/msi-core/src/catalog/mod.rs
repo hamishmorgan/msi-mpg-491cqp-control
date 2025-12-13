@@ -32,30 +32,11 @@ pub mod mpg_491cqp;
 
 use crate::device::{HidDevice, ProductId};
 use crate::error::{Error, Result};
-use crate::features::{FeatureGroup, FeatureGroupId, FeatureRegistry};
-use std::collections::HashMap;
-use std::sync::LazyLock;
 
 pub use definition::Definition;
 
-// =============================================================================
-// Global statics
-// =============================================================================
-
 /// All known monitor definitions (compile-time constant)
 static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
-
-/// Default feature registry (uses MPG 491CQP, lazily initialized)
-static FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
-    LazyLock::new(|| FeatureRegistry::new(mpg_491cqp::features::create_features()));
-
-/// Default feature groups (uses MPG 491CQP, lazily initialized)
-static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
-    mpg_491cqp::groups::create_groups()
-        .into_iter()
-        .map(|g| (g.id, g))
-        .collect()
-});
 
 // =============================================================================
 // Catalog type
@@ -132,22 +113,6 @@ impl Catalog {
 
         Ok(monitors)
     }
-
-    /// Get the default feature registry (MPG 491CQP)
-    ///
-    /// For monitor-specific lookups, prefer using `catalog.lookup(pid)`
-    /// to get the appropriate `Definition` and its feature methods.
-    pub fn default_feature_registry(&self) -> &'static FeatureRegistry {
-        &FEATURE_REGISTRY
-    }
-
-    /// Get the default feature groups (MPG 491CQP)
-    ///
-    /// For monitor-specific lookups, prefer using `catalog.lookup(pid)`
-    /// to get the appropriate `Definition` and its group methods.
-    pub fn default_feature_groups(&self) -> &'static HashMap<FeatureGroupId, FeatureGroup> {
-        &FEATURE_GROUPS
-    }
 }
 
 impl Default for Catalog {
@@ -190,21 +155,6 @@ mod tests {
         let defs = catalog.definitions();
         assert_eq!(defs.len(), 1);
         assert_eq!(defs[0].name, "MSI MPG 491CQP");
-    }
-
-    #[test]
-    fn test_catalog_default_registry() {
-        let catalog = Catalog::new();
-        let registry = catalog.default_feature_registry();
-        let brightness = registry.get_by_name("brightness");
-        assert!(brightness.is_some());
-    }
-
-    #[test]
-    fn test_catalog_default_groups() {
-        let catalog = Catalog::new();
-        let groups = catalog.default_feature_groups();
-        assert!(!groups.is_empty());
     }
 
     #[test]

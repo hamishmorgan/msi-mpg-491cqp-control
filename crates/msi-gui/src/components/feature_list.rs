@@ -5,7 +5,6 @@ use crate::controls::control_metadata_from_constraint;
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, IoCommand};
 use dioxus::prelude::*;
-use msi_core::catalog::Catalog;
 use msi_core::features::{Category, Feature};
 use msi_core::values::{AnyValue, WireCodec};
 use std::collections::HashSet;
@@ -52,9 +51,9 @@ pub fn render_feature_list(
                     continue;
                 }
 
-                // Check if this group has sub-features
-                let groups = Catalog::new().default_feature_groups();
-                if let Some(group) = groups.get(&group_id)
+                // Check if this group has sub-features (using connected monitor's definition)
+                if let Some(definition) = current_state.definition
+                    && let Some(group) = definition.get_group(group_id)
                     && !group.sub_features.is_empty()
                 {
                     processed_groups.insert(group_id);
@@ -89,7 +88,6 @@ fn render_flat_list(
 ) -> Element {
     let mut processed_groups = HashSet::new();
     let mut rows = vec![];
-    let groups = Catalog::new().default_feature_groups();
 
     for feature in features.iter() {
         // Check if feature belongs to a composite group
@@ -98,8 +96,9 @@ fn render_flat_list(
                 continue;
             }
 
-            // Check if this group has sub-features
-            if let Some(group) = groups.get(&group_id)
+            // Check if this group has sub-features (using the connected monitor's definition)
+            if let Some(definition) = current_state.definition
+                && let Some(group) = definition.get_group(group_id)
                 && !group.sub_features.is_empty()
             {
                 processed_groups.insert(group_id);

@@ -21,7 +21,6 @@
 
 use crate::state::{AppState, IoCommand, IoResponse};
 use dioxus::prelude::*;
-use msi_core::catalog::Catalog;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -99,16 +98,19 @@ fn send_feature_command(
     name: &str,
     value: u16,
 ) {
-    let catalog = Catalog::new();
-    let groups = catalog.default_feature_groups();
-    let registry = catalog.default_feature_registry();
+    let current = state.read();
+    let Some(definition) = current.definition else {
+        tracing::warn!("Cannot send feature command: no monitor connected");
+        return;
+    };
 
     // First, check if this is a sub-feature by searching all groups
-    for group in groups.values() {
+    for group in definition.groups().values() {
         if !group.sub_features.is_empty() {
             for sub_feature in &group.sub_features {
                 let sub_name = format!("{}_{}", group.name, sub_feature.name);
                 if sub_name == name {
+                    drop(current); // Release the read borrow before write
                     state.write().set_loading(name.to_string());
                     let _ = cmd_tx.send(IoCommand::SetFeature {
                         code: sub_feature.parent_code,
@@ -122,7 +124,8 @@ fn send_feature_command(
     }
 
     // Not a sub-feature, try regular feature
-    if let Some(feature) = registry.get_by_name(name) {
+    if let Some(feature) = definition.get_feature_by_name(name) {
+        drop(current); // Release the read borrow before write
         state.write().set_loading(name.to_string());
         let _ = cmd_tx.send(IoCommand::SetFeature {
             code: feature.code,
@@ -139,8 +142,9 @@ fn send_feature_command(
 /// Returns true if a refresh completed and the queue should be processed.
 pub fn apply_response(state: &mut AppState, response: IoResponse) -> bool {
     match response {
-        IoResponse::Connected { info } => {
+        IoResponse::Connected { info, definition } => {
             state.monitor_info = Some(info);
+            state.definition = Some(definition);
             state.error_message = None;
             false
         }
@@ -228,19 +232,28 @@ mod tests {
 
         #[test]
         fn connected_sets_monitor_info_and_clears_error() {
+            use msi_core::catalog::Catalog;
+            use msi_core::device::ProductId;
+
             let mut state = AppState {
                 error_message: Some("old error".to_string()),
                 ..Default::default()
             };
 
+            let definition = Catalog::new()
+                .lookup(ProductId::new(0x3FA4))
+                .expect("MPG 491CQP definition should exist");
+
             apply_response(
                 &mut state,
                 IoResponse::Connected {
                     info: "MSI MPG 491CQP".to_string(),
+                    definition,
                 },
             );
 
             assert_eq!(state.monitor_info, Some("MSI MPG 491CQP".to_string()));
+            assert!(state.definition.is_some());
             assert!(state.error_message.is_none());
         }
 

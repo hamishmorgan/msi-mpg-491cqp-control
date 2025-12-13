@@ -5,7 +5,6 @@
 //! via a sync channel and sends responses via a tokio channel.
 
 use crate::state::{IoCommand, IoResponse};
-use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::monitor::Monitor;
 use msi_core::values::AnyValue;
@@ -32,7 +31,10 @@ pub fn monitor_io_thread(cmd_rx: Receiver<IoCommand>, resp_tx: UnboundedSender<I
                 info.firmware_version,
                 info.serial_number
             );
-            let _ = resp_tx.send(IoResponse::Connected { info: info_str });
+            let _ = resp_tx.send(IoResponse::Connected {
+                info: info_str,
+                definition: monitor.definition(),
+            });
             monitor
         }
         Err(e) => {
@@ -88,7 +90,7 @@ fn handle_set_feature(
             });
 
             // After setting, refresh the group this feature belongs to
-            if let Some(feature) = Catalog::new().default_feature_registry().get(&code)
+            if let Some(feature) = monitor.definition().get_feature(&code)
                 && let Some(group_id) = feature.group
             {
                 let values = refresh_group_values(monitor, group_id);
@@ -138,13 +140,10 @@ fn refresh_group_values(
     group_id: msi_core::features::FeatureGroupId,
 ) -> HashMap<String, Option<AnyValue>> {
     let mut values = HashMap::new();
-
-    let catalog = Catalog::new();
-    let groups = catalog.default_feature_groups();
-    let registry = catalog.default_feature_registry();
+    let definition = monitor.definition();
 
     // Check if this is a composite group with sub-features
-    if let Some(group) = groups.get(&group_id)
+    if let Some(group) = definition.get_group(group_id)
         && !group.sub_features.is_empty()
     {
         // Composite group - decode sub-features from parent
@@ -159,9 +158,9 @@ fn refresh_group_values(
                 .map(|v| AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(v, 0, 100)));
             values.insert(sub_name, value);
         }
-    } else if groups.get(&group_id).is_some() {
+    } else if definition.get_group(group_id).is_some() {
         // Simple group - refresh all features with this group_id using spec-aware decoding
-        for feature in registry.all() {
+        for feature in definition.features() {
             if feature.group == Some(group_id) {
                 let value = monitor
                     .get_feature_decoded(feature.code)

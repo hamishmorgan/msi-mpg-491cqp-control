@@ -16,7 +16,7 @@ use std::sync::LazyLock;
 const VID: u16 = 0x1462;
 
 /// USB Product ID for MSI MPG 491CQP
-pub const PID: u16 = 0x3FA4;
+const PID: u16 = 0x3FA4;
 
 /// Feature registry for MPG 491CQP (lazily initialized)
 static REGISTRY: LazyLock<FeatureRegistry> =
