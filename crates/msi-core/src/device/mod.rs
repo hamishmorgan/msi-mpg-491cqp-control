@@ -12,7 +12,9 @@ mod vendor_id;
 
 pub use device_index::DeviceIndex;
 pub use error::DeviceError;
-pub use hid::{DEFAULT_READ_TIMEOUT, DEFAULT_READ_TIMEOUT_MS, HidDevice};
+pub use hid::{
+    DEFAULT_READ_TIMEOUT, DEFAULT_READ_TIMEOUT_MS, HID_REPORT_SIZE, HidDevice, REPORT_ID,
+};
 pub use info::Info;
 pub use manufacturer_name::ManufacturerName;
 pub use product_id::ProductId;

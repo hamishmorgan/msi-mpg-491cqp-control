@@ -1,12 +1,7 @@
 //! Command building for USB HID protocol
 
+use crate::device::{HID_REPORT_SIZE, REPORT_ID};
 use crate::features::{FeatureCode, ValueSpec};
-
-/// HID report size (1 byte report ID + 64 bytes payload)
-pub const HID_REPORT_SIZE: usize = 65;
-
-/// Report ID for MSI monitor commands
-pub const REPORT_ID: u8 = 0x01;
 
 /// Command terminator
 const TERMINATOR: u8 = b'\r';
