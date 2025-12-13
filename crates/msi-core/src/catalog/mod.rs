@@ -167,4 +167,20 @@ mod tests {
         let catalog2 = catalog; // Copy - Catalog just holds a static reference
         assert_eq!(catalog.definitions().len(), catalog2.definitions().len());
     }
+
+    #[test]
+    fn test_catalog_default() {
+        let catalog = Catalog::default();
+        assert!(!catalog.definitions().is_empty());
+        // Default should be same as new
+        let catalog2 = Catalog::new();
+        assert_eq!(catalog.definitions().len(), catalog2.definitions().len());
+    }
+
+    #[test]
+    fn test_catalog_debug() {
+        let catalog = Catalog::new();
+        let debug_str = format!("{:?}", catalog);
+        assert!(debug_str.contains("Catalog"));
+    }
 }
