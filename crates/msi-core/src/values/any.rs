@@ -1,6 +1,6 @@
 //! Type-erased value wrapper
 
-use super::{BoundedValue, ChecksummedString, EnumValue, Percentage, RawBytes, Triple, Value};
+use super::{BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple, Value, WirePercentage};
 
 /// Type-erased value for dynamic dispatch at API boundaries.
 ///
@@ -10,8 +10,8 @@ use super::{BoundedValue, ChecksummedString, EnumValue, Percentage, RawBytes, Tr
 /// Each variant delegates to its inner type's methods.
 #[derive(Debug, Clone, PartialEq)]
 pub enum AnyValue {
-    /// Percentage 0-100
-    Percentage(Percentage),
+    /// Percentage 0-100 (wire-encoded)
+    Percentage(WirePercentage),
     /// Bounded integer with range
     Bounded(BoundedValue),
     /// Named enumeration
@@ -126,8 +126,8 @@ impl AnyValue {
 }
 
 // Convenience From impls
-impl From<Percentage> for AnyValue {
-    fn from(v: Percentage) -> Self {
+impl From<WirePercentage> for AnyValue {
+    fn from(v: WirePercentage) -> Self {
         Self::Percentage(v)
     }
 }
@@ -180,7 +180,7 @@ mod tests {
 
     #[test]
     fn as_text_delegates() {
-        let v = AnyValue::Percentage(Percentage::new(75).unwrap());
+        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
         assert_eq!(v.as_text(), "75%");
 
         let v = AnyValue::Boolean(true);
@@ -192,7 +192,7 @@ mod tests {
 
     #[test]
     fn as_number() {
-        let v = AnyValue::Percentage(Percentage::new(75).unwrap());
+        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
         assert_eq!(v.as_number(), Some(75));
 
         let v = AnyValue::Boolean(true);
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn as_u16() {
-        let v = AnyValue::Percentage(Percentage::new(75).unwrap());
+        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
         assert_eq!(v.as_u16(), Some(75));
     }
 
@@ -216,20 +216,20 @@ mod tests {
         let v = AnyValue::Checksummed(ChecksummedString::from_content("test".to_string()));
         assert_eq!(v.as_string(), Some("test"));
 
-        let v = AnyValue::Percentage(Percentage::new(75).unwrap());
+        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
         assert_eq!(v.as_string(), None);
     }
 
     #[test]
     fn from_impls() {
-        let _: AnyValue = Percentage::new(50).unwrap().into();
+        let _: AnyValue = WirePercentage::new(50).unwrap().into();
         let _: AnyValue = true.into();
         let _: AnyValue = "test".to_string().into();
     }
 
     #[test]
     fn to_wire() {
-        let v = AnyValue::Percentage(Percentage::new(75).unwrap());
+        let v = AnyValue::Percentage(WirePercentage::new(75).unwrap());
         assert_eq!(v.to_wire(), b"075");
 
         let v = AnyValue::Boolean(true);

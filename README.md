@@ -10,8 +10,6 @@ Control all aspects of your MSI MPG 491CQP monitor: display settings, gaming fea
 - ⌨️ **CLI Tool** - Full-featured command-line interface with JSON output
 - 🎮 **66+ Features** - Display, gaming, KVM, audio, RGB, and OLED settings
 - 🔄 **KVM Control** - Switch inputs and USB devices programmatically
-- 🚀 **Fast & Lightweight** - Native Rust implementation, small binaries
-- 📊 **Real-time Monitoring** - Live feature values with auto-refresh
 - 🌍 **Cross-platform** - Works on Linux, macOS, and Windows
 
 ## Quick Start
@@ -94,9 +92,6 @@ sudo pacman -S libusb systemd
 **macOS:**
 
 ```bash
-# Install Homebrew if needed
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-
 # Install libusb
 brew install libusb
 ```
