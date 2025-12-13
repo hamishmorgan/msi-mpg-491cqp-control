@@ -584,6 +584,7 @@ msi_core__device__error: "msi_core::device::error"
 msi_core__device__hid -> core__time__Duration: { class: dep }
 msi_core__device__hid -> msi_core__device__error__DeviceError: { class: dep }
 msi_core__device__hid -> msi_core__device__hid__HidDevice: { class: dep }
+msi_core__device__hid -> msi_core__device__hid__Report: { class: dep }
 msi_core__device__hid -> msi_core__device__hid__Result: { class: dep }
 msi_core__device__hid -> msi_core__device__info__Info: { class: dep }
 msi_core__device__hid -> msi_core__device__manufacturer_name__ManufacturerName: { class: dep }
@@ -591,23 +592,18 @@ msi_core__device__hid -> msi_core__device__product_id__ProductId: { class: dep }
 msi_core__device__hid -> msi_core__device__product_name__ProductName: { class: dep }
 msi_core__device__hid -> msi_core__device__serial_number__SerialNumber: { class: dep }
 msi_core__device__hid -> msi_core__device__vendor_id__VendorId: { class: dep }
-msi_core__device__hid -> msi_core__features__code__FeatureCode: { class: dep }
-msi_core__device__hid -> msi_core__protocol__command__build_get_command: { class: dep }
-msi_core__device__hid -> msi_core__protocol__command__build_set_command: { class: dep }
 msi_core__device__hid__HidDevice -> hidapi__HidDevice: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__device_info: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__enumerate_all: { class: dep }
-msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__get_feature_with_timeout: { class: dep }
-msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__get_feature: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__get_hid_feature_report: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__get_report_descriptor: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__open: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__raw_read_timeout: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__raw_write: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__read_response_with_timeout: { class: dep }
-msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__read_response: { class: dep }
+msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__send_command_with_timeout: { class: dep }
+msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__send_command: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__send_hid_feature_report: { class: dep }
-msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__set_feature: { class: dep }
 msi_core__device__hid__HidDevice -> msi_core__device__hid__HidDevice__write_command: { class: dep }
 msi_core__device__hid__HidDevice__device_info -> alloc__string__String: { class: dep }
 msi_core__device__hid__HidDevice__device_info -> core__ops__control_flow__ControlFlow: { class: dep }
@@ -653,38 +649,6 @@ msi_core__device__hid__HidDevice__enumerate_all -> tracing_core__subscriber__Int
 msi_core__device__hid__HidDevice__enumerate_all -> u32: { class: dep }
 msi_core__device__hid__HidDevice__enumerate_all -> usize: { class: dep }
 msi_core__device__hid__HidDevice__enumerate_all: "msi_core::device::hid::HidDevice::enumerate_all"
-msi_core__device__hid__HidDevice__get_feature -> core__result__Result: { class: dep }
-msi_core__device__hid__HidDevice__get_feature -> core__time__Duration: { class: dep }
-msi_core__device__hid__HidDevice__get_feature -> msi_core__device__error__DeviceError: { class: dep }
-msi_core__device__hid__HidDevice__get_feature -> msi_core__device__hid__HidDevice: { class: dep }
-msi_core__device__hid__HidDevice__get_feature -> msi_core__features__code__FeatureCode: { class: dep }
-msi_core__device__hid__HidDevice__get_feature -> u8: { class: dep }
-msi_core__device__hid__HidDevice__get_feature -> usize: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> bool: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__fmt__Arguments: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__fmt__rt__Argument: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__fmt__rt__Count: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__fmt__rt__Placeholder: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__ops__control_flow__ControlFlow: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__option__Option: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__result__Result: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> core__time__Duration: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> msi_core__device__error__DeviceError: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> msi_core__device__hid__HidDevice: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> msi_core__features__code__FeatureCode: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> str: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> tracing_core__callsite__DefaultCallsite: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> tracing_core__field__FieldSet: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> tracing_core__field__ValueSet: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> tracing_core__metadata__Level: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> tracing_core__metadata__LevelFilter: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> tracing_core__metadata__Metadata: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> tracing_core__subscriber__Interest: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> u32: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> u8: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout -> usize: { class: dep }
-msi_core__device__hid__HidDevice__get_feature_with_timeout: "msi_core::device::hid::HidDevice::get_feature_with_timeout"
-msi_core__device__hid__HidDevice__get_feature: "msi_core::device::hid::HidDevice::get_feature"
 msi_core__device__hid__HidDevice__get_hid_feature_report -> alloc__alloc__Global: { class: dep }
 msi_core__device__hid__HidDevice__get_hid_feature_report -> alloc__vec__Vec: { class: dep }
 msi_core__device__hid__HidDevice__get_hid_feature_report -> core__ops__control_flow__ControlFlow: { class: dep }
@@ -752,12 +716,6 @@ msi_core__device__hid__HidDevice__raw_write -> msi_core__device__hid__HidDevice:
 msi_core__device__hid__HidDevice__raw_write -> u8: { class: dep }
 msi_core__device__hid__HidDevice__raw_write -> usize: { class: dep }
 msi_core__device__hid__HidDevice__raw_write: "msi_core::device::hid::HidDevice::raw_write"
-msi_core__device__hid__HidDevice__read_response -> core__result__Result: { class: dep }
-msi_core__device__hid__HidDevice__read_response -> core__time__Duration: { class: dep }
-msi_core__device__hid__HidDevice__read_response -> msi_core__device__error__DeviceError: { class: dep }
-msi_core__device__hid__HidDevice__read_response -> msi_core__device__hid__HidDevice: { class: dep }
-msi_core__device__hid__HidDevice__read_response -> u8: { class: dep }
-msi_core__device__hid__HidDevice__read_response -> usize: { class: dep }
 msi_core__device__hid__HidDevice__read_response_with_timeout -> alloc__borrow__Cow: { class: dep }
 msi_core__device__hid__HidDevice__read_response_with_timeout -> bool: { class: dep }
 msi_core__device__hid__HidDevice__read_response_with_timeout -> core__fmt__Arguments: { class: dep }
@@ -786,7 +744,21 @@ msi_core__device__hid__HidDevice__read_response_with_timeout -> u32: { class: de
 msi_core__device__hid__HidDevice__read_response_with_timeout -> u8: { class: dep }
 msi_core__device__hid__HidDevice__read_response_with_timeout -> usize: { class: dep }
 msi_core__device__hid__HidDevice__read_response_with_timeout: "msi_core::device::hid::HidDevice::read_response_with_timeout"
-msi_core__device__hid__HidDevice__read_response: "msi_core::device::hid::HidDevice::read_response"
+msi_core__device__hid__HidDevice__send_command -> core__result__Result: { class: dep }
+msi_core__device__hid__HidDevice__send_command -> core__time__Duration: { class: dep }
+msi_core__device__hid__HidDevice__send_command -> msi_core__device__error__DeviceError: { class: dep }
+msi_core__device__hid__HidDevice__send_command -> msi_core__device__hid__HidDevice: { class: dep }
+msi_core__device__hid__HidDevice__send_command -> u8: { class: dep }
+msi_core__device__hid__HidDevice__send_command -> usize: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout -> core__ops__control_flow__ControlFlow: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout -> core__result__Result: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout -> core__time__Duration: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout -> msi_core__device__error__DeviceError: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout -> msi_core__device__hid__HidDevice: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout -> u8: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout -> usize: { class: dep }
+msi_core__device__hid__HidDevice__send_command_with_timeout: "msi_core::device::hid::HidDevice::send_command_with_timeout"
+msi_core__device__hid__HidDevice__send_command: "msi_core::device::hid::HidDevice::send_command"
 msi_core__device__hid__HidDevice__send_hid_feature_report -> core__ops__control_flow__ControlFlow: { class: dep }
 msi_core__device__hid__HidDevice__send_hid_feature_report -> core__result__Result: { class: dep }
 msi_core__device__hid__HidDevice__send_hid_feature_report -> hidapi__error__HidError: { class: dep }
@@ -795,30 +767,6 @@ msi_core__device__hid__HidDevice__send_hid_feature_report -> msi_core__device__e
 msi_core__device__hid__HidDevice__send_hid_feature_report -> msi_core__device__hid__HidDevice: { class: dep }
 msi_core__device__hid__HidDevice__send_hid_feature_report -> u8: { class: dep }
 msi_core__device__hid__HidDevice__send_hid_feature_report: "msi_core::device::hid::HidDevice::send_hid_feature_report"
-msi_core__device__hid__HidDevice__set_feature -> bool: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> core__fmt__Arguments: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> core__fmt__rt__Argument: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> core__fmt__rt__Count: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> core__fmt__rt__Placeholder: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> core__ops__control_flow__ControlFlow: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> core__option__Option: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> core__result__Result: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> msi_core__device__error__DeviceError: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> msi_core__device__hid__HidDevice: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> msi_core__features__code__FeatureCode: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> str: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> tracing_core__callsite__DefaultCallsite: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> tracing_core__field__FieldSet: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> tracing_core__field__ValueSet: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> tracing_core__metadata__Level: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> tracing_core__metadata__LevelFilter: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> tracing_core__metadata__Metadata: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> tracing_core__subscriber__Interest: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> u16: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> u32: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> u8: { class: dep }
-msi_core__device__hid__HidDevice__set_feature -> usize: { class: dep }
-msi_core__device__hid__HidDevice__set_feature: "msi_core::device::hid::HidDevice::set_feature"
 msi_core__device__hid__HidDevice__write_command -> bool: { class: dep }
 msi_core__device__hid__HidDevice__write_command -> core__fmt__Arguments: { class: dep }
 msi_core__device__hid__HidDevice__write_command -> core__fmt__rt__Argument: { class: dep }
@@ -841,6 +789,75 @@ msi_core__device__hid__HidDevice__write_command -> u8: { class: dep }
 msi_core__device__hid__HidDevice__write_command -> usize: { class: dep }
 msi_core__device__hid__HidDevice__write_command: "msi_core::device::hid::HidDevice::write_command"
 msi_core__device__hid__HidDevice: "msi_core::device::hid::HidDevice"
+msi_core__device__hid__Report -> msi_core__device__hid__Report__as_bytes_mut: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__as_bytes: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__as_ref: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__clone: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__default: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__eq: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__fmt: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__from_bytes: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__index_mut: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__index: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__new: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__Output: { class: dep }
+msi_core__device__hid__Report -> msi_core__device__hid__Report__to_vec: { class: dep }
+msi_core__device__hid__Report__as_bytes -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__as_bytes -> u8: { class: dep }
+msi_core__device__hid__Report__as_bytes -> usize: { class: dep }
+msi_core__device__hid__Report__as_bytes_mut -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__as_bytes_mut -> u8: { class: dep }
+msi_core__device__hid__Report__as_bytes_mut -> usize: { class: dep }
+msi_core__device__hid__Report__as_bytes_mut: "msi_core::device::hid::Report::as_bytes_mut"
+msi_core__device__hid__Report__as_bytes: "msi_core::device::hid::Report::as_bytes"
+msi_core__device__hid__Report__as_ref -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__as_ref -> u8: { class: dep }
+msi_core__device__hid__Report__as_ref -> usize: { class: dep }
+msi_core__device__hid__Report__as_ref: "msi_core::device::hid::Report::as_ref"
+msi_core__device__hid__Report__clone -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__clone -> u8: { class: dep }
+msi_core__device__hid__Report__clone -> usize: { class: dep }
+msi_core__device__hid__Report__clone: "msi_core::device::hid::Report::clone"
+msi_core__device__hid__Report__default -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__default: "msi_core::device::hid::Report::default"
+msi_core__device__hid__Report__eq -> bool: { class: dep }
+msi_core__device__hid__Report__eq -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__eq -> u8: { class: dep }
+msi_core__device__hid__Report__eq -> usize: { class: dep }
+msi_core__device__hid__Report__eq: "msi_core::device::hid::Report::eq"
+msi_core__device__hid__Report__fmt -> core__fmt__builders__DebugTuple: { class: dep }
+msi_core__device__hid__Report__fmt -> core__fmt__Error: { class: dep }
+msi_core__device__hid__Report__fmt -> core__fmt__Formatter: { class: dep }
+msi_core__device__hid__Report__fmt -> core__result__Result: { class: dep }
+msi_core__device__hid__Report__fmt -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__fmt -> str: { class: dep }
+msi_core__device__hid__Report__fmt -> u8: { class: dep }
+msi_core__device__hid__Report__fmt -> usize: { class: dep }
+msi_core__device__hid__Report__fmt: "msi_core::device::hid::Report::fmt"
+msi_core__device__hid__Report__from_bytes -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__from_bytes -> u8: { class: dep }
+msi_core__device__hid__Report__from_bytes -> usize: { class: dep }
+msi_core__device__hid__Report__from_bytes: "msi_core::device::hid::Report::from_bytes"
+msi_core__device__hid__Report__index -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__index -> u8: { class: dep }
+msi_core__device__hid__Report__index -> usize: { class: dep }
+msi_core__device__hid__Report__index_mut -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__index_mut -> u8: { class: dep }
+msi_core__device__hid__Report__index_mut -> usize: { class: dep }
+msi_core__device__hid__Report__index_mut: "msi_core::device::hid::Report::index_mut"
+msi_core__device__hid__Report__index: "msi_core::device::hid::Report::index"
+msi_core__device__hid__Report__new -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__new -> u8: { class: dep }
+msi_core__device__hid__Report__new -> usize: { class: dep }
+msi_core__device__hid__Report__new: "msi_core::device::hid::Report::new"
+msi_core__device__hid__Report__Output: "msi_core::device::hid::Report::Output"
+msi_core__device__hid__Report__to_vec -> alloc__alloc__Global: { class: dep }
+msi_core__device__hid__Report__to_vec -> alloc__vec__Vec: { class: dep }
+msi_core__device__hid__Report__to_vec -> msi_core__device__hid__Report: { class: dep }
+msi_core__device__hid__Report__to_vec -> u8: { class: dep }
+msi_core__device__hid__Report__to_vec -> usize: { class: dep }
+msi_core__device__hid__Report__to_vec: "msi_core::device::hid::Report::to_vec"
+msi_core__device__hid__Report: "msi_core::device::hid::Report"
 msi_core__device__hid__Result -> core__result__Result: { class: dep }
 msi_core__device__hid__Result -> msi_core__device__error__DeviceError: { class: dep }
 msi_core__device__hid__Result: "msi_core::device::hid::Result"
@@ -3445,6 +3462,8 @@ msi_core__monitor__session -> msi_core__monitor__info__Info: { class: dep }
 msi_core__monitor__session -> msi_core__monitor__power_status__PowerStatus: { class: dep }
 msi_core__monitor__session -> msi_core__monitor__session__MonitorSession: { class: dep }
 msi_core__monitor__session -> msi_core__monitor__session__parse_string_response: { class: dep }
+msi_core__monitor__session -> msi_core__protocol__command__build_get_command: { class: dep }
+msi_core__monitor__session -> msi_core__protocol__command__build_set_command: { class: dep }
 msi_core__monitor__session -> msi_core__protocol__error__ProtocolError: { class: dep }
 msi_core__monitor__session -> msi_core__protocol__response__Response: { class: dep }
 msi_core__monitor__session -> parking_lot__mutex__Mutex: { class: dep }

@@ -1,6 +1,6 @@
 //! Command building for USB HID protocol
 
-use crate::device::{HID_REPORT_SIZE, REPORT_ID};
+use crate::device::{HID_REPORT_SIZE, REPORT_ID, Report};
 use crate::features::{FeatureCode, ValueSpec};
 
 /// Command terminator
@@ -20,25 +20,25 @@ const SET_PREFIX: &[u8] = b"5b";
 /// ```
 /// # use msi_core::protocol::build_get_command;
 /// # use msi_core::features::FeatureCode;
-/// let packet = build_get_command(FeatureCode::BRIGHTNESS);
-/// assert_eq!(packet[0], 0x01); // Report ID
-/// assert_eq!(&packet[1..3], b"58"); // GET prefix
-/// assert_eq!(&packet[3..8], b"00400"); // Feature code
-/// assert_eq!(packet[8], b'\r'); // Terminator
+/// let report = build_get_command(FeatureCode::BRIGHTNESS);
+/// assert_eq!(report[0], 0x01); // Report ID
+/// assert_eq!(&report.as_bytes()[1..3], b"58"); // GET prefix
+/// assert_eq!(&report.as_bytes()[3..8], b"00400"); // Feature code
+/// assert_eq!(report[8], b'\r'); // Terminator
 /// ```
-pub fn build_get_command(feature: FeatureCode) -> [u8; HID_REPORT_SIZE] {
-    let mut report = [0u8; HID_REPORT_SIZE];
+pub fn build_get_command(feature: FeatureCode) -> Report {
+    let mut report = Report::new();
 
     report[0] = REPORT_ID;
 
     let mut pos = 1;
 
     // Add GET prefix
-    report[pos..pos + GET_PREFIX.len()].copy_from_slice(GET_PREFIX);
+    report.0[pos..pos + GET_PREFIX.len()].copy_from_slice(GET_PREFIX);
     pos += GET_PREFIX.len();
 
     // Add feature code (encode to BCD-ASCII)
-    report[pos..pos + 5].copy_from_slice(&feature.encode());
+    report.0[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add terminator
@@ -47,7 +47,7 @@ pub fn build_get_command(feature: FeatureCode) -> [u8; HID_REPORT_SIZE] {
     tracing::debug!(
         "Built GET command for feature {}: {:?}",
         feature,
-        String::from_utf8_lossy(&report[1..pos + 1])
+        String::from_utf8_lossy(&report.0[1..pos + 1])
     );
 
     report
@@ -65,26 +65,26 @@ pub fn build_get_command(feature: FeatureCode) -> [u8; HID_REPORT_SIZE] {
 /// ```
 /// # use msi_core::protocol::build_set_command;
 /// # use msi_core::features::FeatureCode;
-/// let packet = build_set_command(FeatureCode::BRIGHTNESS, 75);
-/// assert_eq!(packet[0], 0x01); // Report ID
-/// assert_eq!(&packet[1..3], b"5b"); // SET prefix
-/// assert_eq!(&packet[3..8], b"00400"); // Feature code
-/// assert_eq!(&packet[8..11], b"075"); // Value (3 digits)
-/// assert_eq!(packet[11], b'\r'); // Terminator
+/// let report = build_set_command(FeatureCode::BRIGHTNESS, 75);
+/// assert_eq!(report[0], 0x01); // Report ID
+/// assert_eq!(&report.as_bytes()[1..3], b"5b"); // SET prefix
+/// assert_eq!(&report.as_bytes()[3..8], b"00400"); // Feature code
+/// assert_eq!(&report.as_bytes()[8..11], b"075"); // Value (3 digits)
+/// assert_eq!(report[11], b'\r'); // Terminator
 /// ```
-pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SIZE] {
-    let mut report = [0u8; HID_REPORT_SIZE];
+pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
+    let mut report = Report::new();
 
     report[0] = REPORT_ID;
 
     let mut pos = 1;
 
     // Add SET prefix
-    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
+    report.0[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
     pos += SET_PREFIX.len();
 
     // Add feature code (encode to BCD-ASCII)
-    report[pos..pos + 5].copy_from_slice(&feature.encode());
+    report.0[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add value (3 or 4 digits depending on value size)
@@ -95,7 +95,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
         format!("{:03}", value) // 3 digits for values < 1000
     };
     let value_len = value_str.len();
-    report[pos..pos + value_len].copy_from_slice(value_str.as_bytes());
+    report.0[pos..pos + value_len].copy_from_slice(value_str.as_bytes());
     pos += value_len;
 
     // Add terminator
@@ -105,7 +105,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
         "Built SET command for feature {}={}: {:?}",
         feature,
         value,
-        String::from_utf8_lossy(&report[1..pos + 1])
+        String::from_utf8_lossy(&report.0[1..pos + 1])
     );
 
     report
@@ -123,39 +123,39 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> [u8; HID_REPORT_SI
 /// * `spec` - Value specification for wire encoding
 ///
 /// # Returns
-/// Some(packet) if encoding succeeds, None if the spec doesn't support u16 values
+/// Some(report) if encoding succeeds, None if the spec doesn't support u16 values
 ///
 /// # Example
 /// ```
 /// # use msi_core::protocol::build_set_command_with_spec;
 /// # use msi_core::features::{FeatureCode, ValueSpec};
-/// let packet = build_set_command_with_spec(
+/// let report = build_set_command_with_spec(
 ///     FeatureCode::BRIGHTNESS,
 ///     75,
 ///     &ValueSpec::Percentage
 /// ).unwrap();
-/// assert_eq!(&packet[8..11], b"075"); // Value encoded as percentage
+/// assert_eq!(&report.as_bytes()[8..11], b"075"); // Value encoded as percentage
 /// ```
 pub fn build_set_command_with_spec(
     feature: FeatureCode,
     value: u16,
     spec: &ValueSpec,
-) -> Option<[u8; HID_REPORT_SIZE]> {
+) -> Option<Report> {
     // Encode the value using the specification
     let encoded = spec.encode_u16(value)?;
 
-    let mut report = [0u8; HID_REPORT_SIZE];
+    let mut report = Report::new();
 
     report[0] = REPORT_ID;
 
     let mut pos = 1;
 
     // Add SET prefix
-    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
+    report.0[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
     pos += SET_PREFIX.len();
 
     // Add feature code (encode to BCD-ASCII)
-    report[pos..pos + 5].copy_from_slice(&feature.encode());
+    report.0[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add encoded value
@@ -163,7 +163,7 @@ pub fn build_set_command_with_spec(
     if pos + value_len + 1 > HID_REPORT_SIZE {
         return None; // Value too long for report
     }
-    report[pos..pos + value_len].copy_from_slice(&encoded);
+    report.0[pos..pos + value_len].copy_from_slice(&encoded);
     pos += value_len;
 
     // Add terminator
@@ -174,7 +174,7 @@ pub fn build_set_command_with_spec(
         feature,
         value,
         spec,
-        String::from_utf8_lossy(&report[1..pos + 1])
+        String::from_utf8_lossy(&report.0[1..pos + 1])
     );
 
     Some(report)

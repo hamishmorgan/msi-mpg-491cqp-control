@@ -16,6 +16,106 @@ pub const HID_REPORT_SIZE: usize = 65;
 /// Report ID for MSI monitor commands
 pub const REPORT_ID: u8 = 0x01;
 
+/// A fixed-size HID report buffer
+///
+/// This is the fundamental unit of communication with the device.
+/// Reports are 65 bytes: 1 byte report ID + 64 bytes payload.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Report(pub [u8; HID_REPORT_SIZE]);
+
+impl Report {
+    /// Create a new zeroed report
+    pub const fn new() -> Self {
+        Self([0u8; HID_REPORT_SIZE])
+    }
+
+    /// Create a report from a byte array
+    pub const fn from_bytes(bytes: [u8; HID_REPORT_SIZE]) -> Self {
+        Self(bytes)
+    }
+
+    /// Get the report as a byte slice
+    pub fn as_bytes(&self) -> &[u8; HID_REPORT_SIZE] {
+        &self.0
+    }
+
+    /// Get the report as a mutable byte slice
+    pub fn as_bytes_mut(&mut self) -> &mut [u8; HID_REPORT_SIZE] {
+        &mut self.0
+    }
+
+    /// Convert to a Vec for cases that need owned data
+    pub fn to_vec(&self) -> Vec<u8> {
+        self.0.to_vec()
+    }
+}
+
+impl Default for Report {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl AsRef<[u8]> for Report {
+    fn as_ref(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+impl std::ops::Deref for Report {
+    type Target = [u8];
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
+
+impl std::ops::DerefMut for Report {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.0
+    }
+}
+
+impl std::ops::Index<usize> for Report {
+    type Output = u8;
+    fn index(&self, index: usize) -> &Self::Output {
+        &self.0[index]
+    }
+}
+
+impl std::ops::IndexMut<usize> for Report {
+    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
+        &mut self.0[index]
+    }
+}
+
+impl std::ops::Index<std::ops::Range<usize>> for Report {
+    type Output = [u8];
+    fn index(&self, range: std::ops::Range<usize>) -> &Self::Output {
+        &self.0[range]
+    }
+}
+
+impl std::ops::Index<std::ops::RangeFrom<usize>> for Report {
+    type Output = [u8];
+    fn index(&self, range: std::ops::RangeFrom<usize>) -> &Self::Output {
+        &self.0[range]
+    }
+}
+
+impl std::ops::Index<std::ops::RangeTo<usize>> for Report {
+    type Output = [u8];
+    fn index(&self, range: std::ops::RangeTo<usize>) -> &Self::Output {
+        &self.0[range]
+    }
+}
+
+impl std::ops::Index<std::ops::RangeFull> for Report {
+    type Output = [u8];
+    fn index(&self, _: std::ops::RangeFull) -> &Self::Output {
+        &self.0
+    }
+}
+
 /// Default read timeout in milliseconds
 pub const DEFAULT_READ_TIMEOUT_MS: u32 = 1000;
 
@@ -111,11 +211,11 @@ impl HidDevice {
         })
     }
 
-    /// Send a command and read the response
+    /// Send a report and read the response
     ///
     /// This is the primary method for communicating with the device.
     /// Use `protocol::build_get_command` or `protocol::build_set_command` to
-    /// construct the command buffer.
+    /// construct the report.
     ///
     /// # Errors
     ///
@@ -129,37 +229,33 @@ impl HidDevice {
     /// # use msi_core::protocol::build_get_command;
     /// # use msi_core::features::FeatureCode;
     /// # let device = HidDevice::open(0x1462, 0x3FA4).unwrap();
-    /// let command = build_get_command(FeatureCode::BRIGHTNESS);
-    /// let response = device.send_command(&command).unwrap();
+    /// let report = build_get_command(FeatureCode::BRIGHTNESS);
+    /// let response = device.send_command(&report).unwrap();
     /// ```
-    pub fn send_command(&self, command: &[u8; HID_REPORT_SIZE]) -> Result<[u8; HID_REPORT_SIZE]> {
-        self.send_command_with_timeout(command, DEFAULT_READ_TIMEOUT)
+    pub fn send_command(&self, report: &Report) -> Result<Report> {
+        self.send_command_with_timeout(report, DEFAULT_READ_TIMEOUT)
     }
 
-    /// Send a command and read the response with custom timeout
+    /// Send a report and read the response with custom timeout
     ///
     /// # Errors
     ///
     /// - `Timeout` if no response received within specified duration
     /// - `Disconnected` if the device is no longer available
     /// - `Hid` for other USB HID communication failures
-    pub fn send_command_with_timeout(
-        &self,
-        command: &[u8; HID_REPORT_SIZE],
-        timeout: Duration,
-    ) -> Result<[u8; HID_REPORT_SIZE]> {
-        // Write command - this will fail with HidError if device is disconnected
-        self.write_command(command)?;
+    pub fn send_command_with_timeout(&self, report: &Report, timeout: Duration) -> Result<Report> {
+        // Write report - this will fail with HidError if device is disconnected
+        self.write_report(report)?;
 
         // Read response with custom timeout
         self.read_response_with_timeout(timeout)
     }
 
-    /// Write a command to the device
+    /// Write a report to the device
     ///
     /// Converts HID errors to appropriate DeviceError variants.
-    fn write_command(&self, command: &[u8; HID_REPORT_SIZE]) -> Result<()> {
-        match self.device.write(command) {
+    fn write_report(&self, report: &Report) -> Result<()> {
+        match self.device.write(report.as_bytes()) {
             Ok(_) => Ok(()),
             Err(e) => {
                 let error = DeviceError::Hid(e);
@@ -177,11 +273,14 @@ impl HidDevice {
     ///
     /// Returns `Timeout` if no data received within the specified duration.
     /// Returns `Disconnected` if the underlying HID error indicates disconnection.
-    pub fn read_response_with_timeout(&self, timeout: Duration) -> Result<[u8; HID_REPORT_SIZE]> {
-        let mut response = [0u8; HID_REPORT_SIZE];
+    pub fn read_response_with_timeout(&self, timeout: Duration) -> Result<Report> {
+        let mut response = Report::new();
         let timeout_ms = timeout.as_millis() as i32;
 
-        match self.device.read_timeout(&mut response, timeout_ms) {
+        match self
+            .device
+            .read_timeout(response.as_bytes_mut(), timeout_ms)
+        {
             Ok(0) => {
                 // read_timeout returns 0 when no data is available within the timeout
                 // This is NOT a disconnection - it's a timeout
@@ -195,7 +294,7 @@ impl HidDevice {
                 tracing::debug!(
                     "Received {} bytes: {}",
                     bytes_read,
-                    String::from_utf8_lossy(&response[..bytes_read.min(20)])
+                    String::from_utf8_lossy(&response.0[..bytes_read.min(20)])
                 );
                 Ok(response)
             }
