@@ -34,11 +34,11 @@ pub fn build_get_command(feature: FeatureCode) -> Report {
     let mut pos = 1;
 
     // Add GET prefix
-    report.0[pos..pos + GET_PREFIX.len()].copy_from_slice(GET_PREFIX);
+    report[pos..pos + GET_PREFIX.len()].copy_from_slice(GET_PREFIX);
     pos += GET_PREFIX.len();
 
     // Add feature code (encode to BCD-ASCII)
-    report.0[pos..pos + 5].copy_from_slice(&feature.encode());
+    report[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add terminator
@@ -47,7 +47,7 @@ pub fn build_get_command(feature: FeatureCode) -> Report {
     tracing::debug!(
         "Built GET command for feature {}: {:?}",
         feature,
-        String::from_utf8_lossy(&report.0[1..pos + 1])
+        String::from_utf8_lossy(&report[1..pos + 1])
     );
 
     report
@@ -80,11 +80,11 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
     let mut pos = 1;
 
     // Add SET prefix
-    report.0[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
+    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
     pos += SET_PREFIX.len();
 
     // Add feature code (encode to BCD-ASCII)
-    report.0[pos..pos + 5].copy_from_slice(&feature.encode());
+    report[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add value (3 or 4 digits depending on value size)
@@ -95,7 +95,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
         format!("{:03}", value) // 3 digits for values < 1000
     };
     let value_len = value_str.len();
-    report.0[pos..pos + value_len].copy_from_slice(value_str.as_bytes());
+    report[pos..pos + value_len].copy_from_slice(value_str.as_bytes());
     pos += value_len;
 
     // Add terminator
@@ -105,7 +105,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
         "Built SET command for feature {}={}: {:?}",
         feature,
         value,
-        String::from_utf8_lossy(&report.0[1..pos + 1])
+        String::from_utf8_lossy(&report[1..pos + 1])
     );
 
     report
@@ -151,11 +151,11 @@ pub fn build_set_command_with_spec(
     let mut pos = 1;
 
     // Add SET prefix
-    report.0[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
+    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
     pos += SET_PREFIX.len();
 
     // Add feature code (encode to BCD-ASCII)
-    report.0[pos..pos + 5].copy_from_slice(&feature.encode());
+    report[pos..pos + 5].copy_from_slice(&feature.encode());
     pos += 5;
 
     // Add encoded value
@@ -163,7 +163,7 @@ pub fn build_set_command_with_spec(
     if pos + value_len + 1 > HID_REPORT_SIZE {
         return None; // Value too long for report
     }
-    report.0[pos..pos + value_len].copy_from_slice(&encoded);
+    report[pos..pos + value_len].copy_from_slice(&encoded);
     pos += value_len;
 
     // Add terminator
@@ -174,7 +174,7 @@ pub fn build_set_command_with_spec(
         feature,
         value,
         spec,
-        String::from_utf8_lossy(&report.0[1..pos + 1])
+        String::from_utf8_lossy(&report[1..pos + 1])
     );
 
     Some(report)

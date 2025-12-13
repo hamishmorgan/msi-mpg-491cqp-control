@@ -190,7 +190,7 @@ impl HidDevice {
                 tracing::debug!(
                     "Received {} bytes: {}",
                     bytes_read,
-                    String::from_utf8_lossy(&response.0[..bytes_read.min(20)])
+                    String::from_utf8_lossy(&response[..bytes_read.min(20)])
                 );
                 Ok(response)
             }
