@@ -622,4 +622,101 @@ mod tests {
         );
         assert_eq!(response.raw_bytes(), Some(&[0x30, 0x37, 0x35][..]));
     }
+
+    // Additional tests for full coverage
+
+    #[test]
+    fn test_string_value_from_string_value() {
+        let response = Response::StringValue {
+            feature: FeatureCode::BRIGHTNESS,
+            value: "test".to_string(),
+        };
+        assert_eq!(response.string_value(), Some("test"));
+    }
+
+    #[test]
+    fn test_string_value_from_decoded_string() {
+        let response = Response::Decoded {
+            feature: FeatureCode::BRIGHTNESS,
+            value: AnyValue::String("hello".to_string()),
+            raw: vec![],
+        };
+        assert_eq!(response.string_value(), Some("hello"));
+    }
+
+    #[test]
+    fn test_string_value_none_for_ack() {
+        assert_eq!(Response::Ack.string_value(), None);
+    }
+
+    #[test]
+    fn test_decoded_value_none_for_value() {
+        let response = Response::Value {
+            feature: FeatureCode::BRIGHTNESS,
+            value: 75,
+        };
+        assert!(response.decoded_value().is_none());
+    }
+
+    #[test]
+    fn test_raw_bytes_none_for_value() {
+        let response = Response::Value {
+            feature: FeatureCode::BRIGHTNESS,
+            value: 75,
+        };
+        assert!(response.raw_bytes().is_none());
+    }
+
+    #[test]
+    fn test_parse_with_spec_decode_failure_fallback() {
+        // Test that decode failure falls back to Raw
+        let mut data = [0u8; 65];
+        data[0] = 0x01;
+        // Invalid percentage value (not a number)
+        data[1..14].copy_from_slice(b"5b00400XXX\r\0\0");
+
+        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+        if let Response::Decoded { value, .. } = response {
+            assert!(matches!(value, AnyValue::Raw(_)));
+        } else {
+            panic!("Expected Decoded variant");
+        }
+    }
+
+    #[test]
+    fn test_parse_with_spec_no_report_id() {
+        // Test parsing without leading 0x01 report ID
+        let mut data = [0u8; 65];
+        data[0..11].copy_from_slice(b"5b00400070\r");
+
+        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+        assert_eq!(response.value(), Some(70));
+    }
+
+    #[test]
+    fn test_parse_with_spec_malformed() {
+        let mut data = [0u8; 65];
+        data[0] = 0x01;
+        data[1..5].copy_from_slice(b"bad\r");
+
+        let result = Response::parse_with_spec(&data, &ValueSpec::Percentage);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn test_eq_and_clone() {
+        let r1 = Response::Ack;
+        let r2 = r1.clone();
+        assert_eq!(r1, r2);
+
+        let r3 = Response::Error;
+        assert_ne!(r1, r3);
+    }
+
+    #[test]
+    fn test_debug_impl() {
+        let r = Response::Ack;
+        let debug = format!("{:?}", r);
+        assert!(debug.contains("Ack"));
+    }
 }
