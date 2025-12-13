@@ -1,0 +1,17 @@
+{
+    "cSpell.words": [
+        "ddcutil",
+        "Dioxus",
+        "Justfile",
+        "libudev",
+        "libusb",
+        "lsusb",
+        "pacman",
+        "pipefail",
+        "serde",
+        "taplo",
+        "VESA",
+        "Wireshark"
+    ],
+    "rust-analyzer.server.path": "rust-analyzer"
+}
