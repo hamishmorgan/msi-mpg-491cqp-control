@@ -33,7 +33,6 @@
 
 mod definition;
 pub mod mpg_491cqp;
-mod registry;
 
 use crate::device::{HidDevice, ProductId};
 use crate::error::{Error, Result};
@@ -41,31 +40,59 @@ use crate::features::{FeatureGroup, FeatureGroupId, FeatureRegistry};
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-// Type export
 pub use definition::Definition;
 
-// Backward compatibility - free functions and statics
-pub use registry::{FEATURE_GROUPS, FEATURE_REGISTRY, all_definitions, enumerate_monitors, lookup};
-
 // =============================================================================
-// Catalog type
+// Global statics
 // =============================================================================
 
 /// All known monitor definitions (compile-time constant)
 static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
 
-/// Default feature registry (uses MPG 491CQP, lazily initialized)
-static DEFAULT_FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
+/// Global feature registry (uses MPG 491CQP, lazily initialized)
+///
+/// For new code, prefer `Catalog::new().default_feature_registry()`.
+pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
     LazyLock::new(|| FeatureRegistry::new(mpg_491cqp::features::create_features()));
 
-/// Default feature groups (uses MPG 491CQP, lazily initialized)
-static DEFAULT_FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> =
-    LazyLock::new(|| {
-        mpg_491cqp::groups::create_groups()
-            .into_iter()
-            .map(|g| (g.id, g))
-            .collect()
-    });
+/// Global feature groups (uses MPG 491CQP, lazily initialized)
+///
+/// For new code, prefer `Catalog::new().default_feature_groups()`.
+pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
+    mpg_491cqp::groups::create_groups()
+        .into_iter()
+        .map(|g| (g.id, g))
+        .collect()
+});
+
+// =============================================================================
+// Free functions (backward compatibility)
+// =============================================================================
+
+/// Look up a monitor definition by USB Product ID
+///
+/// For new code, prefer `Catalog::new().lookup(pid)`.
+pub fn lookup(pid: ProductId) -> Option<&'static Definition> {
+    Catalog::new().lookup(pid)
+}
+
+/// Get all supported monitor definitions
+///
+/// For new code, prefer `Catalog::new().definitions()`.
+pub fn all_definitions() -> &'static [&'static Definition] {
+    ALL_DEFINITIONS
+}
+
+/// Enumerate all connected monitors that have a known definition
+///
+/// For new code, prefer `Catalog::new().enumerate_monitors()`.
+pub fn enumerate_monitors() -> Result<Vec<hidapi::DeviceInfo>> {
+    Catalog::new().enumerate_monitors()
+}
+
+// =============================================================================
+// Catalog type
+// =============================================================================
 
 /// The monitor catalog - single point of access to all monitor definitions
 ///
@@ -144,7 +171,7 @@ impl Catalog {
     /// For monitor-specific lookups, prefer using `catalog.lookup(pid)`
     /// to get the appropriate `Definition` and its feature methods.
     pub fn default_feature_registry(&self) -> &'static FeatureRegistry {
-        &DEFAULT_FEATURE_REGISTRY
+        &FEATURE_REGISTRY
     }
 
     /// Get the default feature groups (MPG 491CQP)
@@ -152,7 +179,7 @@ impl Catalog {
     /// For monitor-specific lookups, prefer using `catalog.lookup(pid)`
     /// to get the appropriate `Definition` and its group methods.
     pub fn default_feature_groups(&self) -> &'static HashMap<FeatureGroupId, FeatureGroup> {
-        &DEFAULT_FEATURE_GROUPS
+        &FEATURE_GROUPS
     }
 }
 
@@ -218,5 +245,30 @@ mod tests {
         let catalog = Catalog::new();
         let catalog2 = catalog; // Copy
         assert_eq!(catalog.definitions().len(), catalog2.definitions().len());
+    }
+
+    // Backward compatibility tests
+    #[test]
+    fn test_lookup_free_function() {
+        let def = lookup(ProductId::new(0x3FA4));
+        assert!(def.is_some());
+        assert_eq!(def.unwrap().name, "MSI MPG 491CQP");
+    }
+
+    #[test]
+    fn test_all_definitions_free_function() {
+        let defs = all_definitions();
+        assert_eq!(defs.len(), 1);
+    }
+
+    #[test]
+    fn test_feature_registry_static() {
+        let brightness = FEATURE_REGISTRY.get_by_name("brightness");
+        assert!(brightness.is_some());
+    }
+
+    #[test]
+    fn test_feature_groups_static() {
+        assert!(!FEATURE_GROUPS.is_empty());
     }
 }
