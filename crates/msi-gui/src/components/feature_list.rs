@@ -163,7 +163,7 @@ fn render_regular_feature(
     mut debouncer: Signal<Debouncer>,
     cmd_tx: Signal<Sender<MonitorCommand>>,
 ) -> Element {
-    let meta = control_metadata_from_constraint(&feature.constraint);
+    let meta = control_metadata_from_constraint(&feature.spec);
     let fname = feature.name.to_string();
     let fdisplay = feature.display_name.to_string();
     let fdesc = feature.description.to_string();

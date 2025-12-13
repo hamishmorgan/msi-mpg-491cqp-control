@@ -2,11 +2,43 @@
 
 use comfy_table::{Attribute, Cell, Color, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
-use msi_core::features::{Category, FEATURE_REGISTRY};
+use msi_core::features::{Category, FEATURE_REGISTRY, ValueSpec};
 use msi_core::monitor::Monitor;
 use msi_core::types::DeviceIndex;
 
 use crate::output::{display_composite_group, output_features_json};
+
+/// Format a ValueSpec as a constraint string for display
+fn format_spec_constraint(spec: &ValueSpec, read_only: bool) -> String {
+    match spec {
+        ValueSpec::Percentage => "0..100".to_string(),
+        ValueSpec::Bounded { min, max } => format!("{}..{}", min, max),
+        ValueSpec::Enum { values, names } | ValueSpec::EnumWithDisabled { values, names, .. } => {
+            let pairs: Vec<String> = values
+                .iter()
+                .zip(names.iter())
+                .map(|(v, n)| format!("{}={}", v, n))
+                .collect();
+            // Truncate if too long
+            let joined = pairs.join(", ");
+            if joined.len() > 60 {
+                format!("{}...", &joined[..57])
+            } else {
+                joined
+            }
+        }
+        ValueSpec::Boolean => "0=off, 1=on".to_string(),
+        ValueSpec::Raw | ValueSpec::Base208 => {
+            if read_only {
+                "(read-only)".to_string()
+            } else {
+                "any".to_string()
+            }
+        }
+        ValueSpec::String | ValueSpec::ChecksummedString => "(string)".to_string(),
+        ValueSpec::Triple { min, max } => format!("triple {}..{}", min, max),
+    }
+}
 
 pub fn cmd_features(
     category_filter: Option<String>,
@@ -114,7 +146,7 @@ pub fn cmd_features(
             match mon.get_feature(feature.code) {
                 Ok(val) => {
                     // Try to get enum name if applicable
-                    let text = if let Some(name) = feature.constraint.enum_name(val) {
+                    let text = if let Some(name) = feature.spec.enum_name(val) {
                         format!("{} ({})", val, name)
                     } else {
                         format!("{}", val)
@@ -143,35 +175,8 @@ pub fn cmd_features(
             ("N/A".to_string(), Some(Color::Grey))
         };
 
-        // Format constraint info
-        let constraint_str = match &feature.constraint {
-            msi_core::features::Constraint::Range { min, max } => {
-                format!("{}..{}", min, max)
-            }
-            msi_core::features::Constraint::Enum { values, names }
-            | msi_core::features::Constraint::EnumWithDisabled { values, names, .. } => {
-                let pairs: Vec<String> = values
-                    .iter()
-                    .zip(names.iter())
-                    .map(|(v, n)| format!("{}={}", v, n))
-                    .collect();
-                // Truncate if too long
-                let joined = pairs.join(", ");
-                if joined.len() > 60 {
-                    format!("{}...", &joined[..57])
-                } else {
-                    joined
-                }
-            }
-            msi_core::features::Constraint::Boolean => "0=off, 1=on".to_string(),
-            msi_core::features::Constraint::Any => {
-                if feature.read_only {
-                    "(read-only)".to_string()
-                } else {
-                    "any".to_string()
-                }
-            }
-        };
+        // Format constraint info from spec
+        let constraint_str = format_spec_constraint(&feature.spec, feature.read_only);
 
         // Create cells with color coding (if not disabled)
         let mut value_cell = Cell::new(current_val);

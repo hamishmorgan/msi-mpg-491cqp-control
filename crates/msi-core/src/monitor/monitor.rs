@@ -421,7 +421,7 @@ impl Monitor {
             .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
 
         let raw_value = self.get_feature(feature.code)?;
-        let kind = feature.constraint.input_kind();
+        let kind = feature.spec.input_kind();
 
         Ok(ParsedInput::from_u16(raw_value, kind))
     }
@@ -449,7 +449,7 @@ impl Monitor {
             .get_by_name(name)
             .ok_or_else(|| MonitorError::UnsupportedFeature(name.to_string()))?;
 
-        let kind = feature.constraint.input_kind();
+        let kind = feature.spec.input_kind();
         let value = ParsedInput::parse(value_str, kind)?;
         let raw_value = value.to_u16()?;
 
@@ -470,7 +470,7 @@ impl Monitor {
         // Decode based on value offset and constraint type
         if sub_feature.value_offset == 0 {
             // Check if this is a boolean or a direct value
-            if matches!(sub_feature.constraint, crate::features::Constraint::Boolean) {
+            if matches!(sub_feature.spec, crate::features::ValueSpec::Boolean) {
                 // Boolean toggle: 0 or 1
                 if parent_value == 0 {
                     Ok(0) // Off
@@ -511,8 +511,15 @@ impl Monitor {
     /// For composite features, this adds the value offset to encode the
     /// sub-feature value correctly for the HID protocol.
     pub fn set_sub_feature(&self, sub_feature: &SubFeature, value: u16) -> Result<()> {
-        // Validate value against sub-feature constraint
-        sub_feature.constraint.validate(value)?;
+        // Validate value against sub-feature spec
+        sub_feature
+            .spec
+            .validate(value)
+            .map_err(|msg| MonitorError::InvalidValue {
+                feature: sub_feature.name.to_string(),
+                value,
+                constraint: msg,
+            })?;
 
         let encoded_value = if sub_feature.value_offset == 0 {
             // Boolean toggle

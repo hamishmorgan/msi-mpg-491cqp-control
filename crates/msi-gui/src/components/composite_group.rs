@@ -6,7 +6,7 @@ use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::AppState;
 use crate::state::MonitorCommand;
 use dioxus::prelude::*;
-use msi_core::features::{Constraint, EnableCondition, FeatureGroupId, SubFeature};
+use msi_core::features::{EnableCondition, FeatureGroupId, SubFeature, ValueSpec};
 use msi_core::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
@@ -54,7 +54,7 @@ pub fn CompositeFeatureGroup(
                         let sub_display = sub_feature.display_name.to_string();
                         let sub_desc = sub_feature.description.to_string();
                         let enabled_when = sub_feature.enabled_when.clone();
-                        let meta = control_metadata_from_constraint(&sub_feature.constraint);
+                        let meta = control_metadata_from_constraint(&sub_feature.spec);
 
                         // Determine if this sub-feature should be disabled based on EnableCondition
                         let is_disabled = compute_disabled_state(&enabled_when, &sub_features, &sub_feature_values);
@@ -91,7 +91,7 @@ pub fn CompositeFeatureGroup(
                                 value: value,
                                 is_loading: is_loading,
                                 error_message: error_msg,
-                                formatted_value: sub_feature.constraint.format_value(value.unwrap_or(0)),
+                                formatted_value: sub_feature.spec.format_value(value.unwrap_or(0)),
                                 on_change: {
                                     let mut state = state;
                                     let mut debouncer = debouncer;
@@ -158,7 +158,7 @@ fn compute_disabled_state(
             // Find the boolean enable toggle and check if it's on
             !sub_features
                 .iter()
-                .find(|sf| matches!(sf.constraint, Constraint::Boolean) && sf.value_offset == 0)
+                .find(|sf| matches!(sf.spec, ValueSpec::Boolean) && sf.value_offset == 0)
                 .and_then(|enable_sf| sub_feature_values.get(enable_sf.name))
                 .map(|&v| v != 0)
                 .unwrap_or(false)
@@ -197,14 +197,14 @@ mod tests {
     use super::*;
     use msi_core::features::FeatureCode;
 
-    fn make_sub_feature(name: &'static str, constraint: Constraint, offset: u16) -> SubFeature {
+    fn make_sub_feature(name: &'static str, spec: ValueSpec, offset: u16) -> SubFeature {
         SubFeature {
             name,
             display_name: name,
             description: "",
             parent_code: FeatureCode::new(0x100), // Arbitrary test value
             value_offset: offset,
-            constraint,
+            spec,
             enabled_when: EnableCondition::Always,
         }
     }
@@ -221,8 +221,8 @@ mod tests {
         #[test]
         fn when_group_enabled_with_toggle_on() {
             let sub_features = vec![
-                make_sub_feature("enable", Constraint::Boolean, 0),
-                make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 1),
+                make_sub_feature("enable", ValueSpec::Boolean, 0),
+                make_sub_feature("level", ValueSpec::Percentage, 1),
             ];
             let mut values = HashMap::new();
             values.insert("enable".to_string(), 1);
@@ -238,8 +238,8 @@ mod tests {
         #[test]
         fn when_group_enabled_with_toggle_off() {
             let sub_features = vec![
-                make_sub_feature("enable", Constraint::Boolean, 0),
-                make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 1),
+                make_sub_feature("enable", ValueSpec::Boolean, 0),
+                make_sub_feature("level", ValueSpec::Percentage, 1),
             ];
             let mut values = HashMap::new();
             values.insert("enable".to_string(), 0);
@@ -254,7 +254,7 @@ mod tests {
 
         #[test]
         fn when_group_enabled_with_toggle_missing() {
-            let sub_features = vec![make_sub_feature("enable", Constraint::Boolean, 0)];
+            let sub_features = vec![make_sub_feature("enable", ValueSpec::Boolean, 0)];
 
             let disabled = super::compute_disabled_state(
                 &EnableCondition::WhenGroupEnabled,
@@ -315,7 +315,7 @@ mod tests {
 
         #[test]
         fn boolean_toggle_passes_through() {
-            let sf = make_sub_feature("enable", Constraint::Boolean, 0);
+            let sf = make_sub_feature("enable", ValueSpec::Boolean, 0);
 
             assert_eq!(
                 super::encode_sub_feature_value(&sf, 0, &EnableCondition::Always),
@@ -329,7 +329,7 @@ mod tests {
 
         #[test]
         fn when_group_enabled_zero_disables_parent() {
-            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 100);
+            let sf = make_sub_feature("level", ValueSpec::Percentage, 100);
 
             let encoded =
                 super::encode_sub_feature_value(&sf, 0, &EnableCondition::WhenGroupEnabled);
@@ -338,7 +338,7 @@ mod tests {
 
         #[test]
         fn large_offset_adds_to_value() {
-            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 1000);
+            let sf = make_sub_feature("level", ValueSpec::Percentage, 1000);
 
             let encoded = super::encode_sub_feature_value(&sf, 50, &EnableCondition::Always);
             assert_eq!(encoded, 1050);
@@ -346,7 +346,7 @@ mod tests {
 
         #[test]
         fn small_offset_returns_value_directly() {
-            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 100);
+            let sf = make_sub_feature("level", ValueSpec::Percentage, 100);
 
             let encoded = super::encode_sub_feature_value(&sf, 50, &EnableCondition::Always);
             assert_eq!(encoded, 50);
@@ -354,7 +354,7 @@ mod tests {
 
         #[test]
         fn small_offset_nonzero_when_group_enabled() {
-            let sf = make_sub_feature("level", Constraint::Range { min: 0, max: 100 }, 100);
+            let sf = make_sub_feature("level", ValueSpec::Percentage, 100);
 
             let encoded =
                 super::encode_sub_feature_value(&sf, 50, &EnableCondition::WhenGroupEnabled);
