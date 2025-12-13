@@ -60,7 +60,7 @@ msi-mpg-491cqp-control/
 │   ├── protocol/                        # Protocol specifications
 │   │   ├── usb-hid-reference.md         # Canonical protocol framing
 │   │   ├── MPG491CQP-feature-codes.md   # Feature code reference
-│   │   └── kvm-control.md               # KVM switching notes
+│   │   └── validated-commands.md        # Windows-captured SET value ranges
 │   ├── research/                        # Research notes (prior-art, scans)
 │   └── guides/                          # User guides
 │       ├── usage.md

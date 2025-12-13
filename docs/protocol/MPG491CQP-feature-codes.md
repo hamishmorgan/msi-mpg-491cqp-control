@@ -25,7 +25,7 @@ Both protocols coexist on the same USB HID interface:
 | Feature Codes | 16-bit (5 ASCII chars) | 8-bit VCP codes |
 | Error | `5600-\r` | Status byte in response |
 
-See `docs/protocol/usb-hid-binary-protocol.md` for the binary protocol reference.
+The monitor firmware also implements DDC/CI (VCP codes over I2C), but this project uses the ASCII protocol.
 
 ---
 
@@ -380,8 +380,7 @@ Serial number checksum = sum of ASCII bytes mod 256:
 ## Version History
 
 - 2024-12-13: Verified DDC/CI capability string, feature tables at claimed addresses
-- 2024-12-13: Added protocol clarification (ASCII vs binary), created `usb-hid-binary-protocol.md`
+- 2024-12-13: Added protocol clarification (ASCII vs binary)
 - 2024-12-12: Added firmware analysis (FW.027), cross-referenced with live scan
 - 2024-12-12: Initial complete scan and documentation
-- Based on firmware extraction + 4 live scans
 

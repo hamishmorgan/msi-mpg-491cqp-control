@@ -15,8 +15,7 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ### For Developers
 - **[USB HID Protocol](protocol/usb-hid-reference.md)** - Protocol framing, command formats, response formats
 - **[Feature Codes (MPG491CQP)](protocol/MPG491CQP-feature-codes.md)** - Feature code reference for this monitor
-- **[Command Reference](protocol/usb-hid-command-reference.md)** - Legacy command list / reverse engineering notes
-- **[KVM Protocol](protocol/kvm-control.md)** - KVM switching control
+- **[Validated Commands](protocol/validated-commands.md)** - Windows-captured SET value ranges
 - **[API Documentation](../crates/msi-core/README.md)** - Rust library API
 
 ### For Hardware Hackers
@@ -32,9 +31,9 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 
 📘 **[USB HID Protocol](protocol/usb-hid-reference.md)** - Canonical protocol framing doc
 
-If you want the deeper reverse-engineering write-up (including historical mistakes and hypotheses), see:
+For prior art analysis (msigd project, industry standards), see:
 
-🧪 **[Protocol Analysis Notes](research/protocol-specification.md)** - Narrative analysis and evidence trail
+🧪 **[msigd Prior Art](research/msigd-prior-art.md)** - Analysis of the msigd project and related prior art
 
 ### Supporting Documentation
 - **[Prior Art Analysis](research/prior-art.md)** - Community research and existing projects
@@ -99,8 +98,7 @@ docs/
 ├── README.md (this file)
 ├── protocol/           # Protocol specifications
 │   ├── usb-hid-reference.md
-│   ├── usb-hid-command-reference.md
-│   ├── kvm-control.md
+│   ├── MPG491CQP-feature-codes.md
 │   └── validated-commands.md
 ├── hardware/           # Hardware modifications
 │   ├── hardware-kvm-mod.md
@@ -109,8 +107,7 @@ docs/
 │   ├── usb-capture-guide.md
 │   └── wireshark-filters.txt
 └── research/           # Research & analysis
-    ├── protocol-specification.md (main spec)
-    ├── prior-art.md
+    ├── msigd-prior-art.md
     ├── encoding-rationale.md
     ├── status.md
     └── open-questions.md
