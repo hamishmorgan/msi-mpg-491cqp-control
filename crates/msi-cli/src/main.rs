@@ -2,7 +2,7 @@
 
 use clap::{Parser, Subcommand};
 use msi_core::Result;
-use msi_core::types::DeviceIndex;
+use msi_core::device::DeviceIndex;
 
 mod commands;
 mod output;

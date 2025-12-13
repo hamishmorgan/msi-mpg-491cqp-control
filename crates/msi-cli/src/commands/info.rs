@@ -2,9 +2,9 @@
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table, TableComponent};
 use msi_core::Result;
+use msi_core::device::DeviceIndex;
 use msi_core::features::{FEATURE_REGISTRY, FeatureCode};
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
 
 /// Structured monitor information for display
 #[derive(Debug, Clone)]

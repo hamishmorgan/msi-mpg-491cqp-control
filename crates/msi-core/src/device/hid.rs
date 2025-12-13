@@ -1,9 +1,9 @@
 //! HID device wrapper for MSI monitors
 
+use super::types::{ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
 use crate::error::{Error, Result};
 use crate::features::FeatureCode;
 use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
-use crate::types::{ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
 use std::time::Duration;
 
 /// USB Vendor ID for MSI

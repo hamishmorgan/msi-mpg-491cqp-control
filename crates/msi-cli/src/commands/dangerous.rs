@@ -2,9 +2,9 @@
 
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
 use msi_core::Result;
+use msi_core::device::DeviceIndex;
 use msi_core::features::FeatureCode;
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
 use serde_json::json;
 use std::time::Duration;
 

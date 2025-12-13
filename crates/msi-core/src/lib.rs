@@ -6,7 +6,7 @@
 //!
 //! ```no_run
 //! use msi_core::monitor::Monitor;
-//! use msi_core::types::DeviceIndex;
+//! use msi_core::device::DeviceIndex;
 //!
 //! // Initialize logging (optional - call once at startup)
 //! msi_core::init_logging();
@@ -34,13 +34,12 @@ pub mod features;
 pub mod logging;
 pub mod monitor;
 pub mod protocol;
-pub mod types;
 pub mod values;
 
 // Re-export commonly used types
-pub use device::{DeviceInfo as UsbDeviceInfo, HidDevice};
+pub use device::{DeviceIndex, DeviceInfo as UsbDeviceInfo, HidDevice};
 pub use error::{Error, Result};
 pub use features::FeatureCode;
 pub use logging::init_logging;
-pub use monitor::{DeviceInfo, Monitor, MonitorConfig};
+pub use monitor::{DeviceInfo, FirmwareVersion, Monitor, MonitorConfig, PowerStatus};
 pub use protocol::{Response, build_get_command, build_set_command};

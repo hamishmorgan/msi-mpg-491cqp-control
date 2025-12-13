@@ -1,9 +1,9 @@
 //! JSON output formatting
 
 use msi_core::Result;
+use msi_core::device::DeviceIndex;
 use msi_core::features::ValueSpec;
 use msi_core::monitor::Monitor;
-use msi_core::types::DeviceIndex;
 use serde_json::json;
 
 /// Convert a ValueSpec to JSON representation
