@@ -9,15 +9,13 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ### For Users
 - **[Usage](guides/usage.md)** - Build and run the CLI/GUI
 - **[Troubleshooting](guides/troubleshooting.md)** - Permissions, timeouts, and common gotchas
+- **[Sleep Workarounds](guides/sleep-workarounds.md)** - Solutions for waking sleeping PCs
 
 ### For Developers
 - **[USB HID Protocol](protocol/usb-hid-reference.md)** - Protocol framing, command formats, response formats
 - **[Feature Codes (MPG491CQP)](protocol/MPG491CQP-feature-codes.md)** - Feature code reference for this monitor
 - **[Validated Commands](protocol/validated-commands.md)** - Windows-captured SET value ranges
 - **[API Documentation](../crates/msi-core/README.md)** - Rust library API
-
-### For Hardware Hackers
-- **[Sleep Workarounds](hardware/sleep-workarounds.md)** - Solutions for waking sleeping PCs
 
 ---
 
@@ -97,11 +95,10 @@ docs/
 │   ├── usb-hid-reference.md
 │   ├── MPG491CQP-feature-codes.md
 │   └── validated-commands.md
-├── hardware/           # Hardware notes
-│   └── sleep-workarounds.md
 ├── guides/             # User guides
 │   ├── usage.md
-│   └── troubleshooting.md
+│   ├── troubleshooting.md
+│   └── sleep-workarounds.md
 └── research/           # Research & analysis
     ├── msigd-prior-art.md
     └── encoding-rationale.md
