@@ -129,22 +129,17 @@ pub fn cmd_features(
             }
         }
 
-        // Check if this feature belongs to a group with sub-features
-        if let Some(group_id) = feature.group {
-            // Skip if we already processed this group
-            if processed_groups.contains(&group_id) {
-                continue;
-            }
+        // Check if this feature belongs to a composite group with sub-features
+        if let Some(group_id) = feature.group
+            && !processed_groups.contains(&group_id)
+            && let Some(group) = definition.get_composite_group(group_id)
+        {
             processed_groups.insert(group_id);
-
-            // Get the group from this monitor's definition
-            if let Some(group) = definition.get_group(group_id)
-                && !group.sub_features.is_empty()
-            {
-                // This is a composite feature group - show sub-features instead
-                display_composite_group(&mut table, group, Some(&monitor), no_color);
-                continue;
-            }
+            // This is a composite feature group - show sub-features instead
+            display_composite_group(&mut table, group, Some(&monitor), no_color);
+            continue;
+        } else if let Some(group_id) = feature.group {
+            processed_groups.insert(group_id);
         }
 
         // Get current value with color coding

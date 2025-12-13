@@ -149,9 +149,7 @@ fn refresh_group_values(
     let definition = monitor.definition();
 
     // Check if this is a composite group with sub-features
-    if let Some(group) = definition.get_group(group_id)
-        && !group.sub_features.is_empty()
-    {
+    if let Some(group) = definition.get_composite_group(group_id) {
         // Composite group - decode sub-features from parent
         // IMPORTANT: Always add ALL sub-features to the response, even if read fails.
         // This ensures the loading state is cleared for all sub-features.

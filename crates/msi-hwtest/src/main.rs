@@ -209,29 +209,14 @@ fn generate_test_cases(definition: &msi_core::catalog::DeviceDefinition) -> Vec<
 
     // For each feature in the monitor's definition
     for feature in definition.features() {
-        let group_name = feature
-            .group
-            .and_then(|group_id| definition.get_group(group_id).map(|g| g.name.to_string()));
+        let group_name = definition
+            .get_feature_group(feature)
+            .map(|g| g.name.to_string());
 
-        // Check if this feature is the parent of sub-features
-        // A feature is composite if:
-        // 1. It has a group
-        // 2. That group has sub-features
-        // 3. This feature's code matches the parent_code of those sub-features
-        let is_composite = feature.group.is_some_and(|group_id| {
-            definition.get_group(group_id).is_some_and(|g| {
-                !g.sub_features.is_empty()
-                    && g.sub_features
-                        .iter()
-                        .any(|sf| sf.parent_code == feature.code)
-            })
-        });
-
-        if is_composite {
+        // Check if this feature is the parent of a composite group
+        if definition.is_composite_parent(feature) {
             // Generate tests for sub-features
-            if let Some(group_id) = feature.group
-                && let Some(group) = definition.get_group(group_id)
-            {
+            if let Some(group) = definition.get_feature_group(feature) {
                 for sub_feature in &group.sub_features {
                     generate_sub_feature_tests(
                         &mut tests,
@@ -744,57 +729,26 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
 
     match test.operation {
         TestOperation::Read => {
-            // Determine if this is a sub-feature by checking if this feature is the parent
-            let is_sub_feature = if let Some(group_id) = definition
-                .get_feature(&test.feature_code)
-                .and_then(|f| f.group)
+            // Check if this is a sub-feature test by looking up the name
+            if let Some((_group, sub_feature)) =
+                definition.get_sub_feature_by_name(&test.feature_name)
             {
-                definition.get_group(group_id).is_some_and(|g| {
-                    !g.sub_features.is_empty()
-                        && g.sub_features
-                            .iter()
-                            .any(|sf| sf.parent_code == test.feature_code)
-                })
-            } else {
-                false
-            };
-
-            if is_sub_feature {
                 // Read sub-feature
-                if let Some(group_id) = definition
-                    .get_feature(&test.feature_code)
-                    .and_then(|f| f.group)
-                    && let Some(group) = definition.get_group(group_id)
-                {
-                    // Find the sub-feature
-                    for sub_feature in &group.sub_features {
-                        let full_name = format!("{}_{}", group.name, sub_feature.name);
-                        if full_name == test.feature_name {
-                            return match monitor.get_sub_feature(sub_feature) {
-                                Ok(value) => TestResult {
-                                    test: test.clone(),
-                                    success: true,
-                                    error: None,
-                                    actual_value: Some(value),
-                                    user_verified: None,
-                                },
-                                Err(e) => TestResult {
-                                    test: test.clone(),
-                                    success: false,
-                                    error: Some(e.to_string()),
-                                    actual_value: None,
-                                    user_verified: None,
-                                },
-                            };
-                        }
-                    }
-                }
-                TestResult {
-                    test: test.clone(),
-                    success: false,
-                    error: Some("Sub-feature not found".to_string()),
-                    actual_value: None,
-                    user_verified: None,
+                match monitor.get_sub_feature(sub_feature) {
+                    Ok(value) => TestResult {
+                        test: test.clone(),
+                        success: true,
+                        error: None,
+                        actual_value: Some(value),
+                        user_verified: None,
+                    },
+                    Err(e) => TestResult {
+                        test: test.clone(),
+                        success: false,
+                        error: Some(e.to_string()),
+                        actual_value: None,
+                        user_verified: None,
+                    },
                 }
             } else {
                 // Read regular feature
@@ -817,88 +771,54 @@ fn run_test(monitor: &mut Monitor, test: &TestCase) -> TestResult {
             }
         }
         TestOperation::Write => {
-            // Determine if this is a sub-feature by checking if this feature is the parent
-            let is_sub_feature = if let Some(group_id) = definition
-                .get_feature(&test.feature_code)
-                .and_then(|f| f.group)
+            // Check if this is a sub-feature test by looking up the name
+            if let Some((_group, sub_feature)) =
+                definition.get_sub_feature_by_name(&test.feature_name)
             {
-                definition.get_group(group_id).is_some_and(|g| {
-                    !g.sub_features.is_empty()
-                        && g.sub_features
-                            .iter()
-                            .any(|sf| sf.parent_code == test.feature_code)
-                })
-            } else {
-                false
-            };
-
-            if is_sub_feature {
                 // Write sub-feature
-                if let Some(group_id) = definition
-                    .get_feature(&test.feature_code)
-                    .and_then(|f| f.group)
-                    && let Some(group) = definition.get_group(group_id)
-                {
-                    // Find the sub-feature
-                    for sub_feature in &group.sub_features {
-                        let full_name = format!("{}_{}", group.name, sub_feature.name);
-                        if full_name == test.feature_name {
-                            // Encode the value
-                            let encoded_value = if sub_feature.value_offset == 0 {
-                                test.value
-                            } else if sub_feature.value_offset >= 1000 {
-                                sub_feature.value_offset + test.value
-                            } else {
-                                test.value
-                            };
+                // Encode the value
+                let encoded_value = if sub_feature.value_offset == 0 {
+                    test.value
+                } else if sub_feature.value_offset >= 1000 {
+                    sub_feature.value_offset + test.value
+                } else {
+                    test.value
+                };
 
-                            return match monitor.set_feature(test.feature_code, encoded_value) {
-                                Ok(_) => {
-                                    // Verify by reading back
-                                    match monitor.get_sub_feature(sub_feature) {
-                                        Ok(actual) if actual == test.value => TestResult {
-                                            test: test.clone(),
-                                            success: true,
-                                            error: None,
-                                            actual_value: Some(actual),
-                                            user_verified: None,
-                                        },
-                                        Ok(actual) => TestResult {
-                                            test: test.clone(),
-                                            success: false,
-                                            error: Some(format!(
-                                                "Expected {}, got {}",
-                                                test.value, actual
-                                            )),
-                                            actual_value: Some(actual),
-                                            user_verified: None,
-                                        },
-                                        Err(e) => TestResult {
-                                            test: test.clone(),
-                                            success: false,
-                                            error: Some(format!("Verification failed: {}", e)),
-                                            actual_value: None,
-                                            user_verified: None,
-                                        },
-                                    }
-                                }
-                                Err(e) => TestResult {
-                                    test: test.clone(),
-                                    success: false,
-                                    error: Some(e.to_string()),
-                                    actual_value: None,
-                                    user_verified: None,
-                                },
-                            };
+                match monitor.set_feature(test.feature_code, encoded_value) {
+                    Ok(_) => {
+                        // Verify by reading back
+                        match monitor.get_sub_feature(sub_feature) {
+                            Ok(actual) if actual == test.value => TestResult {
+                                test: test.clone(),
+                                success: true,
+                                error: None,
+                                actual_value: Some(actual),
+                                user_verified: None,
+                            },
+                            Ok(actual) => TestResult {
+                                test: test.clone(),
+                                success: false,
+                                error: Some(format!("Expected {}, got {}", test.value, actual)),
+                                actual_value: Some(actual),
+                                user_verified: None,
+                            },
+                            Err(e) => TestResult {
+                                test: test.clone(),
+                                success: false,
+                                error: Some(format!("Verification failed: {}", e)),
+                                actual_value: None,
+                                user_verified: None,
+                            },
                         }
                     }
-                }
-                TestResult {
-                    test: test.clone(),
-                    success: false,
-                    error: Some("Sub-feature not found".to_string()),
-                    actual_value: None,
-                    user_verified: None,
+                    Err(e) => TestResult {
+                        test: test.clone(),
+                        success: false,
+                        error: Some(e.to_string()),
+                        actual_value: None,
+                        user_verified: None,
+                    },
                 }
             } else {
                 // Write regular feature
