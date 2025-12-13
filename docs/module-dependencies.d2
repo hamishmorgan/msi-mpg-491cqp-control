@@ -222,6 +222,7 @@ msi_core_monitor_session -> msi_core_monitor_power_status: { class: uses }
 msi_core_monitor_session -> msi_core_protocol_command: { class: uses }
 msi_core_monitor_session -> msi_core_protocol_error: { class: uses }
 msi_core_monitor_session -> msi_core_protocol_response: { class: uses }
+msi_core_protocol_command -> msi_core_device_hid: { class: uses }
 msi_core_protocol_command -> msi_core_features_code: { class: uses }
 msi_core_protocol_command -> msi_core_features_value_spec: { class: uses }
 msi_core_protocol_error -> msi_core_encoding_error: { class: uses }
