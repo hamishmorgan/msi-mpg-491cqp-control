@@ -183,4 +183,57 @@ mod tests {
         let debug_str = format!("{:?}", catalog);
         assert!(debug_str.contains("Catalog"));
     }
+
+    #[test]
+    fn test_enumerate_monitors_no_hardware() {
+        // When no supported monitors are connected, should return NoMonitorsFound
+        // This tests the error path which is the expected case in CI
+        let catalog = Catalog::new();
+        let result = catalog.enumerate_monitors();
+
+        // In most test environments (CI, etc.) there's no monitor connected
+        // so we expect NoMonitorsFound. If a monitor IS connected, Ok is fine too.
+        match result {
+            Ok(monitors) => {
+                // Monitor is connected - verify it's a known definition
+                assert!(!monitors.is_empty());
+                for m in &monitors {
+                    let known = catalog
+                        .definitions()
+                        .iter()
+                        .any(|d| *d.vid == m.vendor_id() && *d.pid == m.product_id());
+                    assert!(known, "Returned monitor should be in catalog");
+                }
+            }
+            Err(e) => {
+                // No monitors - this is the expected case in CI
+                assert!(
+                    matches!(e, Error::NoMonitorsFound | Error::HidError(_)),
+                    "Expected NoMonitorsFound or HidError, got: {:?}",
+                    e
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_filter_supported_devices() {
+        // Test the filtering logic used by enumerate_monitors
+        // We can test this by checking that our definitions would match expected VID/PID
+        let catalog = Catalog::new();
+
+        let expected_vid = 0x1462u16; // MSI
+        let expected_pid = 0x3FA4u16; // MPG 491CQP
+
+        // Verify definitions contain expected VID/PID pairs
+        let has_match = catalog
+            .definitions()
+            .iter()
+            .any(|d| *d.vid == expected_vid && *d.pid == expected_pid);
+
+        assert!(
+            has_match,
+            "Catalog should contain MSI MPG 491CQP definition"
+        );
+    }
 }

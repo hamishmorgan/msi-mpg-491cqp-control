@@ -298,14 +298,18 @@ mod tests {
         #[test]
         fn is_composite_group_false_for_simple_group() {
             let def = test_definition();
-            // Find a group without sub-features
-            for (id, group) in def.groups() {
-                if group.sub_features.is_empty() {
-                    assert!(!def.is_composite_group(*id));
-                    return;
-                }
+            // Find groups without sub-features
+            let simple_groups: Vec<_> = def
+                .groups()
+                .iter()
+                .filter(|(_, g)| g.sub_features.is_empty())
+                .collect();
+
+            // Verify each simple group returns false
+            for (id, _) in &simple_groups {
+                assert!(!def.is_composite_group(**id));
             }
-            // If all groups have sub-features, that's fine too
+            // Note: if all groups have sub-features, this test passes vacuously
         }
 
         #[test]
@@ -328,33 +332,45 @@ mod tests {
         #[test]
         fn get_composite_group_none_for_simple() {
             let def = test_definition();
-            // Find a simple group and verify get_composite_group returns None
-            for (id, group) in def.groups() {
-                if group.sub_features.is_empty() {
-                    assert!(def.get_composite_group(*id).is_none());
-                    return;
-                }
+            // Find simple groups (no sub-features) and verify get_composite_group returns None
+            let simple_groups: Vec<_> = def
+                .groups()
+                .iter()
+                .filter(|(_, g)| g.sub_features.is_empty())
+                .collect();
+
+            for (id, _) in &simple_groups {
+                assert!(
+                    def.get_composite_group(**id).is_none(),
+                    "Simple group should return None"
+                );
             }
         }
 
         #[test]
         fn is_composite_parent_true() {
             let def = test_definition();
-            // Find a feature that is a parent of sub-features
-            for feature in def.features() {
-                if def.is_composite_parent(feature) {
-                    // Verify it has a group with sub-features referencing its code
-                    let group = def.get_feature_group(feature).unwrap();
-                    assert!(
-                        group
-                            .sub_features
-                            .iter()
-                            .any(|sf| sf.parent_code == feature.code)
-                    );
-                    return;
-                }
-            }
-            panic!("Expected at least one composite parent feature");
+            // Find composite parent features
+            let parent_features: Vec<_> = def
+                .features()
+                .iter()
+                .filter(|f| def.is_composite_parent(f))
+                .collect();
+
+            assert!(
+                !parent_features.is_empty(),
+                "Expected at least one composite parent feature"
+            );
+
+            // Verify the first one has a group with sub-features referencing its code
+            let feature = parent_features[0];
+            let group = def.get_feature_group(feature).unwrap();
+            assert!(
+                group
+                    .sub_features
+                    .iter()
+                    .any(|sf| sf.parent_code == feature.code)
+            );
         }
 
         #[test]
@@ -369,43 +385,56 @@ mod tests {
         fn get_feature_group_returns_group() {
             let def = test_definition();
             // Find a feature with a group
-            for feature in def.features() {
-                if feature.group.is_some() {
-                    let group = def.get_feature_group(feature);
-                    assert!(group.is_some());
-                    return;
-                }
-            }
+            let grouped: Vec<_> = def
+                .features()
+                .iter()
+                .filter(|f| f.group.is_some())
+                .collect();
+            assert!(!grouped.is_empty(), "Expected at least one grouped feature");
+
+            let group = def.get_feature_group(grouped[0]);
+            assert!(group.is_some());
         }
 
         #[test]
         fn get_feature_group_none_for_ungrouped() {
             let def = test_definition();
             // Find a feature without a group
-            for feature in def.features() {
-                if feature.group.is_none() {
-                    assert!(def.get_feature_group(feature).is_none());
-                    return;
-                }
-            }
+            let ungrouped: Vec<_> = def
+                .features()
+                .iter()
+                .filter(|f| f.group.is_none())
+                .collect();
+            assert!(
+                !ungrouped.is_empty(),
+                "Expected at least one ungrouped feature"
+            );
+
+            assert!(def.get_feature_group(ungrouped[0]).is_none());
         }
 
         #[test]
         fn get_sub_feature_by_name_found() {
             let def = test_definition();
-            // Find a sub-feature name from a composite group
-            for group in def.groups().values() {
-                if !group.sub_features.is_empty() {
-                    let sf = &group.sub_features[0];
-                    let full_name = format!("{}_{}", group.name, sf.name);
-                    let result = def.get_sub_feature_by_name(&full_name);
-                    assert!(result.is_some());
-                    let (found_group, found_sf) = result.unwrap();
-                    assert_eq!(found_group.name, group.name);
-                    assert_eq!(found_sf.name, sf.name);
-                    return;
-                }
-            }
+            // Find a composite group (one with sub-features)
+            let composite_groups: Vec<_> = def
+                .groups()
+                .values()
+                .filter(|g| !g.sub_features.is_empty())
+                .collect();
+            assert!(
+                !composite_groups.is_empty(),
+                "Expected at least one composite group"
+            );
+
+            let group = composite_groups[0];
+            let sf = &group.sub_features[0];
+            let full_name = format!("{}_{}", group.name, sf.name);
+            let result = def.get_sub_feature_by_name(&full_name);
+            assert!(result.is_some());
+            let (found_group, found_sf) = result.unwrap();
+            assert_eq!(found_group.name, group.name);
+            assert_eq!(found_sf.name, sf.name);
         }
 
         #[test]
