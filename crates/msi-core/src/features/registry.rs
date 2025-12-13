@@ -103,7 +103,7 @@ mod tests {
     use crate::features::{FeatureGroupId, value_spec::ValueSpec};
 
     /// Get the test definition (MPG 491CQP)
-    fn definition() -> &'static crate::catalog::Definition {
+    fn definition() -> &'static crate::catalog::DeviceDefinition {
         Catalog::new()
             .lookup(ProductId::new(0x3FA4))
             .expect("MPG 491CQP definition should exist")

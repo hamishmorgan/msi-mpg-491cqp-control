@@ -42,7 +42,7 @@ pub mod protocol;
 pub mod values;
 
 // Re-export commonly used types
-pub use catalog::Definition;
+pub use catalog::DeviceDefinition;
 pub use device::{DeviceIndex, HidDevice};
 pub use error::{Error, Result};
 pub use features::FeatureCode;

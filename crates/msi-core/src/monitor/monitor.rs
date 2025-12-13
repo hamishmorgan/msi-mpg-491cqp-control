@@ -1,6 +1,6 @@
 //! High-level monitor control interface
 
-use crate::catalog::{Catalog, Definition};
+use crate::catalog::{Catalog, DeviceDefinition};
 use crate::device::{DeviceIndex, HidDevice, ProductId, VendorId};
 use crate::error::{Error, Result};
 use crate::features::{FeatureCode, ParsedInput, SubFeature, ValueSpec};
@@ -16,7 +16,7 @@ use std::sync::Arc;
 pub struct Monitor {
     device: Arc<Mutex<HidDevice>>,
     info: Info,
-    definition: &'static Definition,
+    definition: &'static DeviceDefinition,
 }
 
 impl Monitor {
@@ -119,7 +119,7 @@ impl Monitor {
     }
 
     /// Get monitor definition
-    pub fn definition(&self) -> &'static Definition {
+    pub fn definition(&self) -> &'static DeviceDefinition {
         self.definition
     }
 
