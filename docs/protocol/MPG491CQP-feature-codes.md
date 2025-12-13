@@ -43,27 +43,33 @@ The monitor firmware also implements DDC/CI (VCP codes over I2C), but this proje
 ## Protocol Format
 
 ### GET Command
+
 ```
 58{code_5chars}\r  →  5b{code_5chars}{value}\r  (success)
                   →  5600-\r                     (error)
 ```
 
 ### SET Command  
+
 ```
 5b{code_5chars}{value}\r  →  5600+\r  (success)
                           →  5600-\r  (error)
 ```
 
 Notes:
+
 - Most numeric values are **zero-padded decimal** with **3 digits** (`000`–`999`)
 - Values **≥ 1000** are sent as **4 digits** (`1000`–`9999`)
 
 ### Feature Code Encoding
+
 Feature codes are 5-hex-digit values (5 nibbles, up to 0xFFFFF) encoded as 5 ASCII characters using MSI’s custom nibble encoding:
+
 - Digits 0-9 → ASCII `0x30-0x39` ('0'-'9')
 - Hex A-F → ASCII `0x3A-0x3F` (':'-'?')
 
 Examples:
+
 - `0x0400` → `"00400"` (Brightness)
 - `0x08E0` → `"008>0"` (KVM Mode) - note `>` = 0xE
 - `0x02A0` → `"002:0"` (Aspect Ratio) - note `:` = 0xA
@@ -351,18 +357,24 @@ The firmware default values indicate likely types:
 ## Special Value Encodings
 
 ### BCD-ASCII Extended Bytes
+
 Some responses include raw bytes > 0x39:
+
 - 0x140: Returns `30 30 9b` → Value 107 (0x00 0x00 0x6B)
 - 0x262: Returns `30 30 6c` → Value 108 (raw byte, not ASCII)
 
 ### String Values
+
 Some codes return ASCII strings:
+
 - 0x130/0x131: Serial number "FA8T034100037"
 - 0x150: Controller "V59"
 - 0x1F0: Panel model with binary prefix
 
 ### Checksum (0x131)
+
 Serial number checksum = sum of ASCII bytes mod 256:
+
 - 'F'(70) + 'A'(65) + '8'(56) + 'T'(84) + '0'(48) + '3'(51) + '4'(52) + '1'(49) + '0'(48) + '0'(48) + '0'(48) + '3'(51) + '7'(55) = 725
 - 725 mod 256 = 213 = 0xD5 ✓
 
@@ -383,4 +395,3 @@ Serial number checksum = sum of ASCII bytes mod 256:
 - 2024-12-13: Added protocol clarification (ASCII vs binary)
 - 2024-12-12: Added firmware analysis (FW.027), cross-referenced with live scan
 - 2024-12-12: Initial complete scan and documentation
-

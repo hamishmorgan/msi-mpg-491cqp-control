@@ -1,6 +1,7 @@
 # MSI MPG 491CQP Control — Usage
 
 This repository provides:
+
 - **`msi-cli`**: command-line control (good for scripting)
 - **`msi-gui`**: desktop GUI (good for exploring and ad‑hoc changes)
 
@@ -11,9 +12,11 @@ All functionality is implemented via **USB HID** (no MSI software required).
 ## Prerequisites
 
 ### Hardware
+
 - Connect the monitor’s **USB upstream** (or USB‑C) to the machine you’re running this on.
 
 ### Linux permissions (udev)
+
 If you see permission errors on Linux, install the udev rule shipped with this repo:
 
 ```bash
@@ -33,6 +36,7 @@ cargo build --release
 ```
 
 Binaries will be in `target/release/`:
+
 - `msi-cli`
 - `msi-gui`
 
@@ -41,6 +45,7 @@ Binaries will be in `target/release/`:
 ## CLI quickstart (`msi-cli`)
 
 ### Select a monitor
+
 Most commands default to device index **0**. To target a different device:
 
 ```bash
@@ -78,6 +83,7 @@ msi-cli set fps_counter on
 ```
 
 Notes:
+
 - `msi-cli set` accepts **numbers**, **percentages** (for 0–100 ranges), and **on/off** for boolean features.
 - For enum-like features, pass the **numeric value** shown by `msi-cli features`.
 
@@ -131,5 +137,3 @@ msi-cli dangerously-read-raw-feature 0x14? --compact --timeout 200
 ```
 
 Reading unknown feature codes can have side effects (including disconnects). Prefer scanning **GET** first and keep timeouts low.
-
-

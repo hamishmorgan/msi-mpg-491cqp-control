@@ -46,6 +46,7 @@ feature codes. The CmdType appears to be MSI Gaming Intelligence's internal comm
 numbering system. Our reverse-engineered USB HID feature codes are completely different.
 
 For example:
+
 - JSON: `CmdType: 16` → `Image.Brightness` (app's internal ID)
 - Our USB HID: `FeatureCode::BRIGHTNESS = 0x400` → `"00400"` on the wire
 
@@ -57,6 +58,7 @@ However, the feature **names** and **default values** are still valuable referen
 The configuration groups features into these categories:
 
 ### Gaming
+
 | CmdType | Feature Name | Default (Mode 0) |
 |---------|--------------|------------------|
 | 1 | Mode | 0 |
@@ -79,6 +81,7 @@ The configuration groups features into these categories:
 | 148 | DSC | 0 |
 
 ### Professional (Color Modes)
+
 | CmdType | Feature Name | Default |
 |---------|--------------|---------|
 | 5 | HDCR | 0 |
@@ -88,6 +91,7 @@ The configuration groups features into these categories:
 | 15 | ContrastEnhance | 0 |
 
 ### Image
+
 | CmdType | Feature Name | Default |
 |---------|--------------|---------|
 | 11 | ScreenSize | 0 |
@@ -107,6 +111,7 @@ The configuration groups features into these categories:
 | 163 | Gamma | 2 |
 
 ### PIP/PBP (Picture-in-Picture / Picture-by-Picture)
+
 | CmdType | Feature Name | Default |
 |---------|--------------|---------|
 | 34 | PIPPBPOff | 0 |
@@ -124,6 +129,7 @@ The configuration groups features into these categories:
 | 142 | PBPCustomizeAdjustment | 0 |
 
 ### Global Settings
+
 | CmdType | Feature Name | Default |
 |---------|--------------|---------|
 | 20 | InputSource | 0 |
@@ -157,6 +163,7 @@ The configuration groups features into these categories:
 | 153 | AI_DualMode | 0 |
 
 ### MSI OLED Care
+
 | CmdType | Feature Name | Default |
 |---------|--------------|---------|
 | 115 | PixelShift | 2 |
@@ -191,6 +198,7 @@ Each feature in the JSON has this structure:
 ```
 
 Fields:
+
 - `DelayTime`: Milliseconds delay after sending this command (default 200ms)
 - `CmdType`: Internal command ID (NOT the USB HID feature code)
 - `CmdValue`: Default value for this mode
@@ -232,6 +240,7 @@ Different modes have different default values. For example, brightness varies by
 ### Discovery of New Features
 
 The JSON reveals features we may not have fully documented:
+
 - **AI_DualMode** (CmdType 153): Undocumented AI mode feature
 - **V_SplitDetection** (CmdType 151): Vertical split screen detection
 - **HaloDimming** (CmdType 155): OLED halo dimming control
@@ -241,6 +250,7 @@ The JSON reveals features we may not have fully documented:
 
 The `DelayTime` field shows MSI uses 200ms delay between most commands,
 with some exceptions:
+
 - `PanelResolutionType`: 1000ms delay
 - Status fields (`FreeSyncStatus`, etc.): 0ms delay (read-only)
 
@@ -251,18 +261,20 @@ but the app uses 200ms for safety.
 
 Some features have `Visible: false`, indicating they exist in the protocol
 but are hidden from the standard UI:
+
 - KVMSettingChanged
 - Various internal state tracking fields
 
 ## Future Research
 
 To map CmdType values to USB HID feature codes, we would need to:
+
 1. Capture USB traffic while Gaming Intelligence changes each setting
 2. Correlate the CmdType with the observed USB HID command
 3. Build a translation table
 
 For now, this JSON serves as a reference for:
+
 - Feature names and organization
 - Default values per mode
 - Discovering features we haven't yet validated
-

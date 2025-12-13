@@ -26,9 +26,11 @@
 #### Serial Number Checksum Analysis
 
 **0x131** returns the serial number with an appended checksum byte:
+
 - Serial: `FA8T034100037`
 - Checksum: `0xD5` (213 decimal)
 - Algorithm: **Sum of ASCII bytes mod 256**
+
   ```
   F(70) + A(65) + 8(56) + T(84) + 0(48) + 3(51) + 4(52) + 1(49) + 
   0(48) + 0(48) + 0(48) + 3(51) + 7(55) = 725
@@ -37,6 +39,7 @@
 
 **Open Question:** The physical label shows `Chk: G3p` next to the serial. The relationship
 between "G3p" and 0xD5 is unclear - it may use a different encoding or algorithm:
+
 - Not base36/base62 encoding of 213
 - Not XOR checksum (that would be 0x59 = 89)
 - Possibly a proprietary human-readable checksum format
@@ -114,12 +117,14 @@ These are model-specific features not present on the MPG 491CQP:
 **OptixScope is NOT accessible via USB HID protocol.**
 
 Three scans were performed:
+
 1. Factory reset (OptixScope off)
 2. OptixScope enabled (medium size)
 3. OptixScope enabled (large size)
 
 **Result:** All three scans are identical. No feature code changes when OptixScope
 is toggled or resized. This confirms:
+
 - OptixScope has no readable GET state in 0x000-0xFFF
 - Size changes are not reflected in any code
 - The feature is likely handled entirely by the display controller firmware
@@ -145,4 +150,3 @@ Codes 0xA00-0xF00 (RGB lighting) did not respond.
 0xB11, 0xB20, 0xB21, 0xB22, 0xB23, 0xB30, 0xB50, 0xB51, 0xB60, 0xB61,
 0xB70, 0xB71, 0xB90
 ```
-

@@ -133,4 +133,3 @@ All 84 responding feature codes with their factory reset values.
   - Zero Latency: ON
   - Pixel Shift: ON (burn-in prevention)
   - FPS Counter: ON
-

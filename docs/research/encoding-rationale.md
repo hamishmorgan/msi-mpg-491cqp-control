@@ -18,6 +18,7 @@ MSI's specific application (using 0x30-0x3F for hex digits 0-F) is unusual, but 
 ### What It Is
 
 **Binary Coded Decimal (BCD)** stores each decimal digit in a 4-bit nibble:
+
 - Decimal 42 → BCD 0x42 (not 0x2A!)
 - Each nibble holds one digit (0-9)
 
@@ -37,21 +38,25 @@ BCD 0x9 + 0x30 = 0x39 = '9'
 From the research, this pattern is **extremely common**:
 
 **1. Real-Time Clock (RTC) Chips**
+
 - RTCs store time in BCD format (hours, minutes, seconds)
 - Converting to ASCII for display: `digit + 0x30`
 - Example: DS1307, PCF8563 RTC chips
 
 **2. LCD Display Controllers**
+
 - Seven-segment and character LCDs
 - BCD input → ASCII output for display
 - Documented in [embedded systems tutorials](https://embedded.fm/blog/2018/6/5/an-introduction-to-bcd)
 
 **3. Microcontroller Programming**
+
 - Common idiom in MSP430, AVR, ARM, PIC firmware
 - [TI E2E forums](https://e2e.ti.com/support/microcontrollers/msp430/f/msp-low-power-microcontroller-forum/19069/data-type-conversion) document this pattern
 - [EDA Board discussions](https://www.edaboard.com/threads/bcd-to-ascii-conversion-in-c.267338/)
 
 **4. Serial Protocol Implementations**
+
 - NMEA0183 (GPS) - ASCII hex checksums
 - Many industrial protocols
 - RS-232/UART ASCII text protocols
@@ -95,6 +100,7 @@ From [EBCDIC character tables](http://www.simotime.com/datazd01.htm):
 > "The digits use x'F0' through x'F9' or b'11110000' through b'11111001' for EBCDIC encoding"
 
 **Zoned Decimal Format** in EBCDIC:
+
 - Zone nibble (high 4 bits) = 0xF for unsigned digits
 - Digit nibble (low 4 bits) = 0x0-0x9
 
@@ -107,6 +113,7 @@ This is the **exact same pattern** as ASCII, just with 0xF instead of 0x3!
 ### The Standard Use (BCD)
 
 **Everyone else**:
+
 ```
 BCD digit (0-9) + 0x30 → ASCII ('0'-'9')
 Range: 0x30-0x39 only
@@ -115,6 +122,7 @@ Range: 0x30-0x39 only
 ### MSI's Extension
 
 **MSI**:
+
 ```
 Hex digit (0-F) + 0x30 → ASCII ('0'-'9' + ':;<=>?')
 Range: 0x30-0x3F (extended to cover A-F!)
@@ -123,15 +131,18 @@ Range: 0x30-0x3F (extended to cover A-F!)
 ### Why This is Clever (But Unusual)
 
 **Standard approach** for hex A-F:
+
 - Add different offsets for digits vs letters
 - Requires branching: `if (digit < 10) ... else ...`
 
 **MSI's approach**:
+
 - Single formula works for ALL hex digits
 - No branching needed: `char = hex + '0'`
 - Decoder is equally simple: `hex = char - '0'`
 
 **The trade-off**:
+
 - ✅ Simpler code (no branches)
 - ✅ Continuous ASCII range (0x30-0x3F)
 - ❌ Unreadable output (`:;<=>?` instead of A-F)
@@ -144,6 +155,7 @@ Range: 0x30-0x3F (extended to cover A-F!)
 ### Hypothesis 1: Firmware Simplicity
 
 **Simple decoder loop** (no branches):
+
 ```c
 uint16_t decode_feature(const char *code) {
     uint16_t value = 0;
@@ -155,6 +167,7 @@ uint16_t decode_feature(const char *code) {
 ```
 
 Compare to standard hex parser:
+
 ```c
 uint16_t decode_hex(const char *code) {
     uint16_t value = 0;
@@ -180,6 +193,7 @@ uint16_t decode_hex(const char *code) {
 ### Hypothesis 2: Historical/Legacy
 
 Possible scenario:
+
 1. Early MSI monitor used BCD for decimal values
 2. Firmware already had `+ '0'` conversion code
 3. When they needed hex, they just extended the range
@@ -188,6 +202,7 @@ Possible scenario:
 ### Hypothesis 3: Protocol Simplicity
 
 Benefits of continuous range (0x30-0x3F):
+
 - **Single range check**: `if (c >= '0' && c <= '?')`
 - **No case-insensitivity** needed (no 'A' vs 'a')
 - **Faster validation** in firmware parser
@@ -199,6 +214,7 @@ Benefits of continuous range (0x30-0x3F):
 ### DDC/CI and MCCS
 
 **VESA DDC/CI** and **MCCS** use:
+
 - **Binary VCP codes** (not ASCII)
 - Feature IDs: Single byte (0x00-0xFF)
 - Values: Two bytes, big-endian
@@ -209,6 +225,7 @@ Benefits of continuous range (0x30-0x3F):
 ### USB HID Standard
 
 **USB HID** typically uses:
+
 - **Binary report descriptors**
 - Binary report data
 - Example: Keyboard sends scan codes (binary)
@@ -231,12 +248,14 @@ Benefits of continuous range (0x30-0x3F):
 ### Theory: Debugging & Development
 
 **ASCII advantages during development**:
+
 - Human-readable in USB captures
 - Easy to debug with serial terminal
 - Can manually type commands for testing
 - Firmware printf debugging works
 
 **Example USB capture**:
+
 ```
 MSI (ASCII):  "5b00400075\r"  ← Readable!
 Binary:       [0x5B, 0x04, 0x00, 0x00, 0x4B]  ← Not readable
@@ -245,11 +264,13 @@ Binary:       [0x5B, 0x04, 0x00, 0x00, 0x4B]  ← Not readable
 ### Theory: Legacy Serial Protocol
 
 Maybe MSI originally had a **serial/UART protocol** (RS-232):
+
 - ASCII text is standard for serial protocols
 - Later adapted to USB HID
 - Kept ASCII for compatibility
 
 Similar to **NMEA0183** ([GPS protocol](https://sleeplessbeastie.eu/2022/10/31/how-to-manage-monitor-using-ddc-ci-protocol/)):
+
 - ASCII text protocol
 - Hex checksums using ASCII encoding
 - Example: `$GPGGA,...*5E\r\n` (checksum 5E in ASCII)
@@ -261,6 +282,7 @@ Similar to **NMEA0183** ([GPS protocol](https://sleeplessbeastie.eu/2022/10/31/h
 ### The Encoding Itself: Standard
 
 ✅ **`+ 0x30` conversion** is extremely common:
+
 - Used in embedded systems since the 1970s
 - Standard BCD to ASCII technique
 - Documented in countless textbooks and datasheets
@@ -269,6 +291,7 @@ Similar to **NMEA0183** ([GPS protocol](https://sleeplessbeastie.eu/2022/10/31/h
 ### MSI's Application: Unusual
 
 ❌ **Extending to hex A-F** with `:;<=>?` is rare:
+
 - No other examples found in search
 - Standard practice uses '0'-'9' + 'A'-'F'
 - Makes output unreadable to humans
@@ -276,6 +299,7 @@ Similar to **NMEA0183** ([GPS protocol](https://sleeplessbeastie.eu/2022/10/31/h
 ### The Protocol Choice: Unique
 
 ❌ **ASCII commands over USB HID** for monitor control:
+
 - Industry uses binary (DDC/CI, MCCS)
 - Unusual but not unprecedented
 - Probably for development/debugging convenience
@@ -283,6 +307,7 @@ Similar to **NMEA0183** ([GPS protocol](https://sleeplessbeastie.eu/2022/10/31/h
 ### Assessment
 
 **MSI's encoding is**:
+
 - Based on standard embedded technique (BCD + 0x30)
 - Extended in a non-standard way (0x30-0x3F)
 - Used in an unusual context (USB HID monitor control)
@@ -295,16 +320,19 @@ Similar to **NMEA0183** ([GPS protocol](https://sleeplessbeastie.eu/2022/10/31/h
 ## References
 
 **BCD to ASCII Conversion**:
+
 - [An Introduction to BCD — Embedded](https://embedded.fm/blog/2018/6/5/an-introduction-to-bcd)
 - [BCD to ASCII conversion in C - EDA Board](https://www.edaboard.com/threads/bcd-to-ascii-conversion-in-c.267338/)
 - [Data Type Conversion - TI E2E Forums](https://e2e.ti.com/support/microcontrollers/msp430/f/msp-low-power-microcontroller-forum/19069/data-type-conversion)
 
 **EBCDIC Zoned Decimal**:
+
 - [Zoned Decimal Format - SimoTime](http://www.simotime.com/datazd01.htm)
 - [EBCDIC Character Set - IBM](https://www.ibm.com/docs/en/zos-basic-skills?topic=mainframe-ebcdic-character-set)
 - [EBCDIC - Wikipedia](https://en.wikipedia.org/wiki/EBCDIC)
 
 **Monitor Control Protocols**:
+
 - [DDC/CI Protocol Guide](https://sleeplessbeastie.eu/2022/10/31/how-to-manage-monitor-using-ddc-ci-protocol/)
 - [VESA MCCS Standard](https://milek7.pl/ddcbacklight/mccs.pdf)
 - [ddcutil Documentation](https://www.ddcutil.com/)

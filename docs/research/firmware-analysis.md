@@ -42,12 +42,14 @@ This document contains the results of reverse engineering the MSI MPG 491CQP mon
 ### USB Controller (Faraday FOTG210)
 
 The FOTG210 is an On-The-Go USB controller supporting:
+
 - **Device mode**: HID interface for PC control (our use case)
 - **Host mode**: For KVM keyboard/mouse passthrough
 - **Transfer types**: Interrupt, bulk, and isochronous
 - **DMA**: High-speed data transfer
 
 Debug messages found in firmware:
+
 ```
 fotg210: cmd error
 fotg210: cmd abort
@@ -76,18 +78,23 @@ fotg210: dma reset by host
 ### Command Format (Confirmed)
 
 **GET Command** (read feature value):
+
 ```
 58{feature_code_5chars}\r
 ```
+
 Example: `5800400\r` reads brightness (0x0400)
 
 **SET Command** (write feature value):
+
 ```
 5b{feature_code_5chars}{value_3digits}\r
 ```
+
 Example: `5b0040075\r` sets brightness to 75
 
 **Response Format**:
+
 - GET success: `5b{feature_code}{value}\r`
 - SET success: `5600+\r`
 - SET error: `5600-\r`
@@ -107,6 +114,7 @@ Feature codes are 16-bit values encoded as 5 ASCII characters:
 | F (15) | '?' | 0x3F |
 
 **Examples:**
+
 - 0x0400 → `"00400"` (Brightness)
 - 0x08E0 → `"008>0"` (KVM Mode)
 - 0x0B00 → `"00;00"` (OLED Care)
@@ -126,7 +134,6 @@ Feature codes are 16-bit values encoded as 5 ASCII characters:
   - Example: `5b0010000\r` (feature 0x0100, default "00")
 
 ### Feature Codes by Category
-
 
 #### 0x01xx - System Info
 
@@ -341,7 +348,6 @@ Feature codes are 16-bit values encoded as 5 ASCII characters:
 | 0x0C00 | `-` | 00 | |
 | 0x0C10 | `-` | 00 | |
 
-
 ---
 
 ## DDC/CI Implementation
@@ -375,6 +381,7 @@ The firmware also supports DDC/CI (Display Data Channel Command Interface) for m
 ```
 
 This reveals:
+
 - **Internal Model**: FALCON
 - **MCCS Version**: 2.0
 - **Standard VCP codes** supported: 0x10 (Brightness), 0x12 (Contrast), 0x60 (Input Select), etc.
@@ -432,4 +439,3 @@ Firmware analyzed: MSI MPG 491CQP QD-OLED FW.027 (71DA), available from MSI supp
 
 *Analysis performed on 2024-12-12*  
 *Firmware: MSI MPG 491CQP QD-OLED FW.027 (71DA)*
-
