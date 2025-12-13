@@ -50,12 +50,16 @@ See `docs/protocol/usb-hid-binary-protocol.md` for the binary protocol reference
 
 ### SET Command  
 ```
-5b{code_5chars}{value_3digits}\r  →  5600+\r  (success)
-                                  →  5600-\r  (error)
+5b{code_5chars}{value}\r  →  5600+\r  (success)
+                          →  5600-\r  (error)
 ```
 
+Notes:
+- Most numeric values are **zero-padded decimal** with **3 digits** (`000`–`999`)
+- Values **≥ 1000** are sent as **4 digits** (`1000`–`9999`)
+
 ### Feature Code Encoding
-Feature codes are 16-bit values encoded as 5 ASCII characters using custom hex encoding:
+Feature codes are 5-hex-digit values (5 nibbles, up to 0xFFFFF) encoded as 5 ASCII characters using MSI’s custom nibble encoding:
 - Digits 0-9 → ASCII `0x30-0x39` ('0'-'9')
 - Hex A-F → ASCII `0x3A-0x3F` (':'-'?')
 

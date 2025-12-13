@@ -115,12 +115,13 @@ Commands use an ASCII text protocol with three primary formats:
 
 #### 1. GET Commands (Query)
 
-**Format:** `58 00 XX YY 0 \r`
+**Format:** `58{feature_5chars}\r`
 
-- `58 00` = ASCII "58" and "00" (command prefix for GET)
-- `XX YY` = Feature code (2-4 ASCII hex characters)
-- `0` = Query indicator
-- `\r` = Carriage return (0x0D)
+- `58` = ASCII "58" (GET command)
+- `{feature_5chars}` = Feature code encoded as **5 ASCII characters** (MSI nibble encoding)
+- `\r` = Carriage return terminator (0x0D)
+
+**Common pitfall:** because most feature codes begin with `00`, many commands look like `5800...` on the wire. That `00` is part of the **feature code**, not a fixed prefix.
 
 **Examples:**
 ```
@@ -136,12 +137,14 @@ Feature codes are encoded as ASCII characters, NOT binary. The characters may re
 
 #### 2. SET Commands (Write)
 
-**Format:** `5b 00 XX YY VVVV \r`
+**Format:** `5b{feature_5chars}{value}\r`
 
-- `5b 00` = ASCII "5b" and "00" (command prefix for SET)
-- `XX YY` = Feature code (2-4 ASCII characters)
-- `VVVV` = Value (4 ASCII digits, decimal or special format)
-- `\r` = Carriage return (0x0D)
+- `5b` = ASCII "5b" (SET command)
+- `{feature_5chars}` = Feature code encoded as **5 ASCII characters**
+- `{value}` = Feature value bytes (feature-dependent)
+  - Most numeric features use **ASCII decimal**, usually **3 digits** (`000`–`999`)
+  - Some features use **4 digits** for values **≥ 1000** (e.g. `3001`)
+- `\r` = Carriage return terminator (0x0D)
 
 **Examples:**
 ```
@@ -153,12 +156,15 @@ Feature codes are encoded as ASCII characters, NOT binary. The characters may re
 
 **Special SET Format (Variable Values):**
 
-Some commands use `>` as a delimiter for variable values:
+Some feature codes include `>` because MSI encodes hex `E` as `>` (each nibble is encoded as `digit + 0x30`).
+For example, the KVM mode feature is `008>0` (hex `0x08E0`).
+
+These are normal SET commands; the `>` is part of the **feature code**, not a delimiter.
 ```
-5b008>VVVV\r  - KVM mode (VVVV = 0000/0001/0002)
-5b008>1VVVV\r - HDMI1 KVM setting
-5b008>2VVVV\r - HDMI2 KVM setting
-5b008>3VVVV\r - DP KVM setting
+5b008>0VVV\r - KVM mode (VVV = 000/001/002)
+5b008>1VVV\r - HDMI1 KVM setting (VVV = 000-999)
+5b008>2VVV\r - HDMI2 KVM setting (VVV = 000-999)
+5b008>3VVV\r - DP KVM setting (VVV = 000-999)
 ```
 
 #### 3. STATUS/OTHER Commands
@@ -230,7 +236,7 @@ Time(ms)   Command        Purpose
 
 ### GET Commands (Query Monitor State)
 
-Format: `58 00 XX YY 0 \r`
+Format: `58{feature_5chars}\r`
 
 | Command Name | ASCII String | Hex Bytes | Feature | Tested | Notes |
 |--------------|--------------|-----------|---------|--------|-------|
@@ -259,7 +265,7 @@ Format: `58 00 XX YY 0 \r`
 | DeepSleep | `5800880\r` | 35 38 30 30 38 38 30 0d | 0x88 | ✗ | |
 | DisplayHDR | `58004:0\r` | 35 38 30 30 34 3a 30 0d | 0x4: | ✗ | 3a = ':' |
 | DPKVMSetting | `58008>3\r` | 35 38 30 30 38 3e 33 0d | 0x8>3 | **✓** | DisplayPort KVM |
-| DPOverClocking | `58008;0\r` | 35 38 30 30 38 3b 30 0d | 0x8; | ✗ | |
+| HDMI2_1 | `58008;0\r` | 35 38 30 30 38 3b 30 0d | 0x8; | ✗ | HDMI 2.1 mode |
 | DSC | `58002D0\r` | 35 38 30 30 32 44 30 0d | 0x2D | ✗ | Display Stream Compression |
 | ECOFriendly | `5800890\r` | 35 38 30 30 38 39 30 0d | 0x89 | ✗ | |
 | ECOMode | `58008?0\r` | 35 38 30 30 38 3f 30 0d | 0x8? | ✗ | |
@@ -272,7 +278,6 @@ Format: `58 00 XX YY 0 \r`
 | GameTimer | `5800240\r` | 35 38 30 30 32 34 30 0d | 0x24 | ✗ | |
 | HDCR | `5800250\r` | 35 38 30 30 32 35 30 0d | 0x25 | ✗ | High Dynamic Contrast Ratio |
 | HDMI1KVMSetting | `58008>1\r` | 35 38 30 30 38 3e 31 0d | 0x8>1 | **✓** | HDMI1 KVM |
-| HDMI2_1 | `58008@0\r` | 35 38 30 30 38 40 30 0d | 0x8@ | ✗ | HDMI 2.1 mode |
 | HDMI2KVMSetting | `58008>2\r` | 35 38 30 30 38 3e 32 0d | 0x8>2 | **✓** | HDMI2 KVM |
 | HDMICEC | `58008:0\r` | 35 38 30 30 38 3a 30 0d | 0x8: | ✗ | CEC control |
 | HDR | `5800300\r` | 35 38 30 30 33 30 30 0d | 0x30 | ✗ | |
@@ -321,11 +326,11 @@ Format: `58 00 XX YY 0 \r`
 
 ### SET Commands (Change Settings)
 
-Format: `5b 00 XX YY VVVV \r`
+Format: `5b{feature_5chars}{value}\r`
 
 | Command Name | ASCII Template | Hex Bytes | Feature | Value Format | Tested | Notes |
 |--------------|----------------|-----------|---------|--------------|--------|-------|
-| KVM | `5b008>VVVV\r` | 35 62 30 30 38 3e ... 0d | 0x8> | 0000-0002 | **✓** | 0=Auto, 1=Upstream, 2=Type-C |
+| KVM | `5b008>0VVV\r` | 35 62 30 30 38 3e ... 0d | 0x8> | 000-002 | **✓** | 0=Auto, 1=Upstream, 2=Type-C |
 | HDMI1KVMSetting | `5b008>1VVV\r` | 35 62 30 30 38 3e 31 ... 0d | 0x8>1 | 000-999 | ✗ | Per-input KVM |
 | HDMI2KVMSetting | `5b008>2VVV\r` | 35 62 30 30 38 3e 32 ... 0d | 0x8>2 | 000-999 | ✗ | |
 | DPKVMSetting | `5b008>3VVV\r` | 35 62 30 30 38 3e 33 ... 0d | 0x8>3 | 000-999 | ✗ | |
@@ -362,12 +367,12 @@ Responses use HID Input Reports:
 
 #### GET Response (Query Feature Value)
 
-Format: `5b00{feature}{value}\r`
+Format: `5b{feature}{value}\r`
 
 **Structure**:
-- Prefix: `5b00` (fixed)
+- Prefix: `5b` (fixed)
 - Feature code: 5 ASCII characters (hex-encoded)
-- Value: 3-4 digit decimal value
+- Value: variable length, feature-dependent (often 3-digit ASCII decimal)
 - Terminator: `\r` (0x0D)
 
 **Example**:
@@ -377,7 +382,7 @@ Command:  "5800400\r"
 Response: "5b00400070\r"  # Brightness = 70
 
 # Parsed:
-# 5b00     - Success prefix
+# 5b       - Response prefix
 # 00400    - Feature code (brightness)
 # 070      - Value (70)
 # \r       - Terminator
@@ -407,10 +412,10 @@ Response: "5600+\r"  # Success acknowledgment
 ### Response Timing
 
 From empirical testing:
-- **Single command**: ~225ms average processing time
-- **Back-to-back commands**: No delay required between commands
+- **Single command**: ~200–250ms typical processing time
+- **Back-to-back commands**: The protocol does not require a fixed inter-command delay (this project does not enforce one), but some settings may apply asynchronously
 - **Read timeout**: 1000ms recommended
-- **No POST_SET_DELAY needed**: Monitor handles rapid commands efficiently
+- **Verification**: Prefer “SET → re-read” and allow a short pause before visually checking changes; when scanning unknown codes, use conservative timeouts and pacing
 
 ---
 
@@ -454,12 +459,12 @@ def read_response(dev):
     return response_str
 
 def parse_get_response(response_str):
-    """Parse GET response: '5b00{feature}{value}\r'"""
-    if not response_str.startswith('5b00'):
+    """Parse GET response: '5b{feature}{value}\r'"""
+    if not response_str.startswith('5b') or response_str.startswith('5600'):
         return None
 
     # Extract value (last 3-4 digits before \r)
-    value_str = response_str[9:-1]  # Skip '5b00{feature}' and '\r'
+    value_str = response_str[7:-1]  # Skip '5b{feature}' and '\r'
     return int(value_str)
 
 def parse_set_response(response_str):
@@ -473,7 +478,7 @@ def parse_set_response(response_str):
 # Example usage:
 response = read_response(dev)
 if response:
-    if response.startswith('5b00'):
+    if response.startswith('5b') and not response.startswith('5600'):
         value = parse_get_response(response)
         print(f"Value: {value}")
     elif response.startswith('5600'):
@@ -524,8 +529,8 @@ class MSI_HID_Controller:
         """Query feature value"""
         self.send_command(f"58{feature_code}")
         response = self.read_response()
-        if response and response.startswith('5b00'):
-            value_str = response[9:-1]  # Extract value
+        if response and response.startswith('5b') and not response.startswith('5600'):
+            value_str = response[7:-1]  # Extract value
             return int(value_str)
         return None
 
