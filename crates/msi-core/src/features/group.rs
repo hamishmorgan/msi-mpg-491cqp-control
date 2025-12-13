@@ -3,7 +3,7 @@
 use super::FeatureCode;
 use super::category::Category;
 use super::conditions::EnableCondition;
-use super::spec::ValueSpec;
+use super::value_spec::ValueSpec;
 
 /// Feature group identifier for related features
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

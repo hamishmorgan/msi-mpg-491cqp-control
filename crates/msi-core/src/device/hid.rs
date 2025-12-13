@@ -1,6 +1,6 @@
 //! HID device wrapper for MSI monitors
 
-use super::{DeviceInfo, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
+use super::{Info, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
 use crate::error::{Error, Result};
 use crate::features::FeatureCode;
 use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
@@ -97,7 +97,7 @@ impl HidDevice {
     }
 
     /// Get device information
-    pub fn device_info(&self) -> Result<DeviceInfo> {
+    pub fn device_info(&self) -> Result<Info> {
         let info = self.device.get_device_info()?;
 
         let manufacturer =
@@ -111,7 +111,7 @@ impl HidDevice {
             SerialNumber::try_new(info.serial_number().unwrap_or("N/A").to_string())
                 .unwrap_or_else(|_| SerialNumber::try_new("N/A".to_string()).unwrap());
 
-        Ok(DeviceInfo {
+        Ok(Info {
             vendor_id: VendorId::new(info.vendor_id()),
             product_id: ProductId::new(info.product_id()),
             manufacturer,

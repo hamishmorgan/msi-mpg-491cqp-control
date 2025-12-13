@@ -5,7 +5,7 @@ use crate::error::{Error, Result};
 use crate::features::{
     FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, ParsedInput, SubFeature, ValueSpec,
 };
-use crate::monitor::{DeviceInfo, FirmwareVersion, MonitorConfig, PowerStatus};
+use crate::monitor::{FirmwareVersion, Info, MonitorConfig, PowerStatus};
 use crate::protocol::Response;
 use crate::values::AnyValue;
 use parking_lot::Mutex;
@@ -16,7 +16,7 @@ use std::sync::Arc;
 /// Provides validated GET/SET operations with automatic response parsing
 pub struct Monitor {
     device: Arc<Mutex<HidDevice>>,
-    info: DeviceInfo,
+    info: Info,
     config: MonitorConfig,
 }
 
@@ -69,7 +69,7 @@ impl Monitor {
     }
 
     /// Query device identification info via HID
-    fn query_device_info(device: &Arc<Mutex<HidDevice>>) -> Result<DeviceInfo> {
+    fn query_device_info(device: &Arc<Mutex<HidDevice>>) -> Result<Info> {
         let dev = device.lock();
 
         // Get USB device info
@@ -98,7 +98,7 @@ impl Monitor {
             fw_version
         );
 
-        Ok(DeviceInfo::new(
+        Ok(Info::new(
             usb_info,
             PowerStatus::new(power_status),
             uart_str,
@@ -107,7 +107,7 @@ impl Monitor {
     }
 
     /// Get device information
-    pub fn info(&self) -> &DeviceInfo {
+    pub fn info(&self) -> &Info {
         &self.info
     }
 

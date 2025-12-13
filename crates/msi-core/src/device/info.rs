@@ -4,7 +4,7 @@ use super::{ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
 
 /// Device information from USB descriptors
 #[derive(Debug, Clone)]
-pub struct DeviceInfo {
+pub struct Info {
     pub vendor_id: VendorId,
     pub product_id: ProductId,
     pub manufacturer: ManufacturerName,
@@ -12,7 +12,7 @@ pub struct DeviceInfo {
     pub serial_number: SerialNumber,
 }
 
-impl std::fmt::Display for DeviceInfo {
+impl std::fmt::Display for Info {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(
             f,
@@ -28,7 +28,7 @@ mod tests {
 
     #[test]
     fn test_display() {
-        let info = DeviceInfo {
+        let info = Info {
             vendor_id: VendorId::new(0x1462),
             product_id: ProductId::new(0x3FA4),
             manufacturer: ManufacturerName::try_new("MSI".to_string()).unwrap(),
