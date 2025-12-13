@@ -17,8 +17,7 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 - **[API Documentation](../crates/msi-core/README.md)** - Rust library API
 
 ### For Hardware Hackers
-- **[Hardware KVM Switcher](hardware/hardware-kvm-mod.md)** - Physical button mod
-- **[Sleep Workarounds](hardware/sleep-workarounds.md)** - USB power management fixes
+- **[Sleep Workarounds](hardware/sleep-workarounds.md)** - Solutions for waking sleeping PCs
 
 ---
 
@@ -98,8 +97,7 @@ docs/
 │   ├── usb-hid-reference.md
 │   ├── MPG491CQP-feature-codes.md
 │   └── validated-commands.md
-├── hardware/           # Hardware modifications
-│   ├── hardware-kvm-mod.md
+├── hardware/           # Hardware notes
 │   └── sleep-workarounds.md
 ├── guides/             # User guides
 │   ├── usage.md
