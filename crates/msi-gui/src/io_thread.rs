@@ -7,8 +7,8 @@
 use crate::state::{IoCommand, IoResponse};
 use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
+use msi_core::features::values::AnyValue;
 use msi_core::monitor::MonitorSession;
-use msi_core::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 use tokio::sync::mpsc::UnboundedSender;
@@ -86,7 +86,9 @@ fn handle_set_feature(
                 Ok((decoded, _raw)) => decoded,
                 Err(_) => {
                     // Fallback: return the value we set as a bounded integer
-                    AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(value, 0, 65535))
+                    AnyValue::Bounded(msi_core::features::values::BoundedValue::new_clamped(
+                        value, 0, 65535,
+                    ))
                 }
             };
 
@@ -156,10 +158,11 @@ fn refresh_group_values(
         // Sub-features are always integers (bounded values)
         for sub_feature in &group.sub_features {
             let sub_name = format!("{}_{}", group.name, sub_feature.name);
-            let value = monitor
-                .get_sub_feature(sub_feature)
-                .ok()
-                .map(|v| AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(v, 0, 100)));
+            let value = monitor.get_sub_feature(sub_feature).ok().map(|v| {
+                AnyValue::Bounded(msi_core::features::values::BoundedValue::new_clamped(
+                    v, 0, 100,
+                ))
+            });
             values.insert(sub_name, value);
         }
     } else if definition.get_group(group_id).is_some() {

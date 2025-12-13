@@ -218,7 +218,7 @@ pub fn try_dismiss_errors(state: &mut AppState, now: Instant, timeout: Duration)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use msi_core::values::{AnyValue, BoundedValue};
+    use msi_core::features::values::{AnyValue, BoundedValue};
 
     mod apply_response {
         use super::*;

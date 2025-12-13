@@ -18,6 +18,7 @@ mod group;
 mod input_kind;
 mod parsed_input;
 pub mod value_spec;
+pub mod values;
 
 // Re-export core types
 pub use category::Category;
@@ -29,3 +30,4 @@ pub use group::{FeatureGroup, FeatureGroupId, SubFeature};
 pub use input_kind::InputKind;
 pub use parsed_input::ParsedInput;
 pub use value_spec::ValueSpec;
+pub use values::{AnyValue, DecodeError};

@@ -1,8 +1,8 @@
 //! Application state and I/O message types
 
 use msi_core::catalog::DeviceDefinition;
+use msi_core::features::values::AnyValue;
 use msi_core::features::{Category, FeatureCode, FeatureGroupId};
-use msi_core::values::AnyValue;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::Instant;
 

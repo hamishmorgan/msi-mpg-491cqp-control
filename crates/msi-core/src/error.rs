@@ -110,8 +110,8 @@ impl From<crate::encoding::EncodingError> for Error {
 }
 
 // Allow DecodeError to convert directly to top-level Error via Feature
-impl From<crate::values::DecodeError> for Error {
-    fn from(e: crate::values::DecodeError) -> Self {
+impl From<crate::features::DecodeError> for Error {
+    fn from(e: crate::features::DecodeError) -> Self {
         Self::Feature(FeatureError::Decode(e))
     }
 }

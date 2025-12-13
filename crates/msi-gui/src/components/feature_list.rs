@@ -5,8 +5,8 @@ use crate::controls::control_metadata_from_constraint;
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, IoCommand};
 use dioxus::prelude::*;
+use msi_core::features::values::{AnyValue, WireCodec};
 use msi_core::features::{Category, Feature};
-use msi_core::values::{AnyValue, WireCodec};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
 
@@ -222,7 +222,7 @@ fn render_regular_feature(
                 // Update local state immediately for responsive UI
                 state.write().feature_values.insert(
                     name,
-                    Some(AnyValue::Bounded(msi_core::values::BoundedValue::new_clamped(
+                    Some(AnyValue::Bounded(msi_core::features::values::BoundedValue::new_clamped(
                         value, 0, 100,
                     ))),
                 );

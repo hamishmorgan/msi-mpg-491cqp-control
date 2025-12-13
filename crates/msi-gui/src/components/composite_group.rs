@@ -6,8 +6,8 @@ use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::AppState;
 use crate::state::IoCommand;
 use dioxus::prelude::*;
+use msi_core::features::values::AnyValue;
 use msi_core::features::{EnableCondition, FeatureGroupId, SubFeature, ValueSpec};
-use msi_core::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 
@@ -117,7 +117,7 @@ pub fn CompositeFeatureGroup(
                                         state.write().feature_values.insert(
                                             name,
                                             Some(AnyValue::Bounded(
-                                                msi_core::values::BoundedValue::new_clamped(value, 0, 100),
+                                                msi_core::features::values::BoundedValue::new_clamped(value, 0, 100),
                                             )),
                                         );
                                     }
