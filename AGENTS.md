@@ -1,67 +1,72 @@
-# MSI MPG 491CQP Control - Agent Guide
+# MSI MPG 491CQP Control
 
-USB HID protocol reverse engineering for the MSI MPG 491CQP monitor.
-Cross-platform control of monitor features via direct USB HID communication.
-
-**Status:** Rust implementation with 66 documented features
-
-## Tech Stack
-
-- Rust (Edition 2024), `hidapi`, `dioxus`, `clap`
-- USB device: VID `0x1462`, PID `0x3FA4`
+USB HID control for MSI MPG 491CQP monitor. Rust implementation.
 
 ## Project Structure
 
 ```
-msi-mpg-491cqp-control/
-├── crates/                     # Rust workspace
-│   ├── msi-core/               # Core library (protocol, features)
-│   ├── msi-cli/                # CLI tool
-│   ├── msi-gui/                # Desktop GUI
-│   └── msi-hwtest/             # Hardware tests
-├── docs/
-│   ├── protocol/               # Protocol specifications
-│   ├── guides/                 # User guides
-│   └── research/               # Research notes
-└── config/udev/                # Linux udev rules
+crates/
+├── msi-core/       # Core library (protocol, features, monitor API)
+├── msi-cli/        # Command-line interface
+├── msi-gui/        # Desktop GUI (Dioxus)
+└── msi-hwtest/     # Hardware integration tests
+
+docs/
+├── protocol/       # Protocol specifications (source of truth)
+├── guides/         # User guides
+└── research/       # Research notes and data
 ```
 
-## Development Commands
+## Before Making Changes
+
+1. Run `cargo test --lib` to verify tests pass
+2. Read the relevant AGENTS.md in subdirectories (`crates/AGENTS.md`, `docs/AGENTS.md`)
+
+## After Making Changes
+
+1. Run `cargo fmt` (no approval needed)
+2. Run `cargo clippy` and fix warnings
+3. Run `cargo test --lib` to verify nothing broke
+4. For protocol changes, update `docs/protocol/usb-hid-reference.md`
+
+## Always Do
+
+- Use Report ID `0x01` in all USB HID commands (0x00 fails silently)
+- Encode feature codes as 5 ASCII characters (`0x0400` → `"00400"`)
+- Use 3-digit decimal values for most features (`75` → `"075"`)
+- Document protocol discoveries in `docs/protocol/`
+
+## Never Do
+
+- Use Report ID `0x00` (fails silently, no error returned)
+- Commit binary files (pcap captures, firmware, etc.)
+- Guess at protocol details without verification from captures
+- Test unknown feature codes without asking (could have side effects)
+
+## Ask First
+
+- Testing unknown feature codes on hardware
+- Adding new dependencies to Cargo.toml
+- Major architectural changes
+
+## Quick Commands
 
 ```bash
 cargo build --release           # Build all
 cargo test --lib                # Unit tests
-cargo run --bin msi-cli -- list # Run CLI
-cargo run --bin msi-gui         # Run GUI
+cargo run --bin msi-cli -- list # Test CLI
 cargo clippy                    # Lint
-just check                      # Full check
+just check                      # Full check (requires just)
 ```
 
-## Boundaries
+## Hardware Setup
 
-### ✅ Always Do
-1. Run `cargo test` before committing
-2. Document protocol discoveries in `docs/protocol/`
-3. Use Report ID `0x01` in all HID reports
-
-### ⚠️ Ask First
-1. Testing unknown feature codes (side effects)
-2. Adding new dependencies
-3. Major architectural changes
-
-### 🚫 Never Do
-1. Use Report ID `0x00` (fails silently)
-2. Commit large binary files
-3. Guess at protocol details
-
-## Hardware
-
-- Linux: install udev rules from `config/udev/`
-- macOS: no setup required
-- Windows: HID driver usually automatic
+- **Linux:** Install udev rules: `sudo cp config/udev/99-msi-monitor.rules /etc/udev/rules.d/`
+- **macOS:** No setup required
+- **Windows:** HID driver usually automatic
 
 ## See Also
 
-- `crates/AGENTS.md` - Code patterns and abstractions
-- `docs/AGENTS.md` - Documentation maintenance
+- `crates/AGENTS.md` - Rust code patterns
+- `docs/AGENTS.md` - Documentation guidelines
 - `docs/protocol/usb-hid-reference.md` - Protocol specification
