@@ -1,8 +1,8 @@
 //! Feature row component for displaying and editing a single feature
 
+use crate::controls::ControlType;
 use crate::icons::RefreshCw;
 use dioxus::prelude::*;
-use msi_core::features::ControlType;
 
 use super::feature_icons::feature_icon;
 

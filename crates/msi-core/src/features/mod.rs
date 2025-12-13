@@ -12,5 +12,5 @@ pub use registry::{
     Category, EnableCondition, FEATURE_GROUPS, FEATURE_REGISTRY, Feature, FeatureGroup,
     FeatureGroupId, FeatureRegistry, SubFeature,
 };
-pub use spec::{ControlType as SpecControlType, ValueSpec};
-pub use value::{Constraint, ControlMetadata, ControlType, FeatureValue, ValueHint};
+pub use spec::ValueSpec;
+pub use value::{Constraint, FeatureValue, ValueHint};

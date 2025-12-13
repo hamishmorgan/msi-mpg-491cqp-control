@@ -1,6 +1,7 @@
 //! Composite feature group component
 
 use crate::components::sub_feature_row::SubFeatureRow;
+use crate::controls::control_metadata_from_constraint;
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::AppState;
 use crate::state::MonitorCommand;
@@ -53,7 +54,7 @@ pub fn CompositeFeatureGroup(
                         let sub_display = sub_feature.display_name.to_string();
                         let sub_desc = sub_feature.description.to_string();
                         let enabled_when = sub_feature.enabled_when.clone();
-                        let meta = sub_feature.constraint.to_control_metadata();
+                        let meta = control_metadata_from_constraint(&sub_feature.constraint);
 
                         // Determine if this sub-feature should be disabled based on EnableCondition
                         let is_disabled = compute_disabled_state(&enabled_when, &sub_features, &sub_feature_values);

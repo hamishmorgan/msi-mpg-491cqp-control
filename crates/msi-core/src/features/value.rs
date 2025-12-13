@@ -217,57 +217,7 @@ impl Constraint {
         }
     }
 
-    /// Extract UI control metadata from this constraint
-    pub fn to_control_metadata(&self) -> ControlMetadata {
-        match self {
-            Self::Range { min, max } => ControlMetadata {
-                control_type: ControlType::Slider,
-                min: *min,
-                max: *max,
-                enum_values: &[],
-                enum_names: &[],
-                disabled_indices: &[],
-            },
-            Self::Boolean => ControlMetadata {
-                control_type: ControlType::Checkbox,
-                min: 0,
-                max: 1,
-                enum_values: &[],
-                enum_names: &[],
-                disabled_indices: &[],
-            },
-            Self::Enum { values, names } => ControlMetadata {
-                control_type: ControlType::Combobox,
-                min: 0,
-                max: values.len() as u16,
-                enum_values: values,
-                enum_names: names,
-                disabled_indices: &[],
-            },
-            Self::EnumWithDisabled {
-                values,
-                names,
-                disabled_indices,
-            } => ControlMetadata {
-                control_type: ControlType::Combobox,
-                min: 0,
-                max: values.len() as u16,
-                enum_values: values,
-                enum_names: names,
-                disabled_indices,
-            },
-            Self::Any => ControlMetadata {
-                control_type: ControlType::Label,
-                min: 0,
-                max: 65535,
-                enum_values: &[],
-                enum_names: &[],
-                disabled_indices: &[],
-            },
-        }
-    }
-
-    /// Check if this is an enum-like constraint (for UI purposes)
+    /// Check if this is an enum-like constraint
     pub fn is_enum(&self) -> bool {
         matches!(self, Self::Enum { .. } | Self::EnumWithDisabled { .. })
     }
@@ -297,38 +247,6 @@ impl Constraint {
             _ => false,
         }
     }
-}
-
-/// UI control type for rendering
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ControlType {
-    Slider,
-    Checkbox,
-    Combobox,
-    Label,
-}
-
-impl ControlType {
-    pub fn as_str(&self) -> &'static str {
-        match self {
-            Self::Slider => "slider",
-            Self::Checkbox => "checkbox",
-            Self::Combobox => "combobox",
-            Self::Label => "label",
-        }
-    }
-}
-
-/// Metadata for rendering a UI control
-#[derive(Debug, Clone, PartialEq)]
-pub struct ControlMetadata {
-    pub control_type: ControlType,
-    pub min: u16,
-    pub max: u16,
-    pub enum_values: &'static [u16],
-    pub enum_names: &'static [&'static str],
-    /// Indices of enum values that should be shown but not selectable
-    pub disabled_indices: &'static [usize],
 }
 
 #[cfg(test)]
@@ -615,74 +533,6 @@ mod tests {
         let constraint = Constraint::Any;
         assert_eq!(constraint.format_value(42), "42");
         assert_eq!(constraint.format_value(0), "0");
-    }
-
-    #[test]
-    fn test_to_control_metadata_range() {
-        let constraint = Constraint::Range { min: 10, max: 90 };
-        let meta = constraint.to_control_metadata();
-
-        assert_eq!(meta.control_type, ControlType::Slider);
-        assert_eq!(meta.min, 10);
-        assert_eq!(meta.max, 90);
-        assert!(meta.enum_values.is_empty());
-        assert!(meta.enum_names.is_empty());
-        assert!(meta.disabled_indices.is_empty());
-    }
-
-    #[test]
-    fn test_to_control_metadata_boolean() {
-        let meta = Constraint::Boolean.to_control_metadata();
-
-        assert_eq!(meta.control_type, ControlType::Checkbox);
-        assert_eq!(meta.min, 0);
-        assert_eq!(meta.max, 1);
-    }
-
-    #[test]
-    fn test_to_control_metadata_enum() {
-        let constraint = Constraint::Enum {
-            values: &[0, 1, 2],
-            names: &["A", "B", "C"],
-        };
-        let meta = constraint.to_control_metadata();
-
-        assert_eq!(meta.control_type, ControlType::Combobox);
-        assert_eq!(meta.enum_values, &[0, 1, 2]);
-        assert_eq!(meta.enum_names, &["A", "B", "C"]);
-        assert!(meta.disabled_indices.is_empty());
-    }
-
-    #[test]
-    fn test_to_control_metadata_enum_with_disabled() {
-        let constraint = Constraint::EnumWithDisabled {
-            values: &[0, 1, 2],
-            names: &["A", "B", "C"],
-            disabled_indices: &[1],
-        };
-        let meta = constraint.to_control_metadata();
-
-        assert_eq!(meta.control_type, ControlType::Combobox);
-        assert_eq!(meta.enum_values, &[0, 1, 2]);
-        assert_eq!(meta.enum_names, &["A", "B", "C"]);
-        assert_eq!(meta.disabled_indices, &[1]);
-    }
-
-    #[test]
-    fn test_to_control_metadata_any() {
-        let meta = Constraint::Any.to_control_metadata();
-
-        assert_eq!(meta.control_type, ControlType::Label);
-        assert_eq!(meta.min, 0);
-        assert_eq!(meta.max, 65535);
-    }
-
-    #[test]
-    fn test_control_type_as_str() {
-        assert_eq!(ControlType::Slider.as_str(), "slider");
-        assert_eq!(ControlType::Checkbox.as_str(), "checkbox");
-        assert_eq!(ControlType::Combobox.as_str(), "combobox");
-        assert_eq!(ControlType::Label.as_str(), "label");
     }
 
     #[test]
