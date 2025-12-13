@@ -13,6 +13,8 @@ pub const REPORT_ID: u8 = 0x01;
 ///
 /// This is the fundamental unit of communication with the device.
 /// Reports are 65 bytes: 1 byte report ID + 64 bytes payload.
+///
+/// Reports are immutable once created. Use [`ReportBuilder`] to construct them.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Report([u8; HID_REPORT_SIZE]);
 
@@ -27,13 +29,20 @@ impl Report {
         Self(bytes)
     }
 
+    /// Start building a new report
+    pub fn builder() -> ReportBuilder {
+        ReportBuilder::new()
+    }
+
     /// Get the report as a byte slice
     pub fn as_bytes(&self) -> &[u8; HID_REPORT_SIZE] {
         &self.0
     }
 
     /// Get the report as a mutable byte slice
-    pub fn as_bytes_mut(&mut self) -> &mut [u8; HID_REPORT_SIZE] {
+    ///
+    /// This is only used internally for receiving responses from the device.
+    pub(crate) fn as_bytes_mut(&mut self) -> &mut [u8; HID_REPORT_SIZE] {
         &mut self.0
     }
 
@@ -62,22 +71,10 @@ impl std::ops::Deref for Report {
     }
 }
 
-impl std::ops::DerefMut for Report {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.0
-    }
-}
-
 impl std::ops::Index<usize> for Report {
     type Output = u8;
     fn index(&self, index: usize) -> &Self::Output {
         &self.0[index]
-    }
-}
-
-impl std::ops::IndexMut<usize> for Report {
-    fn index_mut(&mut self, index: usize) -> &mut Self::Output {
-        &mut self.0[index]
     }
 }
 
@@ -88,22 +85,10 @@ impl std::ops::Index<std::ops::Range<usize>> for Report {
     }
 }
 
-impl std::ops::IndexMut<std::ops::Range<usize>> for Report {
-    fn index_mut(&mut self, range: std::ops::Range<usize>) -> &mut Self::Output {
-        &mut self.0[range]
-    }
-}
-
 impl std::ops::Index<std::ops::RangeFrom<usize>> for Report {
     type Output = [u8];
     fn index(&self, range: std::ops::RangeFrom<usize>) -> &Self::Output {
         &self.0[range]
-    }
-}
-
-impl std::ops::IndexMut<std::ops::RangeFrom<usize>> for Report {
-    fn index_mut(&mut self, range: std::ops::RangeFrom<usize>) -> &mut Self::Output {
-        &mut self.0[range]
     }
 }
 
@@ -114,12 +99,6 @@ impl std::ops::Index<std::ops::RangeTo<usize>> for Report {
     }
 }
 
-impl std::ops::IndexMut<std::ops::RangeTo<usize>> for Report {
-    fn index_mut(&mut self, range: std::ops::RangeTo<usize>) -> &mut Self::Output {
-        &mut self.0[range]
-    }
-}
-
 impl std::ops::Index<std::ops::RangeFull> for Report {
     type Output = [u8];
     fn index(&self, _: std::ops::RangeFull) -> &Self::Output {
@@ -127,8 +106,111 @@ impl std::ops::Index<std::ops::RangeFull> for Report {
     }
 }
 
-impl std::ops::IndexMut<std::ops::RangeFull> for Report {
-    fn index_mut(&mut self, _: std::ops::RangeFull) -> &mut Self::Output {
-        &mut self.0
+/// Builder for constructing HID reports
+///
+/// Tracks the current write position and allows sequential writes.
+/// The report ID is automatically set.
+///
+/// # Example
+/// ```
+/// use msi_core::device::{Report, REPORT_ID};
+///
+/// let report = Report::builder()
+///     .write_bytes(b"58")      // GET prefix
+///     .write_bytes(b"00400")   // Feature code
+///     .write_byte(b'\r')       // Terminator
+///     .build();
+///
+/// assert_eq!(report[0], REPORT_ID);
+/// assert_eq!(&report[1..3], b"58");
+/// ```
+#[derive(Debug)]
+pub struct ReportBuilder {
+    buffer: [u8; HID_REPORT_SIZE],
+    pos: usize,
+}
+
+impl ReportBuilder {
+    /// Create a new report builder
+    ///
+    /// The report ID is automatically written at position 0.
+    pub fn new() -> Self {
+        let mut buffer = [0u8; HID_REPORT_SIZE];
+        buffer[0] = REPORT_ID;
+        Self { buffer, pos: 1 }
+    }
+
+    /// Write a single byte at the current position
+    pub fn write_byte(mut self, byte: u8) -> Self {
+        debug_assert!(self.pos < HID_REPORT_SIZE, "Report buffer overflow");
+        self.buffer[self.pos] = byte;
+        self.pos += 1;
+        self
+    }
+
+    /// Write a slice of bytes at the current position
+    pub fn write_bytes(mut self, bytes: &[u8]) -> Self {
+        debug_assert!(
+            self.pos + bytes.len() <= HID_REPORT_SIZE,
+            "Report buffer overflow"
+        );
+        self.buffer[self.pos..self.pos + bytes.len()].copy_from_slice(bytes);
+        self.pos += bytes.len();
+        self
+    }
+
+    /// Get the current write position (for debugging/logging)
+    pub fn position(&self) -> usize {
+        self.pos
+    }
+
+    /// Get a slice of the written content (excluding trailing zeros)
+    pub fn written(&self) -> &[u8] {
+        &self.buffer[..self.pos]
+    }
+
+    /// Build the final immutable report
+    pub fn build(self) -> Report {
+        Report(self.buffer)
+    }
+}
+
+impl Default for ReportBuilder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_builder_basic() {
+        let report = Report::builder()
+            .write_bytes(b"58")
+            .write_bytes(b"00400")
+            .write_byte(b'\r')
+            .build();
+
+        assert_eq!(report[0], REPORT_ID);
+        assert_eq!(&report[1..3], b"58");
+        assert_eq!(&report[3..8], b"00400");
+        assert_eq!(report[8], b'\r');
+        assert_eq!(report[9], 0); // Rest is zero-padded
+    }
+
+    #[test]
+    fn test_builder_position() {
+        let builder = Report::builder().write_bytes(b"58").write_bytes(b"00400");
+
+        assert_eq!(builder.position(), 8); // 1 (report id) + 2 + 5
+    }
+
+    #[test]
+    fn test_builder_written() {
+        let builder = Report::builder().write_bytes(b"58").write_byte(b'\r');
+
+        assert_eq!(builder.written(), &[REPORT_ID, b'5', b'8', b'\r']);
     }
 }
