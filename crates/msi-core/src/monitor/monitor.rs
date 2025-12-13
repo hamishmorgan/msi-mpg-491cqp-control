@@ -33,7 +33,7 @@ impl Monitor {
         tracing::debug!(index = *index, "Opening monitor");
         let start = std::time::Instant::now();
 
-        let devices = HidDevice::enumerate()?;
+        let devices = catalog::enumerate_monitors()?;
 
         let device_info = devices.get(*index).ok_or(Error::DeviceNotFound {
             vid: VendorId::new(0x1462),

@@ -1,7 +1,6 @@
 //! HID device wrapper for MSI monitors
 
 use super::{Info, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
-use crate::catalog;
 use crate::error::{Error, Result};
 use crate::features::FeatureCode;
 use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
@@ -39,32 +38,14 @@ impl HidDevice {
         Ok(Self { device })
     }
 
-    /// Enumerate all supported MSI monitor devices
+    /// Enumerate all HID devices on the system
     ///
-    /// Only returns devices that have a known definition in the catalog.
-    pub fn enumerate() -> Result<Vec<hidapi::DeviceInfo>> {
+    /// Returns raw HID device info. Use `catalog::enumerate_monitors()`
+    /// for a filtered list of supported monitors.
+    pub fn enumerate_all() -> Result<Vec<hidapi::DeviceInfo>> {
         let api = hidapi::HidApi::new()?;
-
-        // Get all known VID/PID pairs from the catalog
-        let definitions = catalog::all_definitions();
-
-        let devices: Vec<_> = api
-            .device_list()
-            .filter(|d| {
-                // Check if this device matches any known definition
-                definitions
-                    .iter()
-                    .any(|def| d.vendor_id() == *def.vid && d.product_id() == *def.pid)
-            })
-            .cloned()
-            .collect();
-
-        tracing::debug!("Found {} supported MSI monitor device(s)", devices.len());
-
-        if devices.is_empty() {
-            return Err(Error::NoMonitorsFound);
-        }
-
+        let devices: Vec<_> = api.device_list().cloned().collect();
+        tracing::debug!("Found {} HID device(s)", devices.len());
         Ok(devices)
     }
 
