@@ -4,7 +4,7 @@
 
 use crate::error::{MonitorError, Result};
 
-use super::ValueHint;
+use super::InputKind;
 
 /// Feature constraint for validation
 #[derive(Debug, Clone, PartialEq)]
@@ -97,12 +97,12 @@ impl Constraint {
         }
     }
 
-    /// Get value hint for parsing
-    pub fn value_hint(&self) -> ValueHint {
+    /// Get the input kind for parsing user input
+    pub fn input_kind(&self) -> InputKind {
         match self {
-            Self::Boolean => ValueHint::Boolean,
-            Self::Range { max, .. } if *max == 100 => ValueHint::Percentage,
-            _ => ValueHint::Integer,
+            Self::Boolean => InputKind::Boolean,
+            Self::Range { max, .. } if *max == 100 => InputKind::Percentage,
+            _ => InputKind::Integer,
         }
     }
 
@@ -216,15 +216,15 @@ mod tests {
     }
 
     #[test]
-    fn test_value_hint() {
-        assert_eq!(Constraint::Boolean.value_hint(), ValueHint::Boolean);
+    fn test_input_kind() {
+        assert_eq!(Constraint::Boolean.input_kind(), InputKind::Boolean);
         assert_eq!(
-            Constraint::Range { min: 0, max: 100 }.value_hint(),
-            ValueHint::Percentage
+            Constraint::Range { min: 0, max: 100 }.input_kind(),
+            InputKind::Percentage
         );
         assert_eq!(
-            Constraint::Range { min: 0, max: 255 }.value_hint(),
-            ValueHint::Integer
+            Constraint::Range { min: 0, max: 255 }.input_kind(),
+            InputKind::Integer
         );
     }
 
@@ -263,7 +263,7 @@ mod tests {
 
         assert!(constraint.validate(0).is_ok());
         assert!(constraint.validate(65535).is_ok());
-        assert_eq!(constraint.value_hint(), ValueHint::Integer);
+        assert_eq!(constraint.input_kind(), InputKind::Integer);
     }
 
     #[test]
@@ -401,19 +401,19 @@ mod tests {
     }
 
     #[test]
-    fn test_enum_value_hint() {
+    fn test_enum_input_kind() {
         let constraint = Constraint::Enum {
             values: &[0, 1],
             names: &["A", "B"],
         };
-        assert_eq!(constraint.value_hint(), ValueHint::Integer);
+        assert_eq!(constraint.input_kind(), InputKind::Integer);
 
         let disabled_constraint = Constraint::EnumWithDisabled {
             values: &[0, 1],
             names: &["A", "B"],
             disabled_indices: &[],
         };
-        assert_eq!(disabled_constraint.value_hint(), ValueHint::Integer);
+        assert_eq!(disabled_constraint.input_kind(), InputKind::Integer);
     }
 
     #[test]

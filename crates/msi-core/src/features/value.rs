@@ -1,21 +1,36 @@
-//! Feature value types for CLI/API input parsing
+//! Parsed input types for CLI/API
+//!
+//! This module provides types for parsing user input from CLI or API.
+//! These are distinct from wire-encoded values (`values::AnyValue`).
 
 use crate::error::{MonitorError, Result};
 
-/// Feature value
+/// Kind of input expected for parsing
+#[derive(Debug, Copy, Clone, PartialEq)]
+pub enum InputKind {
+    /// Boolean: on/off, true/false, yes/no, 1/0
+    Boolean,
+    /// Integer: any u16 value
+    Integer,
+    /// Percentage: 0-100, accepts trailing %
+    Percentage,
+}
+
+/// Parsed user input value
+///
+/// Represents a value parsed from CLI or API input. This is used for
+/// setting feature values, not for wire encoding (use `AnyValue` for that).
 #[derive(Debug, Clone, PartialEq)]
-pub enum FeatureValue {
-    /// Integer value (raw)
+pub enum ParsedInput {
+    /// Integer value
     Integer(u16),
-
-    /// Boolean (0 or 1)
+    /// Boolean value (0 or 1 on wire)
     Boolean(bool),
-
-    /// String (for read-only features like version)
+    /// String value (for read-only features like version)
     String(String),
 }
 
-impl FeatureValue {
+impl ParsedInput {
     /// Convert to protocol value (u16)
     pub fn to_u16(&self) -> Result<u16> {
         match self {
@@ -27,29 +42,29 @@ impl FeatureValue {
         }
     }
 
-    /// Parse from u16 based on constraint hint
-    pub fn from_u16(value: u16, hint: ValueHint) -> Self {
-        match hint {
-            ValueHint::Boolean => Self::Boolean(value != 0),
-            ValueHint::Integer | ValueHint::Percentage => Self::Integer(value),
+    /// Create from u16 based on input kind
+    pub fn from_u16(value: u16, kind: InputKind) -> Self {
+        match kind {
+            InputKind::Boolean => Self::Boolean(value != 0),
+            InputKind::Integer | InputKind::Percentage => Self::Integer(value),
         }
     }
 
     /// Parse from string (for CLI input)
-    pub fn parse(s: &str, hint: ValueHint) -> Result<Self> {
-        match hint {
-            ValueHint::Boolean => match s.to_lowercase().as_str() {
+    pub fn parse(s: &str, kind: InputKind) -> Result<Self> {
+        match kind {
+            InputKind::Boolean => match s.to_lowercase().as_str() {
                 "true" | "on" | "yes" | "1" => Ok(Self::Boolean(true)),
                 "false" | "off" | "no" | "0" => Ok(Self::Boolean(false)),
                 _ => Err(MonitorError::ParseError(format!("Invalid boolean: {}", s))),
             },
-            ValueHint::Integer => {
+            InputKind::Integer => {
                 let v = s
                     .parse::<u16>()
                     .map_err(|e| MonitorError::ParseError(format!("Invalid integer: {}", e)))?;
                 Ok(Self::Integer(v))
             }
-            ValueHint::Percentage => {
+            InputKind::Percentage => {
                 let v = s
                     .trim_end_matches('%')
                     .parse::<u16>()
@@ -63,7 +78,7 @@ impl FeatureValue {
     }
 }
 
-impl std::fmt::Display for FeatureValue {
+impl std::fmt::Display for ParsedInput {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Integer(v) => write!(f, "{}", v),
@@ -73,127 +88,119 @@ impl std::fmt::Display for FeatureValue {
     }
 }
 
-/// Hint for parsing string input
-#[derive(Debug, Copy, Clone, PartialEq)]
-pub enum ValueHint {
-    Boolean,
-    Integer,
-    Percentage,
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn test_value_to_u16() {
-        assert_eq!(FeatureValue::Integer(42).to_u16().unwrap(), 42);
-        assert_eq!(FeatureValue::Boolean(true).to_u16().unwrap(), 1);
-        assert_eq!(FeatureValue::Boolean(false).to_u16().unwrap(), 0);
-        assert!(FeatureValue::String("test".into()).to_u16().is_err());
+    fn test_to_u16() {
+        assert_eq!(ParsedInput::Integer(42).to_u16().unwrap(), 42);
+        assert_eq!(ParsedInput::Boolean(true).to_u16().unwrap(), 1);
+        assert_eq!(ParsedInput::Boolean(false).to_u16().unwrap(), 0);
+        assert!(ParsedInput::String("test".into()).to_u16().is_err());
     }
 
     #[test]
-    fn test_value_parse_boolean() {
+    fn test_parse_boolean() {
         assert_eq!(
-            FeatureValue::parse("true", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(true)
+            ParsedInput::parse("true", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(true)
         );
         assert_eq!(
-            FeatureValue::parse("yes", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(true)
+            ParsedInput::parse("yes", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(true)
         );
         assert_eq!(
-            FeatureValue::parse("on", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(true)
+            ParsedInput::parse("on", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(true)
         );
         assert_eq!(
-            FeatureValue::parse("1", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(true)
+            ParsedInput::parse("1", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(true)
         );
 
         assert_eq!(
-            FeatureValue::parse("false", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(false)
+            ParsedInput::parse("false", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(false)
         );
         assert_eq!(
-            FeatureValue::parse("no", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(false)
+            ParsedInput::parse("no", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(false)
         );
         assert_eq!(
-            FeatureValue::parse("off", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(false)
+            ParsedInput::parse("off", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(false)
         );
         assert_eq!(
-            FeatureValue::parse("0", ValueHint::Boolean).unwrap(),
-            FeatureValue::Boolean(false)
-        );
-    }
-
-    #[test]
-    fn test_value_parse_integer() {
-        assert_eq!(
-            FeatureValue::parse("42", ValueHint::Integer).unwrap(),
-            FeatureValue::Integer(42)
-        );
-        assert!(FeatureValue::parse("abc", ValueHint::Integer).is_err());
-    }
-
-    #[test]
-    fn test_value_parse_percentage() {
-        assert_eq!(
-            FeatureValue::parse("50", ValueHint::Percentage).unwrap(),
-            FeatureValue::Integer(50)
-        );
-        assert_eq!(
-            FeatureValue::parse("50%", ValueHint::Percentage).unwrap(),
-            FeatureValue::Integer(50)
-        );
-        assert!(FeatureValue::parse("150", ValueHint::Percentage).is_err());
-    }
-
-    #[test]
-    fn test_feature_value_display() {
-        assert_eq!(format!("{}", FeatureValue::Integer(42)), "42");
-        assert_eq!(format!("{}", FeatureValue::Boolean(true)), "on");
-        assert_eq!(format!("{}", FeatureValue::Boolean(false)), "off");
-        assert_eq!(format!("{}", FeatureValue::String("test".into())), "test");
-    }
-
-    #[test]
-    fn test_feature_value_from_u16() {
-        assert_eq!(
-            FeatureValue::from_u16(1, ValueHint::Boolean),
-            FeatureValue::Boolean(true)
-        );
-        assert_eq!(
-            FeatureValue::from_u16(0, ValueHint::Boolean),
-            FeatureValue::Boolean(false)
-        );
-        assert_eq!(
-            FeatureValue::from_u16(42, ValueHint::Integer),
-            FeatureValue::Integer(42)
-        );
-        assert_eq!(
-            FeatureValue::from_u16(75, ValueHint::Percentage),
-            FeatureValue::Integer(75)
+            ParsedInput::parse("0", InputKind::Boolean).unwrap(),
+            ParsedInput::Boolean(false)
         );
     }
 
     #[test]
-    fn test_value_parse_boolean_invalid() {
-        let err = FeatureValue::parse("maybe", ValueHint::Boolean).unwrap_err();
+    fn test_parse_integer() {
+        assert_eq!(
+            ParsedInput::parse("42", InputKind::Integer).unwrap(),
+            ParsedInput::Integer(42)
+        );
+        assert!(ParsedInput::parse("abc", InputKind::Integer).is_err());
+    }
+
+    #[test]
+    fn test_parse_percentage() {
+        assert_eq!(
+            ParsedInput::parse("50", InputKind::Percentage).unwrap(),
+            ParsedInput::Integer(50)
+        );
+        assert_eq!(
+            ParsedInput::parse("50%", InputKind::Percentage).unwrap(),
+            ParsedInput::Integer(50)
+        );
+        assert!(ParsedInput::parse("150", InputKind::Percentage).is_err());
+    }
+
+    #[test]
+    fn test_display() {
+        assert_eq!(format!("{}", ParsedInput::Integer(42)), "42");
+        assert_eq!(format!("{}", ParsedInput::Boolean(true)), "on");
+        assert_eq!(format!("{}", ParsedInput::Boolean(false)), "off");
+        assert_eq!(format!("{}", ParsedInput::String("test".into())), "test");
+    }
+
+    #[test]
+    fn test_from_u16() {
+        assert_eq!(
+            ParsedInput::from_u16(1, InputKind::Boolean),
+            ParsedInput::Boolean(true)
+        );
+        assert_eq!(
+            ParsedInput::from_u16(0, InputKind::Boolean),
+            ParsedInput::Boolean(false)
+        );
+        assert_eq!(
+            ParsedInput::from_u16(42, InputKind::Integer),
+            ParsedInput::Integer(42)
+        );
+        assert_eq!(
+            ParsedInput::from_u16(75, InputKind::Percentage),
+            ParsedInput::Integer(75)
+        );
+    }
+
+    #[test]
+    fn test_parse_boolean_invalid() {
+        let err = ParsedInput::parse("maybe", InputKind::Boolean).unwrap_err();
         assert!(matches!(err, crate::error::MonitorError::ParseError(_)));
     }
 
     #[test]
-    fn test_value_parse_percentage_invalid_format() {
+    fn test_parse_percentage_invalid_format() {
         // Non-numeric percentage should fail
-        let err = FeatureValue::parse("abc%", ValueHint::Percentage).unwrap_err();
+        let err = ParsedInput::parse("abc%", InputKind::Percentage).unwrap_err();
         assert!(matches!(err, crate::error::MonitorError::ParseError(_)));
 
         // Non-numeric without %
-        let err2 = FeatureValue::parse("xyz", ValueHint::Percentage).unwrap_err();
+        let err2 = ParsedInput::parse("xyz", InputKind::Percentage).unwrap_err();
         assert!(matches!(err2, crate::error::MonitorError::ParseError(_)));
     }
 }

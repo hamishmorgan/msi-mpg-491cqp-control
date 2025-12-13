@@ -26,4 +26,4 @@ pub use types::{
     Category, EnableCondition, Feature, FeatureGroup, FeatureGroupId, LockCondition,
     PRO_MODE_LOCKED_VALUES, SubFeature,
 };
-pub use value::{FeatureValue, ValueHint};
+pub use value::{InputKind, ParsedInput};
