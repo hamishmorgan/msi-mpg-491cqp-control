@@ -7,14 +7,17 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ## Quick Start
 
 ### For Users
-- **[Usage Guide](guides/usb-capture-guide.md)** - How to capture and analyze USB traffic
+- **[Usage](guides/usage.md)** - Build and run the CLI/GUI
+- **[Troubleshooting](guides/troubleshooting.md)** - Permissions, timeouts, and common gotchas
+- **[USB Capture Guide](guides/usb-capture-guide.md)** - How to capture and analyze Windows USB traffic
 - **[Wireshark Filters](guides/wireshark-filters.txt)** - Pre-configured filters for USB HID analysis
 
 ### For Developers
-- **[USB HID Protocol Specification](protocol/usb-hid-reference.md)** - Complete protocol reference
-- **[Command Reference](protocol/usb-hid-command-reference.md)** - All available commands
+- **[USB HID Protocol](protocol/usb-hid-reference.md)** - Protocol framing, command formats, response formats
+- **[Feature Codes (MPG491CQP)](protocol/MPG491CQP-feature-codes.md)** - Feature code reference for this monitor
+- **[Command Reference](protocol/usb-hid-command-reference.md)** - Legacy command list / reverse engineering notes
 - **[KVM Protocol](protocol/kvm-control.md)** - KVM switching control
-- **[API Documentation](../src/msi_mpg_control/README.md)** - Python library API (if exists)
+- **[API Documentation](../crates/msi-core/README.md)** - Rust library API
 
 ### For Hardware Hackers
 - **[Hardware KVM Switcher](hardware/hardware-kvm-mod.md)** - Physical button mod
@@ -25,15 +28,13 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 ## Protocol Documentation
 
 ### Definitive Specification
-**Start here** for comprehensive protocol understanding:
+**Start here** for protocol framing and response parsing:
 
-📘 **[Protocol Final Analysis](research/protocol-specification.md)** - Definitive USB HID protocol spec
-- Complete protocol structure
-- Feature code encoding (the "dumb protocol" explained)
-- Byte-level examples
-- What we got wrong vs. right
-- Comparison with msigd implementation
-- Timing requirements and quirks
+📘 **[USB HID Protocol](protocol/usb-hid-reference.md)** - Canonical protocol framing doc
+
+If you want the deeper reverse-engineering write-up (including historical mistakes and hypotheses), see:
+
+🧪 **[Protocol Analysis Notes](research/protocol-specification.md)** - Narrative analysis and evidence trail
 
 ### Supporting Documentation
 - **[Prior Art Analysis](research/prior-art.md)** - Community research and existing projects
@@ -60,7 +61,7 @@ PID: 0x3FA4 (MSI Gaming Controller)
 ### Command Format
 ```
 GET: [0x01][58][feature_5chars][\r]
-SET: [0x01][5b][feature_5chars][value_3digits][\r]
+SET: [0x01][5b][feature_5chars][value][\r]   (value is feature-dependent)
 ```
 
 ### Feature Code Encoding
@@ -120,12 +121,13 @@ docs/
 ## Contributing
 
 ### Found a New Feature?
-1. Test with [test_single_set.py](../tests/test_single_set.py)
-2. Document in [validated-commands.md](protocol/validated-commands.md)
-3. Update [open-questions.md](research/open-questions.md)
+1. Use `msi-cli dangerously-read-raw-feature ...` to probe GET responses conservatively (start with shorter timeouts).
+2. Validate behaviour on hardware (for writes, consider `msi-hwtest --interactive`).
+3. Add/update the feature in `crates/msi-core/src/features/definitions.rs` (constraint + encoding).
+4. Document anything user-visible in `KNOWN_ISSUES.md` and protocol notes in `docs/protocol/` and/or `docs/research/`.
 
 ### Protocol Questions?
-Check **[protocol-specification.md](research/protocol-specification.md)** first - it's the definitive source.
+Check **[`protocol/usb-hid-reference.md`](protocol/usb-hid-reference.md)** first - it’s the canonical framing doc.
 
 ### Report Issues
 See [project repository](https://github.com/hamishmorgan/msi-mpg-491cqp-control) for issue tracker.
@@ -141,7 +143,7 @@ See [project repository](https://github.com/hamishmorgan/msi-mpg-491cqp-control)
 ### Our Contributions
 1. **KVM control documentation** - First to document USB HID KVM switching
 2. **OLED protection features** - Discovered screen protection settings
-3. **Timing requirements** - Identified critical 500ms POST_SET_DELAY
+3. **Timing notes** - Collected measured response timings and quirks (see protocol docs)
 4. **MPG 491CQP validation** - Comprehensive testing on this model
 5. **Protocol analysis** - Byte-level documentation and comparison
 

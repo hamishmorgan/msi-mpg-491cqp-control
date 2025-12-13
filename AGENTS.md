@@ -131,7 +131,7 @@ cargo run --bin msi-cli -- --json get brightness
 ```
 Format: 58{feature_5chars}\r
 Example: 5800400\r  (Read brightness)
-Response: 5b0040070\r  (Value: 70)
+Response: 5b00400070\r  (Value: 70)
 ```
 
 **SET commands** (write feature value):
@@ -225,6 +225,7 @@ Constraint::Enum { values: &[0, 1, 2], names: &["Auto", "Upstream", "Type-C"] }
 1. **Report ID must be 0x01** - 0x00 fails silently
 2. **Feature codes are 5 chars** - e.g., `"00400"` not `"400"`
 3. **Values are 3-digit decimal** - e.g., `"075"` not `"75"`
+   - Some features use 4-digit decimal for values >= 1000 (e.g., `"3001"`)
 4. **Special hex encoding** - A-F use `:;<=>?` characters
 5. **Response timeout** - Use 1000ms, not shorter
 
