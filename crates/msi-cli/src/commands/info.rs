@@ -71,7 +71,7 @@ fn gather_info(monitor: &Monitor) -> Result<MonitorInfoDisplay> {
         manufacturer: info.manufacturer.to_string(),
         product: info.product.to_string(),
         serial_number: info.serial_number.to_string(),
-        model_name: monitor.config().name.clone(),
+        model_name: monitor.name().to_string(),
         power_status: info.power_status.to_string(),
         firmware_version: info.firmware_version.to_string(),
         uart_version: info.uart_version.clone(),

@@ -1,11 +1,10 @@
 //! High-level monitor control interface
 
+use crate::catalog::{self, Definition};
 use crate::device::{DeviceIndex, HidDevice, ProductId, VendorId};
 use crate::error::{Error, Result};
-use crate::features::{
-    FEATURE_GROUPS, FEATURE_REGISTRY, FeatureCode, ParsedInput, SubFeature, ValueSpec,
-};
-use crate::monitor::{FirmwareVersion, Info, MonitorConfig, PowerStatus};
+use crate::features::{FeatureCode, ParsedInput, SubFeature, ValueSpec};
+use crate::monitor::{FirmwareVersion, Info, PowerStatus};
 use crate::protocol::Response;
 use crate::values::AnyValue;
 use parking_lot::Mutex;
@@ -17,7 +16,7 @@ use std::sync::Arc;
 pub struct Monitor {
     device: Arc<Mutex<HidDevice>>,
     info: Info,
-    config: MonitorConfig,
+    definition: &'static Definition,
 }
 
 impl Monitor {
@@ -48,8 +47,8 @@ impl Monitor {
         // Query device info
         let info = Self::query_device_info(&device)?;
 
-        // Load config
-        let config = MonitorConfig::load(info.usb_pid).ok_or(Error::UnsupportedMonitor {
+        // Look up monitor definition
+        let definition = catalog::lookup(info.usb_pid).ok_or(Error::UnsupportedMonitor {
             vid: info.usb_vid,
             pid: info.usb_pid,
         })?;
@@ -64,7 +63,7 @@ impl Monitor {
         Ok(Self {
             device,
             info,
-            config,
+            definition,
         })
     }
 
@@ -111,9 +110,14 @@ impl Monitor {
         &self.info
     }
 
-    /// Get monitor configuration
-    pub fn config(&self) -> &MonitorConfig {
-        &self.config
+    /// Get monitor definition
+    pub fn definition(&self) -> &'static Definition {
+        self.definition
+    }
+
+    /// Get monitor name
+    pub fn name(&self) -> &'static str {
+        self.definition.name
     }
 
     /// Get feature value by code
@@ -128,8 +132,9 @@ impl Monitor {
     /// println!("Brightness: {}", brightness);
     /// ```
     pub fn get_feature(&self, code: FeatureCode) -> Result<u16> {
-        let feature_name = FEATURE_REGISTRY
-            .get(&code)
+        let feature_name = self
+            .definition
+            .get_feature(&code)
             .map(|f| f.name)
             .unwrap_or("unknown");
 
@@ -258,7 +263,7 @@ impl Monitor {
     /// }
     /// ```
     pub fn get_feature_decoded(&self, code: FeatureCode) -> Result<(AnyValue, Vec<u8>)> {
-        let feature = FEATURE_REGISTRY.get(&code);
+        let feature = self.definition.get_feature(&code);
         let feature_name = feature.map(|f| f.name).unwrap_or("unknown");
         let spec = feature.map(|f| f.spec()).unwrap_or(&ValueSpec::Raw);
 
@@ -308,8 +313,9 @@ impl Monitor {
     /// }
     /// ```
     pub fn get_feature_decoded_by_name(&self, name: &str) -> Result<(AnyValue, Vec<u8>)> {
-        let feature = FEATURE_REGISTRY
-            .get_by_name(name)
+        let feature = self
+            .definition
+            .get_feature_by_name(name)
             .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         self.get_feature_decoded(feature.code)
@@ -326,8 +332,9 @@ impl Monitor {
     /// monitor.set_feature(FeatureCode::BRIGHTNESS, 75).unwrap();
     /// ```
     pub fn set_feature(&self, code: FeatureCode, value: u16) -> Result<()> {
-        let feature_name = FEATURE_REGISTRY
-            .get(&code)
+        let feature_name = self
+            .definition
+            .get_feature(&code)
             .map(|f| f.name)
             .unwrap_or("unknown");
 
@@ -335,7 +342,7 @@ impl Monitor {
         let start = std::time::Instant::now();
 
         // Validate if feature is registered
-        if let Some(feature) = FEATURE_REGISTRY.get(&code)
+        if let Some(feature) = self.definition.get_feature(&code)
             && let Err(e) = feature.validate(value)
         {
             tracing::warn!(feature = %code, name = feature_name, value = value, error = %e, "Validation failed");
@@ -377,8 +384,9 @@ impl Monitor {
     /// println!("Brightness: {}", brightness);
     /// ```
     pub fn get_feature_by_name(&self, name: &str) -> Result<u16> {
-        let feature = FEATURE_REGISTRY
-            .get_by_name(name)
+        let feature = self
+            .definition
+            .get_feature_by_name(name)
             .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         self.get_feature(feature.code)
@@ -394,8 +402,9 @@ impl Monitor {
     /// monitor.set_feature_by_name("brightness", 75).unwrap();
     /// ```
     pub fn set_feature_by_name(&self, name: &str, value: u16) -> Result<()> {
-        let feature = FEATURE_REGISTRY
-            .get_by_name(name)
+        let feature = self
+            .definition
+            .get_feature_by_name(name)
             .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         self.set_feature(feature.code, value)
@@ -403,8 +412,9 @@ impl Monitor {
 
     /// Get feature value as ParsedInput enum
     pub fn get_value(&self, name: &str) -> Result<ParsedInput> {
-        let feature = FEATURE_REGISTRY
-            .get_by_name(name)
+        let feature = self
+            .definition
+            .get_feature_by_name(name)
             .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         let raw_value = self.get_feature(feature.code)?;
@@ -432,8 +442,9 @@ impl Monitor {
     /// monitor.set_from_string("fps_counter", "on").unwrap();
     /// ```
     pub fn set_from_string(&self, name: &str, value_str: &str) -> Result<()> {
-        let feature = FEATURE_REGISTRY
-            .get_by_name(name)
+        let feature = self
+            .definition
+            .get_feature_by_name(name)
             .ok_or_else(|| Error::UnsupportedFeature(name.to_string()))?;
 
         let kind = feature.spec.input_kind();
@@ -539,7 +550,9 @@ impl Monitor {
         &self,
         group_id: crate::features::FeatureGroupId,
     ) -> Result<Vec<(String, u16)>> {
-        let group = FEATURE_GROUPS
+        let group = self
+            .definition
+            .groups()
             .get(&group_id)
             .ok_or_else(|| Error::UnsupportedFeature(format!("{:?}", group_id)))?;
 

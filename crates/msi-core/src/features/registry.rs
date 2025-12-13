@@ -1,11 +1,13 @@
 //! Feature registry for lookup and query
 //!
 //! This module provides `FeatureRegistry` - the runtime lookup table for features.
-//! Feature definitions are in `definitions.rs`, types in `types.rs`.
+//!
+//! Note: For new code, prefer using `catalog::Definition` which provides
+//! the same lookup functionality but tied to a specific monitor model.
+//! These global statics are kept for backward compatibility.
 
-use super::definitions::create_feature_list;
-use super::group_definitions::create_feature_groups;
 use super::{Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId};
+use crate::catalog::mpg_491cqp;
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
@@ -74,8 +76,12 @@ impl FeatureRegistry {
 }
 
 /// Global feature registry instance
+///
+/// Note: This uses the MPG 491CQP definition. For monitor-specific lookups,
+/// use `catalog::lookup(pid)` to get the appropriate definition.
 pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> = LazyLock::new(|| {
-    let features = create_feature_list();
+    // Delegate to the MPG 491CQP definition
+    let features = mpg_491cqp::features::create_features();
 
     let by_code: HashMap<_, _> = features
         .iter()
@@ -97,8 +103,11 @@ pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> = LazyLock::new(|| {
 });
 
 /// Global feature groups registry
+///
+/// Note: This uses the MPG 491CQP definition. For monitor-specific lookups,
+/// use `catalog::lookup(pid)` to get the appropriate definition.
 pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
-    create_feature_groups()
+    mpg_491cqp::groups::create_groups()
         .into_iter()
         .map(|g| (g.id, g))
         .collect()

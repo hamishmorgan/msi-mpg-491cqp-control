@@ -28,7 +28,7 @@ pub fn monitor_io_thread(cmd_rx: Receiver<IoCommand>, resp_tx: UnboundedSender<I
             let info = monitor.info();
             let info_str = format!(
                 "{} - Firmware: {} - Serial: {}",
-                monitor.config().name,
+                monitor.name(),
                 info.firmware_version,
                 info.serial_number
             );

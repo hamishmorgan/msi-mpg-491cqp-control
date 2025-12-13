@@ -1,15 +1,15 @@
-//! Feature group definitions
+//! Feature group definitions for MSI MPG 491CQP
 //!
 //! Feature groups are collections of related features that are displayed
 //! together in the UI, often with sub-features that have dependencies
 //! on each other (e.g., RGB gains only editable when preset is "Customization").
 
-use super::{
+use crate::features::{
     Category, EnableCondition, FeatureCode, FeatureGroup, FeatureGroupId, SubFeature, ValueSpec,
 };
 
-/// Create the feature groups with virtual sub-features
-pub fn create_feature_groups() -> Vec<FeatureGroup> {
+/// Create the feature groups with virtual sub-features for MSI MPG 491CQP
+pub fn create_groups() -> Vec<FeatureGroup> {
     vec![
         // ====================================================================
         // Color Calibration Group

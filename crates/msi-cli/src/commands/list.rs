@@ -27,7 +27,7 @@ pub fn cmd_list(json: bool) -> Result<()> {
                 if let Ok(monitor) = Monitor::open(DeviceIndex::new(i))
                     && let Some(obj) = dev_json.as_object_mut()
                 {
-                    obj.insert("model".to_string(), json!(monitor.config().name));
+                    obj.insert("model".to_string(), json!(monitor.name()));
                 }
                 dev_json
             })
@@ -55,7 +55,7 @@ pub fn cmd_list(json: bool) -> Result<()> {
 
             // Try to get model name by querying the device
             if let Ok(monitor) = Monitor::open(DeviceIndex::new(i)) {
-                print!(" - {}", monitor.config().name);
+                print!(" - {}", monitor.name());
             }
 
             println!(" S/N:{}", serial);
