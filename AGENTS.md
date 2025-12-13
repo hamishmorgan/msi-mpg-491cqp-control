@@ -19,14 +19,14 @@ docs/
 
 ## Before Making Changes
 
-1. Run `cargo test --lib` to verify tests pass
+1. Run `cargo test` to verify tests pass
 2. Read the relevant AGENTS.md in subdirectories (`crates/AGENTS.md`, `docs/AGENTS.md`)
 
 ## After Making Changes
 
 1. Run `cargo fmt` (no approval needed)
 2. Run `cargo clippy` and fix warnings
-3. Run `cargo test --lib` to verify nothing broke
+3. Run `cargo test` to verify nothing broke
 4. For protocol changes, update `docs/protocol/usb-hid-reference.md`
 
 ## Always Do
@@ -54,7 +54,7 @@ docs/
 
 ```bash
 cargo build --release           # Build all
-cargo test --lib                # Unit tests
+cargo test                # Unit tests
 cargo run --bin msi-cli -- list # Test CLI
 cargo clippy                    # Lint
 just check                      # Full check (requires just)
