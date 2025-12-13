@@ -4,44 +4,54 @@
 
 set shell := ["bash", "-cu"]
 
+alias fmt := format
+alias f := format
+alias chk := check
+alias c := check
+alias t := test
+
 # Default target: show help
-default:
+_default:
     @just --list
 
-# Check all required tools are installed
-requires:
+_requires-cargo:
     @command -v cargo >/dev/null || { echo "error: cargo not found"; exit 1; }
+
+_requires-taplo:
     @command -v taplo >/dev/null || { echo "error: taplo not found (install: cargo install taplo-cli)"; exit 1; }
+
+_requires-markdownlint:
     @command -v markdownlint >/dev/null || { echo "error: markdownlint not found (install: npm install -g markdownlint-cli)"; exit 1; }
+
+_requires-shellcheck:
     @command -v shellcheck >/dev/null || { echo "error: shellcheck not found (install: brew install shellcheck)"; exit 1; }
-    @echo "All required tools are installed"
 
 # Run all checks (lint/validate, no modifications)
-check: check-rust check-toml check-md check-sh
+check: check-rust check-toml check-markdown check-shell
 
 # Check Rust code (clippy + format check)
-check-rust:
+check-rust: _requires-cargo
     cargo clippy --all-targets --all-features -- -D warnings
     cargo fmt --all -- --check
 
 # Check TOML files
-check-toml:
+check-toml: _requires-taplo
     taplo check
     taplo fmt --check
 
 # Check Markdown files
-check-md:
+check-markdown: _requires-markdownlint
     markdownlint '**/*.md'
 
 # Check shell scripts
-check-sh:
+check-shell: _requires-shellcheck
     shellcheck --severity=warning --exclude=SC1072,SC1073 scripts/shell/*.sh
 
 # Run all tests
-test:
+test: _requires-cargo
     cargo test --all
 
 # Format all code (modifies files)
-fmt:
+format: _requires-cargo _requires-taplo
     cargo fmt --all
     taplo fmt
