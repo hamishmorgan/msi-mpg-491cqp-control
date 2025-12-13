@@ -4,8 +4,9 @@
 //! together in the UI, often with sub-features that have dependencies
 //! on each other (e.g., RGB gains only editable when preset is "Customization").
 
-use super::types::{Category, EnableCondition, FeatureGroup, FeatureGroupId, SubFeature};
-use crate::features::{FeatureCode, ValueSpec};
+use super::{
+    Category, EnableCondition, FeatureCode, FeatureGroup, FeatureGroupId, SubFeature, ValueSpec,
+};
 
 /// Create the feature groups with virtual sub-features
 pub fn create_feature_groups() -> Vec<FeatureGroup> {

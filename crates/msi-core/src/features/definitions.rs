@@ -4,8 +4,10 @@
 //! Each feature includes metadata about its name, category, constraints,
 //! encoding, and any dependencies on other features.
 
-use super::types::{Category, Feature, FeatureGroupId, LockCondition, PRO_MODE_LOCKED_VALUES};
-use crate::features::{FeatureCode, ValueSpec};
+use super::{
+    Category, Feature, FeatureCode, FeatureGroupId, LockCondition, PRO_MODE_LOCKED_VALUES,
+    ValueSpec,
+};
 
 /// Create the complete feature list
 ///
