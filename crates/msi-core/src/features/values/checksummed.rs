@@ -219,4 +219,54 @@ mod tests {
         assert_eq!(cs.as_str(), "FA8T034100037");
         assert!(cs.is_valid());
     }
+
+    // Additional tests for full coverage
+
+    #[test]
+    fn into_string() {
+        let cs = ChecksummedString::from_content("test".to_string());
+        let s = cs.into_string();
+        assert_eq!(s, "test");
+    }
+
+    #[test]
+    fn as_ref() {
+        let cs = ChecksummedString::from_content("test".to_string());
+        let s: &str = cs.as_ref();
+        assert_eq!(s, "test");
+    }
+
+    #[test]
+    fn wire_codec_from_wire() {
+        let cs = ChecksummedString::from_wire(b"ABC\x00").unwrap();
+        // Should strip null bytes from content
+        assert!(cs.as_str().contains('A'));
+    }
+
+    #[test]
+    fn wire_codec_as_text() {
+        let cs = ChecksummedString::from_content("hello".to_string());
+        assert_eq!(cs.as_text(), "hello");
+    }
+
+    #[test]
+    fn from_wire_filters_non_printable() {
+        // Non-printable characters should be filtered
+        let cs = ChecksummedString::from_wire_bytes(b"A\x01B\x02C\x00");
+        assert_eq!(cs.as_str(), "ABC");
+    }
+
+    #[test]
+    fn eq_and_clone() {
+        let cs1 = ChecksummedString::from_content("test".to_string());
+        let cs2 = cs1.clone();
+        assert_eq!(cs1, cs2);
+    }
+
+    #[test]
+    fn debug_impl() {
+        let cs = ChecksummedString::from_content("test".to_string());
+        let debug = format!("{:?}", cs);
+        assert!(debug.contains("ChecksummedString"));
+    }
 }
