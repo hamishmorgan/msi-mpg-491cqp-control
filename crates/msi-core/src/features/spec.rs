@@ -10,7 +10,7 @@
 //! This replaces the previous split between `Constraint` and `Encoding`.
 
 use crate::values::{
-    AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, RawBytes, Triple, Value,
+    AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, RawBytes, Triple, WireCodec,
     WirePercentage,
 };
 

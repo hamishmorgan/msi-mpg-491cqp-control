@@ -1,6 +1,8 @@
 //! Type-erased value wrapper
 
-use super::{BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple, Value, WirePercentage};
+use super::{
+    BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple, WireCodec, WirePercentage,
+};
 
 /// Type-erased value for dynamic dispatch at API boundaries.
 ///
