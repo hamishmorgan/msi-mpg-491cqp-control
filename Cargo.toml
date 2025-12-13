@@ -10,9 +10,9 @@ resolver = "2"
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-authors = ["MSI Monitor Control Contributors"]
+authors = ["Hamish Morgan"]
 license = "MIT"
-repository = "https://github.com/yourusername/msi-mpg-491cqp-control"
+repository = "https://github.com/hamishmorgan/msi-mpg-491cqp-control"
 
 [workspace.dependencies]
 # Truly shared across multiple crates

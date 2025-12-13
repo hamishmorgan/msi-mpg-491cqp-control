@@ -290,27 +290,6 @@ impl ValueSpec {
         }
     }
 
-    /// Get control type for UI rendering
-    pub fn control_type(&self) -> ControlType {
-        match self {
-            Self::Percentage | Self::Bounded { .. } => ControlType::Slider,
-            Self::Boolean => ControlType::Checkbox,
-            Self::Enum { .. } => ControlType::Dropdown,
-            Self::String | Self::ChecksummedString => ControlType::Text,
-            Self::Triple { .. } => ControlType::Triple,
-            Self::Base208 | Self::Raw => ControlType::Text,
-        }
-    }
-}
-
-/// Control type hint for UI rendering
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ControlType {
-    Slider,
-    Checkbox,
-    Dropdown,
-    Text,
-    Triple,
 }
 
 impl Default for ValueSpec {

@@ -128,7 +128,7 @@ docs/
 Check **[protocol-specification.md](research/protocol-specification.md)** first - it's the definitive source.
 
 ### Report Issues
-See [project repository](https://github.com/username/msi-mpg-491cqp-control) for issue tracker.
+See [project repository](https://github.com/hamishmorgan/msi-mpg-491cqp-control) for issue tracker.
 
 ---
 
