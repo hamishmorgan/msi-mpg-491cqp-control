@@ -106,8 +106,8 @@ fn scan_range(
         ));
     }
 
-    let start = parse_code_value(parts[0]).map_err(|e| msi_core::MonitorError::ParseError(e))?;
-    let end = parse_code_value(parts[1]).map_err(|e| msi_core::MonitorError::ParseError(e))?;
+    let start = parse_code_value(parts[0]).map_err(msi_core::MonitorError::ParseError)?;
+    let end = parse_code_value(parts[1]).map_err(msi_core::MonitorError::ParseError)?;
 
     if start > end {
         return Err(msi_core::MonitorError::ParseError(format!(
@@ -378,7 +378,7 @@ fn parse_raw_response(raw: &[u8]) -> serde_json::Value {
     let ascii_content: String = content
         .iter()
         .map(|&b| {
-            if b >= 0x20 && b <= 0x7E {
+            if (0x20..=0x7E).contains(&b) {
                 b as char
             } else {
                 '.'
@@ -529,7 +529,7 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
     let content_display: String = content
         .iter()
         .map(|&b| {
-            if b >= 0x20 && b <= 0x7E {
+            if (0x20..=0x7E).contains(&b) {
                 format!("{}", b as char)
             } else {
                 format!("\\x{:02x}", b)
@@ -650,7 +650,7 @@ fn print_hex_dump_table(raw: &[u8]) {
         let ascii_str: String = chunk
             .iter()
             .map(|&b| {
-                if b >= 0x20 && b <= 0x7E {
+                if (0x20..=0x7E).contains(&b) {
                     b as char
                 } else {
                     '.'
