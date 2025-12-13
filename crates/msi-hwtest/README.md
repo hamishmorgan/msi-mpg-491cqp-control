@@ -124,7 +124,7 @@ The test suite automatically generates tests for:
 
 ### Example: Crosshair Tests
 
-```
+```text
 READ  read_crosshair_enabled       - Read enable toggle
 READ  read_crosshair_style         - Read style value
 READ  read_crosshair_color         - Read color value
@@ -143,7 +143,7 @@ WRITE write_crosshair_color_blue_white - Set blue/white color
 
 ## Example Output
 
-```
+```text
 MSI Monitor Integration Tests
 ==================================================
 

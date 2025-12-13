@@ -44,14 +44,14 @@ The monitor firmware also implements DDC/CI (VCP codes over I2C), but this proje
 
 ### GET Command
 
-```
+```text
 58{code_5chars}\r  →  5b{code_5chars}{value}\r  (success)
                   →  5600-\r                     (error)
 ```
 
 ### SET Command  
 
-```
+```text
 5b{code_5chars}{value}\r  →  5600+\r  (success)
                           →  5600-\r  (error)
 ```
@@ -105,7 +105,7 @@ Examples:
 
 ### DDC/CI Capabilities (from firmware)
 
-```
+```text
 (prot(monitor)type(lcd)model(FALCON)cmds(01 02 03 07 0C 4E F3 E3)
 vcp(02 04 05 06 08 0B 0C 0E 10 12 14(01 04 05 06 07 08 0A 0B) 16 18 1A 1E 20 30 3E 
     6C 6E 70 AC AE B6 C0 C6 C8 C9 CA CC(00 02 03 04 05 08 09 0A 0D) D6(01 04) 

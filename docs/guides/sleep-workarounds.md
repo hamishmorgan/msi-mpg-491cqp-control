@@ -4,7 +4,7 @@
 
 **KVM "Auto" mode won't switch USB without active video signal:**
 
-```
+```text
 Switch to sleeping PC → No video → USB doesn't switch → Can't wake with keyboard → Switches back
 ```
 

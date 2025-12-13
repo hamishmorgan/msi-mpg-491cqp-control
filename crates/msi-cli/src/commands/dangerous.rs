@@ -145,10 +145,19 @@ fn scan_range(
         0x960, // Causes USB disconnect
     ];
 
+    // Collect results for JSON output
+    let mut json_results: Vec<serde_json::Value> = Vec::new();
+
     for code_value in start..=end {
         // Skip dangerous codes
         if DANGEROUS_CODES.contains(&code_value) {
-            if !json {
+            if json {
+                json_results.push(json!({
+                    "code": format!("0x{:05X}", code_value),
+                    "status": "skipped",
+                    "reason": "known to cause issues"
+                }));
+            } else {
                 println!("0x{:05X}   (skipped - known to cause issues)", code_value);
             }
             continue;
@@ -167,14 +176,19 @@ fn scan_range(
                     continue;
                 }
                 if json {
-                    // TODO: JSON array output
+                    json_results.push(scan_result_to_json(code_value, &raw_bytes));
                 } else {
                     print_compact_response(&raw_bytes, code_value);
                 }
             }
             Err(e) => {
-                // Always show timeouts (they're different from protocol errors)
-                if !json {
+                if json {
+                    json_results.push(json!({
+                        "code": format!("0x{:05X}", code_value),
+                        "status": "error",
+                        "error": e.to_string()
+                    }));
+                } else {
                     println!("0x{:05X}   (error: {})", code_value, e);
                 }
             }
@@ -182,6 +196,13 @@ fn scan_range(
 
         // Small delay to avoid overwhelming the monitor
         std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+
+    // Output JSON array if in JSON mode
+    if json {
+        let json_str = serde_json::to_string_pretty(&json_results)
+            .map_err(|e| msi_core::MonitorError::ParseError(e.to_string()))?;
+        println!("{json_str}");
     }
 
     Ok(())
