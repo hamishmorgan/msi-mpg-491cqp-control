@@ -1,6 +1,6 @@
 //! Command building for USB HID protocol
 
-use crate::device::{HID_REPORT_SIZE, REPORT_ID, Report};
+use crate::device::{HID_REPORT_SIZE, Report};
 use crate::features::{FeatureCode, ValueSpec};
 
 /// Command terminator
@@ -22,35 +22,23 @@ const SET_PREFIX: &[u8] = b"5b";
 /// # use msi_core::features::FeatureCode;
 /// let report = build_get_command(FeatureCode::BRIGHTNESS);
 /// assert_eq!(report[0], 0x01); // Report ID
-/// assert_eq!(&report.as_bytes()[1..3], b"58"); // GET prefix
-/// assert_eq!(&report.as_bytes()[3..8], b"00400"); // Feature code
+/// assert_eq!(&report[1..3], b"58"); // GET prefix
+/// assert_eq!(&report[3..8], b"00400"); // Feature code
 /// assert_eq!(report[8], b'\r'); // Terminator
 /// ```
 pub fn build_get_command(feature: FeatureCode) -> Report {
-    let mut report = Report::new();
-
-    report[0] = REPORT_ID;
-
-    let mut pos = 1;
-
-    // Add GET prefix
-    report[pos..pos + GET_PREFIX.len()].copy_from_slice(GET_PREFIX);
-    pos += GET_PREFIX.len();
-
-    // Add feature code (encode to BCD-ASCII)
-    report[pos..pos + 5].copy_from_slice(&feature.encode());
-    pos += 5;
-
-    // Add terminator
-    report[pos] = TERMINATOR;
+    let builder = Report::builder()
+        .write_bytes(GET_PREFIX)
+        .write_bytes(&feature.encode())
+        .write_byte(TERMINATOR);
 
     tracing::debug!(
         "Built GET command for feature {}: {:?}",
         feature,
-        String::from_utf8_lossy(&report[1..pos + 1])
+        String::from_utf8_lossy(&builder.written()[1..]) // Skip report ID in log
     );
 
-    report
+    builder.build()
 }
 
 /// Build SET command packet
@@ -67,48 +55,33 @@ pub fn build_get_command(feature: FeatureCode) -> Report {
 /// # use msi_core::features::FeatureCode;
 /// let report = build_set_command(FeatureCode::BRIGHTNESS, 75);
 /// assert_eq!(report[0], 0x01); // Report ID
-/// assert_eq!(&report.as_bytes()[1..3], b"5b"); // SET prefix
-/// assert_eq!(&report.as_bytes()[3..8], b"00400"); // Feature code
-/// assert_eq!(&report.as_bytes()[8..11], b"075"); // Value (3 digits)
+/// assert_eq!(&report[1..3], b"5b"); // SET prefix
+/// assert_eq!(&report[3..8], b"00400"); // Feature code
+/// assert_eq!(&report[8..11], b"075"); // Value (3 digits)
 /// assert_eq!(report[11], b'\r'); // Terminator
 /// ```
 pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
-    let mut report = Report::new();
-
-    report[0] = REPORT_ID;
-
-    let mut pos = 1;
-
-    // Add SET prefix
-    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
-    pos += SET_PREFIX.len();
-
-    // Add feature code (encode to BCD-ASCII)
-    report[pos..pos + 5].copy_from_slice(&feature.encode());
-    pos += 5;
-
-    // Add value (3 or 4 digits depending on value size)
     // Composite features (FPS, crosshair, etc.) use 4-digit values (1000-3999)
     let value_str = if value >= 1000 {
-        format!("{:04}", value) // 4 digits for values >= 1000
+        format!("{:04}", value)
     } else {
-        format!("{:03}", value) // 3 digits for values < 1000
+        format!("{:03}", value)
     };
-    let value_len = value_str.len();
-    report[pos..pos + value_len].copy_from_slice(value_str.as_bytes());
-    pos += value_len;
 
-    // Add terminator
-    report[pos] = TERMINATOR;
+    let builder = Report::builder()
+        .write_bytes(SET_PREFIX)
+        .write_bytes(&feature.encode())
+        .write_bytes(value_str.as_bytes())
+        .write_byte(TERMINATOR);
 
     tracing::debug!(
         "Built SET command for feature {}={}: {:?}",
         feature,
         value,
-        String::from_utf8_lossy(&report[1..pos + 1])
+        String::from_utf8_lossy(&builder.written()[1..])
     );
 
-    report
+    builder.build()
 }
 
 /// Build SET command packet using explicit value specification
@@ -134,7 +107,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
 ///     75,
 ///     &ValueSpec::Percentage
 /// ).unwrap();
-/// assert_eq!(&report.as_bytes()[8..11], b"075"); // Value encoded as percentage
+/// assert_eq!(&report[8..11], b"075"); // Value encoded as percentage
 /// ```
 pub fn build_set_command_with_spec(
     feature: FeatureCode,
@@ -144,45 +117,33 @@ pub fn build_set_command_with_spec(
     // Encode the value using the specification
     let encoded = spec.encode_u16(value)?;
 
-    let mut report = Report::new();
-
-    report[0] = REPORT_ID;
-
-    let mut pos = 1;
-
-    // Add SET prefix
-    report[pos..pos + SET_PREFIX.len()].copy_from_slice(SET_PREFIX);
-    pos += SET_PREFIX.len();
-
-    // Add feature code (encode to BCD-ASCII)
-    report[pos..pos + 5].copy_from_slice(&feature.encode());
-    pos += 5;
-
-    // Add encoded value
-    let value_len = encoded.len();
-    if pos + value_len + 1 > HID_REPORT_SIZE {
-        return None; // Value too long for report
+    // Check if encoded value fits (prefix + code + value + terminator)
+    // Position after report ID (1) + SET prefix (2) + feature code (5) = 8
+    if 8 + encoded.len() + 1 > HID_REPORT_SIZE {
+        return None;
     }
-    report[pos..pos + value_len].copy_from_slice(&encoded);
-    pos += value_len;
 
-    // Add terminator
-    report[pos] = TERMINATOR;
+    let builder = Report::builder()
+        .write_bytes(SET_PREFIX)
+        .write_bytes(&feature.encode())
+        .write_bytes(&encoded)
+        .write_byte(TERMINATOR);
 
     tracing::debug!(
         "Built SET command for feature {}={} (spec={:?}): {:?}",
         feature,
         value,
         spec,
-        String::from_utf8_lossy(&report[1..pos + 1])
+        String::from_utf8_lossy(&builder.written()[1..])
     );
 
-    Some(report)
+    Some(builder.build())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::device::REPORT_ID;
 
     #[test]
     fn test_build_get_command() {
