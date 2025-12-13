@@ -9,7 +9,7 @@
 //!
 //! This replaces the previous split between `Constraint` and `Encoding`.
 
-use crate::values::{
+use super::values::{
     AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, RawBytes, Triple, WireCodec,
 };
 

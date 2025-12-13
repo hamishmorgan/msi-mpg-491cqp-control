@@ -1,6 +1,6 @@
 //! Triple value rendering for GUI
 
-use msi_core::values::Triple;
+use msi_core::features::values::Triple;
 
 /// Format a triple for display
 ///

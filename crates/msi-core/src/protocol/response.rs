@@ -1,8 +1,7 @@
 //! Response parsing for USB HID protocol
 
 use super::ProtocolError;
-use crate::features::{FeatureCode, ValueSpec};
-use crate::values::AnyValue;
+use crate::features::{AnyValue, FeatureCode, ValueSpec};
 
 /// Result type for protocol operations
 pub type Result<T> = std::result::Result<T, ProtocolError>;
@@ -160,7 +159,7 @@ impl Response {
             // Decode using the value specification
             let decoded = spec.decode(&raw_bytes).unwrap_or_else(|e| {
                 tracing::warn!("Failed to decode value: {}", e);
-                AnyValue::Raw(crate::values::RawBytes::new(raw_bytes.clone()))
+                AnyValue::Raw(crate::features::values::RawBytes::new(raw_bytes.clone()))
             });
 
             tracing::debug!(
@@ -294,7 +293,7 @@ impl Response {
 mod tests {
     use super::*;
     use crate::features::ValueSpec;
-    use crate::values::BoundedValue;
+    use crate::features::values::BoundedValue;
 
     #[test]
     fn test_parse_get_response() {

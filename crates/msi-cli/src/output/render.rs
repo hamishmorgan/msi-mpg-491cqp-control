@@ -4,7 +4,7 @@
 //! The core library provides basic text representation via `as_text()`,
 //! but the CLI can render values with ANSI colors, checkmarks, etc.
 
-use msi_core::values::{AnyValue, WireCodec};
+use msi_core::features::values::{AnyValue, WireCodec};
 
 /// Format an AnyValue for CLI display
 ///
@@ -25,7 +25,7 @@ pub fn format_value(value: &AnyValue) -> String {
 /// Format a ChecksummedString for CLI display
 ///
 /// Shows the string with a checksum status indicator (✓ or ✗)
-fn format_checksummed(cs: &msi_core::values::ChecksummedString) -> String {
+fn format_checksummed(cs: &msi_core::features::values::ChecksummedString) -> String {
     let status = if cs.is_valid() { "✓" } else { "✗" };
     format!(
         "{} [chk: {} {}]",
@@ -38,7 +38,7 @@ fn format_checksummed(cs: &msi_core::values::ChecksummedString) -> String {
 /// Format a Triple for CLI display
 ///
 /// Shows the three values separated by commas
-fn format_triple(t: &msi_core::values::Triple) -> String {
+fn format_triple(t: &msi_core::features::values::Triple) -> String {
     let (a, b, c) = t.components();
     format!("{}, {}, {}", a, b, c)
 }

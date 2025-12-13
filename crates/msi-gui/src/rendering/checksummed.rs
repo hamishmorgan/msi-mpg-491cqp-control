@@ -1,6 +1,6 @@
 //! Checksummed string rendering for GUI
 
-use msi_core::values::ChecksummedString;
+use msi_core::features::values::ChecksummedString;
 
 /// Format a checksummed string for display
 ///

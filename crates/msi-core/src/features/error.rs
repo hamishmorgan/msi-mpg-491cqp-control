@@ -1,6 +1,6 @@
 //! Feature-level error types for validation and lookup
 
-use crate::values::DecodeError;
+use super::values::DecodeError;
 use thiserror::Error;
 
 /// Errors from feature operations (lookup, validation)

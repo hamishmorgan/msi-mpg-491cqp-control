@@ -39,7 +39,6 @@ pub mod features;
 pub mod logging;
 pub mod monitor;
 pub mod protocol;
-pub mod values;
 
 // Re-export commonly used types
 pub use catalog::DeviceDefinition;

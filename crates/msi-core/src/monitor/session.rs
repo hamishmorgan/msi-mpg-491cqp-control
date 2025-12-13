@@ -3,10 +3,9 @@
 use crate::catalog::{Catalog, DeviceDefinition};
 use crate::device::{DeviceError, DeviceIndex, HidDevice, ProductId, VendorId};
 use crate::error::Result;
-use crate::features::{FeatureCode, FeatureError, ParsedInput, SubFeature, ValueSpec};
+use crate::features::{AnyValue, FeatureCode, FeatureError, ParsedInput, SubFeature, ValueSpec};
 use crate::monitor::{FirmwareVersion, Info, PowerStatus};
 use crate::protocol::{ProtocolError, Response};
-use crate::values::AnyValue;
 use parking_lot::Mutex;
 use std::sync::Arc;
 
@@ -285,7 +284,7 @@ impl MonitorSession {
     /// ```no_run
     /// # use msi_core::monitor::MonitorSession;
     /// # use msi_core::features::FeatureCode;
-    /// # use msi_core::values::AnyValue;
+    /// # use msi_core::features::AnyValue;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
@@ -341,7 +340,7 @@ impl MonitorSession {
     /// # Example
     /// ```no_run
     /// # use msi_core::monitor::MonitorSession;
-    /// # use msi_core::values::AnyValue;
+    /// # use msi_core::features::AnyValue;
     /// # use msi_core::device::DeviceIndex;
     /// # use msi_core::catalog::Catalog;
     /// # let catalog = Catalog::new();
