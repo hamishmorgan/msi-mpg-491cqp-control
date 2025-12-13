@@ -65,3 +65,69 @@ impl DeviceError {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn test_is_disconnection() {
+        assert!(DeviceError::Disconnected.is_disconnection());
+        assert!(!DeviceError::NoMonitorsFound.is_disconnection());
+        assert!(!DeviceError::Timeout(Duration::from_secs(1)).is_disconnection());
+        assert!(
+            !DeviceError::NotFound {
+                vid: VendorId::new(0x1234),
+                pid: ProductId::new(0x5678),
+            }
+            .is_disconnection()
+        );
+    }
+
+    #[test]
+    fn test_is_timeout() {
+        assert!(DeviceError::Timeout(Duration::from_secs(1)).is_timeout());
+        assert!(!DeviceError::Disconnected.is_timeout());
+        assert!(!DeviceError::NoMonitorsFound.is_timeout());
+    }
+
+    #[test]
+    fn test_is_retriable() {
+        // Timeout is retriable
+        assert!(DeviceError::Timeout(Duration::from_secs(1)).is_retriable());
+
+        // Non-retriable errors
+        assert!(!DeviceError::Disconnected.is_retriable());
+        assert!(!DeviceError::NoMonitorsFound.is_retriable());
+        assert!(
+            !DeviceError::NotFound {
+                vid: VendorId::new(0x1234),
+                pid: ProductId::new(0x5678),
+            }
+            .is_retriable()
+        );
+        assert!(
+            !DeviceError::UnsupportedMonitor {
+                vid: VendorId::new(0x1234),
+                pid: ProductId::new(0x5678),
+            }
+            .is_retriable()
+        );
+    }
+
+    #[test]
+    fn test_display() {
+        let err = DeviceError::NoMonitorsFound;
+        assert_eq!(format!("{}", err), "No MSI monitors found");
+
+        let err = DeviceError::Timeout(Duration::from_millis(500));
+        assert!(format!("{}", err).contains("500ms"));
+
+        let err = DeviceError::NotFound {
+            vid: VendorId::new(0x1462),
+            pid: ProductId::new(0x3FA4),
+        };
+        assert!(format!("{}", err).contains("1462"));
+    }
+}

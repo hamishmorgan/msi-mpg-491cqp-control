@@ -54,3 +54,100 @@ impl Feature {
         &self.spec
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_feature() -> Feature {
+        Feature {
+            code: FeatureCode::BRIGHTNESS,
+            name: "brightness",
+            display_name: "Brightness",
+            category: Category::Display,
+            description: "Screen brightness",
+            read_only: false,
+            group: None,
+            locked_when: LockCondition::Never,
+            spec: ValueSpec::Percentage,
+        }
+    }
+
+    fn readonly_feature() -> Feature {
+        Feature {
+            code: FeatureCode::POWER_STATUS,
+            name: "power_status",
+            display_name: "Power Status",
+            category: Category::Display,
+            description: "Power state",
+            read_only: true,
+            group: None,
+            locked_when: LockCondition::Never,
+            spec: ValueSpec::Boolean,
+        }
+    }
+
+    #[test]
+    fn test_validate_success() {
+        let f = test_feature();
+        assert!(f.validate(50).is_ok());
+        assert!(f.validate(0).is_ok());
+        assert!(f.validate(100).is_ok());
+    }
+
+    #[test]
+    fn test_validate_out_of_range() {
+        let f = test_feature();
+        assert!(f.validate(101).is_err());
+    }
+
+    #[test]
+    fn test_validate_read_only() {
+        let f = readonly_feature();
+        let err = f.validate(1).unwrap_err();
+        assert!(matches!(err, FeatureError::ReadOnly(_)));
+    }
+
+    #[test]
+    fn test_check_locked_never() {
+        let f = test_feature();
+        assert!(f.check_locked(|_| None).is_none());
+    }
+
+    #[test]
+    fn test_check_locked_when_condition() {
+        let f = Feature {
+            code: FeatureCode::BRIGHTNESS,
+            name: "brightness",
+            display_name: "Brightness",
+            category: Category::Display,
+            description: "Locked when eco mode",
+            read_only: false,
+            group: None,
+            locked_when: LockCondition::WhenFeatureIn {
+                feature_name: "eco_mode",
+                values: &[1],
+                reason: "Eco mode controls brightness",
+            },
+            spec: ValueSpec::Percentage,
+        };
+
+        // Not locked when eco_mode != 1
+        assert!(
+            f.check_locked(|name| { if name == "eco_mode" { Some(0) } else { None } })
+                .is_none()
+        );
+
+        // Locked when eco_mode == 1
+        assert!(
+            f.check_locked(|name| { if name == "eco_mode" { Some(1) } else { None } })
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn test_spec_accessor() {
+        let f = test_feature();
+        assert!(matches!(f.spec(), ValueSpec::Percentage));
+    }
+}

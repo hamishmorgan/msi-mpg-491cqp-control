@@ -179,4 +179,94 @@ mod tests {
             assert_eq!(v.value(), decoded.value());
         }
     }
+
+    // Additional tests for full coverage
+
+    #[test]
+    fn percentage_creator() {
+        let v = BoundedValue::percentage(75);
+        assert_eq!(v.value(), 75);
+        assert!(v.is_percentage());
+    }
+
+    #[test]
+    fn percentage_clamps() {
+        let v = BoundedValue::percentage(200);
+        assert_eq!(v.value(), 100);
+    }
+
+    #[test]
+    fn is_percentage_true() {
+        let v = BoundedValue::new(50, 0, 100).unwrap();
+        assert!(v.is_percentage());
+    }
+
+    #[test]
+    fn is_percentage_false() {
+        let v = BoundedValue::new(3, 0, 5).unwrap();
+        assert!(!v.is_percentage());
+    }
+
+    #[test]
+    fn from_wire_with_padding() {
+        let v = BoundedValue::from_wire_ranged(b"050\r\0", 0, 100).unwrap();
+        assert_eq!(v.value(), 50);
+    }
+
+    #[test]
+    fn from_wire_with_spaces() {
+        let v = BoundedValue::from_wire_ranged(b" 050 ", 0, 100).unwrap();
+        assert_eq!(v.value(), 50);
+    }
+
+    #[test]
+    fn wire_codec_from_wire() {
+        let v = BoundedValue::from_wire(b"042").unwrap();
+        assert_eq!(v.value(), 42);
+        // Uses 0..u16::MAX range
+    }
+
+    #[test]
+    fn wire_codec_as_number() {
+        let v = BoundedValue::new(75, 0, 100).unwrap();
+        assert_eq!(v.as_number(), Some(75));
+    }
+
+    #[test]
+    fn wire_codec_from_number_valid() {
+        let v = BoundedValue::from_number(42).unwrap();
+        assert_eq!(v.value(), 42);
+    }
+
+    #[test]
+    fn wire_codec_from_number_negative() {
+        assert!(BoundedValue::from_number(-1).is_none());
+    }
+
+    #[test]
+    fn wire_codec_from_number_too_large() {
+        assert!(BoundedValue::from_number(i64::MAX).is_none());
+    }
+
+    #[test]
+    fn hash_impl() {
+        use std::collections::HashSet;
+        let mut set = HashSet::new();
+        set.insert(BoundedValue::new(50, 0, 100).unwrap());
+        assert!(set.contains(&BoundedValue::new(50, 0, 100).unwrap()));
+    }
+
+    #[test]
+    fn copy_impl() {
+        let v1 = BoundedValue::new(50, 0, 100).unwrap();
+        let v2 = v1; // Copy
+        assert_eq!(v1.value(), v2.value());
+    }
+
+    #[test]
+    fn debug_impl() {
+        let v = BoundedValue::new(50, 0, 100).unwrap();
+        let debug = format!("{:?}", v);
+        assert!(debug.contains("BoundedValue"));
+    }
 }
