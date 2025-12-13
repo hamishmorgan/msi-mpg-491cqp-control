@@ -80,10 +80,6 @@ MSI uses `ASCII_char = hex_digit + 0x30`:
 ### SET Commands
 - **[Validated SET Commands](protocol/validated-commands.md)** - Safe value ranges from Windows capture
 
-### Testing
-Results from comprehensive testing:
-- **[Test Results](../data/test-results/)** - Command validation results
-
 ---
 
 ## File Organization
