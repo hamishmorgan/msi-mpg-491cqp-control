@@ -68,7 +68,9 @@ mod tests {
 
     #[test]
     fn from_utf8_error() {
-        let err = std::str::from_utf8(&[0xFF, 0xFE]).unwrap_err();
+        // Use black_box to prevent compile-time invalid_from_utf8 lint
+        let invalid_utf8 = std::hint::black_box([0xFF_u8, 0xFE]);
+        let err = std::str::from_utf8(&invalid_utf8).unwrap_err();
         let decode_err: DecodeError = err.into();
         assert_eq!(decode_err, DecodeError::InvalidUtf8);
     }

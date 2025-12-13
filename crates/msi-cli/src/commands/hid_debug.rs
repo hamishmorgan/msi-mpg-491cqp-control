@@ -410,19 +410,17 @@ fn print_fields_summary(indent: &str, fields: &[ReportField]) {
     println!("{}Fields: {}", indent, parts.join(", "));
 
     // Show first field as example if there are variables
-    if let Some(first) = fields.first() {
-        if let ReportField::Variable(f) = first {
-            let usage_str = format!("0x{:04X}:{:04X}", f.usage.page(), f.usage.id());
-            let bits = f.bits.end - f.bits.start;
-            println!(
-                "{}  Example: {} bits each, usage {}, range {}..{}",
-                indent,
-                bits,
-                usage_str,
-                i32::from(f.logical_minimum),
-                i32::from(f.logical_maximum)
-            );
-        }
+    if let Some(ReportField::Variable(f)) = fields.first() {
+        let usage_str = format!("0x{:04X}:{:04X}", f.usage.page(), f.usage.id());
+        let bits = f.bits.end - f.bits.start;
+        println!(
+            "{}  Example: {} bits each, usage {}, range {}..{}",
+            indent,
+            bits,
+            usage_str,
+            i32::from(f.logical_minimum),
+            i32::from(f.logical_maximum)
+        );
     }
 }
 
