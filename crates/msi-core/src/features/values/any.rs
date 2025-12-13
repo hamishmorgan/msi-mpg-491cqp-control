@@ -253,4 +253,227 @@ mod tests {
         assert!(matches!(v, AnyValue::Bounded(_)));
         assert_eq!(v.as_text(), "3");
     }
+
+    // Additional tests for full coverage
+
+    #[test]
+    fn as_text_bounded() {
+        let v = AnyValue::Bounded(BoundedValue::new(42, 0, 100).unwrap());
+        assert_eq!(v.as_text(), "42");
+    }
+
+    #[test]
+    fn as_text_enum() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let e = EnumValue::new(1, VALUES, NAMES).unwrap();
+        let v = AnyValue::Enum(e);
+        assert_eq!(v.as_text(), "On");
+    }
+
+    #[test]
+    fn as_text_checksummed() {
+        let cs = ChecksummedString::from_content("hello".to_string());
+        let v = AnyValue::Checksummed(cs);
+        assert_eq!(v.as_text(), "hello");
+    }
+
+    #[test]
+    fn as_text_triple() {
+        let t = Triple::new(50, 60, 70, 0, 100).unwrap();
+        let v = AnyValue::Triple(t);
+        // Triple displays components separated by commas
+        let text = v.as_text();
+        assert!(text.contains("50") && text.contains("60") && text.contains("70"));
+    }
+
+    #[test]
+    fn as_text_raw() {
+        let r = RawBytes::new(vec![0x41, 0x42, 0x43]);
+        let v = AnyValue::Raw(r);
+        // RawBytes displays in some format - just check it's not empty
+        assert!(!v.as_text().is_empty());
+    }
+
+    #[test]
+    fn as_number_bounded() {
+        let v = AnyValue::Bounded(BoundedValue::new(42, 0, 100).unwrap());
+        assert_eq!(v.as_number(), Some(42));
+    }
+
+    #[test]
+    fn as_number_enum() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let e = EnumValue::new(1, VALUES, NAMES).unwrap();
+        let v = AnyValue::Enum(e);
+        assert_eq!(v.as_number(), Some(1));
+    }
+
+    #[test]
+    fn as_number_none_for_checksummed() {
+        let cs = ChecksummedString::from_content("hello".to_string());
+        let v = AnyValue::Checksummed(cs);
+        assert_eq!(v.as_number(), None);
+    }
+
+    #[test]
+    fn as_number_none_for_triple() {
+        let t = Triple::new(50, 60, 70, 0, 100).unwrap();
+        let v = AnyValue::Triple(t);
+        assert_eq!(v.as_number(), None);
+    }
+
+    #[test]
+    fn as_number_none_for_raw() {
+        let r = RawBytes::new(vec![0x41]);
+        let v = AnyValue::Raw(r);
+        assert_eq!(v.as_number(), None);
+    }
+
+    #[test]
+    fn as_checksummed() {
+        let cs = ChecksummedString::from_content("hello".to_string());
+        let v = AnyValue::Checksummed(cs.clone());
+        assert!(v.as_checksummed().is_some());
+
+        let v = AnyValue::percentage(50);
+        assert!(v.as_checksummed().is_none());
+    }
+
+    #[test]
+    fn as_triple() {
+        let t = Triple::new(50, 60, 70, 0, 100).unwrap();
+        let v = AnyValue::Triple(t);
+        assert!(v.as_triple().is_some());
+
+        let v = AnyValue::percentage(50);
+        assert!(v.as_triple().is_none());
+    }
+
+    #[test]
+    fn as_raw() {
+        let r = RawBytes::new(vec![0x41]);
+        let v = AnyValue::Raw(r);
+        assert!(v.as_raw().is_some());
+
+        let v = AnyValue::percentage(50);
+        assert!(v.as_raw().is_none());
+    }
+
+    #[test]
+    fn is_numeric() {
+        assert!(AnyValue::percentage(50).is_numeric());
+        assert!(AnyValue::Bounded(BoundedValue::new(5, 0, 10).unwrap()).is_numeric());
+        assert!(AnyValue::Boolean(true).is_numeric());
+
+        static VALUES: &[u16] = &[0, 1];
+        static NAMES: &[&str] = &["A", "B"];
+        let e = EnumValue::new(0, VALUES, NAMES).unwrap();
+        assert!(AnyValue::Enum(e).is_numeric());
+
+        assert!(!AnyValue::String("test".to_string()).is_numeric());
+        assert!(
+            !AnyValue::Checksummed(ChecksummedString::from_content("x".to_string())).is_numeric()
+        );
+        assert!(!AnyValue::Triple(Triple::new(1, 2, 3, 0, 10).unwrap()).is_numeric());
+        assert!(!AnyValue::Raw(RawBytes::new(vec![1])).is_numeric());
+    }
+
+    #[test]
+    fn is_string() {
+        assert!(AnyValue::String("test".to_string()).is_string());
+        assert!(
+            AnyValue::Checksummed(ChecksummedString::from_content("x".to_string())).is_string()
+        );
+
+        assert!(!AnyValue::percentage(50).is_string());
+        assert!(!AnyValue::Boolean(true).is_string());
+    }
+
+    #[test]
+    fn to_wire_enum() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let e = EnumValue::new(1, VALUES, NAMES).unwrap();
+        let v = AnyValue::Enum(e);
+        assert_eq!(v.to_wire(), b"001");
+    }
+
+    #[test]
+    fn to_wire_string() {
+        let v = AnyValue::String("ABC".to_string());
+        assert_eq!(v.to_wire(), b"ABC");
+    }
+
+    #[test]
+    fn to_wire_checksummed() {
+        let cs = ChecksummedString::from_content("hi".to_string());
+        let v = AnyValue::Checksummed(cs);
+        let wire = v.to_wire();
+        assert!(wire.starts_with(b"hi"));
+    }
+
+    #[test]
+    fn to_wire_triple() {
+        let t = Triple::new(50, 60, 70, 0, 100).unwrap();
+        let v = AnyValue::Triple(t);
+        // Just verify we get bytes back containing the values
+        let wire = v.to_wire();
+        assert!(!wire.is_empty());
+    }
+
+    #[test]
+    fn to_wire_raw() {
+        let r = RawBytes::new(vec![0xAB, 0xCD]);
+        let v = AnyValue::Raw(r);
+        assert_eq!(v.to_wire(), vec![0xAB, 0xCD]);
+    }
+
+    #[test]
+    fn from_enum_value() {
+        static VALUES: &[u16] = &[0, 1];
+        static NAMES: &[&str] = &["A", "B"];
+        let e = EnumValue::new(0, VALUES, NAMES).unwrap();
+        let v: AnyValue = e.into();
+        assert!(matches!(v, AnyValue::Enum(_)));
+    }
+
+    #[test]
+    fn from_checksummed_string() {
+        let cs = ChecksummedString::from_content("test".to_string());
+        let v: AnyValue = cs.into();
+        assert!(matches!(v, AnyValue::Checksummed(_)));
+    }
+
+    #[test]
+    fn from_triple() {
+        let t = Triple::new(10, 20, 30, 0, 100).unwrap();
+        let v: AnyValue = t.into();
+        assert!(matches!(v, AnyValue::Triple(_)));
+    }
+
+    #[test]
+    fn from_raw_bytes() {
+        let r = RawBytes::new(vec![1, 2, 3]);
+        let v: AnyValue = r.into();
+        assert!(matches!(v, AnyValue::Raw(_)));
+    }
+
+    #[test]
+    fn eq_and_clone() {
+        let v1 = AnyValue::percentage(50);
+        let v2 = v1.clone();
+        assert_eq!(v1, v2);
+
+        let v3 = AnyValue::percentage(60);
+        assert_ne!(v1, v3);
+    }
+
+    #[test]
+    fn debug_impl() {
+        let v = AnyValue::percentage(50);
+        let debug = format!("{:?}", v);
+        assert!(debug.contains("Percentage"));
+    }
 }

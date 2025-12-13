@@ -191,4 +191,80 @@ mod tests {
             assert_eq!(e.value(), decoded.value());
         }
     }
+
+    // Additional tests for full coverage
+
+    #[test]
+    fn allowed_values() {
+        let e = EnumValue::new(0, TEST_VALUES, TEST_NAMES).unwrap();
+        assert_eq!(e.allowed_values(), TEST_VALUES);
+    }
+
+    #[test]
+    fn allowed_names() {
+        let e = EnumValue::new(0, TEST_VALUES, TEST_NAMES).unwrap();
+        assert_eq!(e.allowed_names(), TEST_NAMES);
+    }
+
+    #[test]
+    fn from_wire_empty() {
+        let result = EnumValue::from_wire_enum(b"", TEST_VALUES, TEST_NAMES);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_wire_whitespace_only() {
+        let result = EnumValue::from_wire_enum(b"   ", TEST_VALUES, TEST_NAMES);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_wire_with_padding() {
+        let e = EnumValue::from_wire_enum(b"001\r\0", TEST_VALUES, TEST_NAMES).unwrap();
+        assert_eq!(e.value(), 1);
+    }
+
+    #[test]
+    fn wire_codec_from_wire() {
+        // Tests the WireCodec trait impl's from_wire method
+        let e = EnumValue::from_wire(b"042").unwrap();
+        assert_eq!(e.value(), 42);
+        assert_eq!(e.name(), None); // No enum context
+    }
+
+    #[test]
+    fn wire_codec_as_number() {
+        let e = EnumValue::new(1, TEST_VALUES, TEST_NAMES).unwrap();
+        assert_eq!(e.as_number(), Some(1));
+    }
+
+    #[test]
+    fn wire_codec_from_number_valid() {
+        let e = EnumValue::from_number(42).unwrap();
+        assert_eq!(e.value(), 42);
+    }
+
+    #[test]
+    fn wire_codec_from_number_negative() {
+        assert!(EnumValue::from_number(-1).is_none());
+    }
+
+    #[test]
+    fn wire_codec_from_number_too_large() {
+        assert!(EnumValue::from_number(i64::MAX).is_none());
+    }
+
+    #[test]
+    fn eq_and_clone() {
+        let e1 = EnumValue::new(1, TEST_VALUES, TEST_NAMES).unwrap();
+        let e2 = e1.clone();
+        assert_eq!(e1, e2);
+    }
+
+    #[test]
+    fn debug_impl() {
+        let e = EnumValue::new(0, TEST_VALUES, TEST_NAMES).unwrap();
+        let debug = format!("{:?}", e);
+        assert!(debug.contains("EnumValue"));
+    }
 }

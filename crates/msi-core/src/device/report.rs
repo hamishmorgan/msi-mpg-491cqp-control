@@ -187,10 +187,121 @@ impl Default for ReportBuilder {
 mod tests {
     use super::*;
 
+    // ========== Report tests ==========
+
+    #[test]
+    fn test_report_new() {
+        let r = Report::new();
+        assert_eq!(r.len(), HID_REPORT_SIZE);
+        assert!(r.iter().all(|&b| b == 0));
+    }
+
+    #[test]
+    fn test_report_from_bytes() {
+        let mut bytes = [0u8; HID_REPORT_SIZE];
+        bytes[0] = 0x01;
+        bytes[1] = 0x58;
+        let r = Report::from_bytes(bytes);
+        assert_eq!(r[0], 0x01);
+        assert_eq!(r[1], 0x58);
+    }
+
+    #[test]
+    fn test_report_default() {
+        let r = Report::default();
+        assert_eq!(r, Report::new());
+    }
+
+    #[test]
+    fn test_report_as_bytes() {
+        let r = Report::new();
+        let bytes = r.as_bytes();
+        assert_eq!(bytes.len(), HID_REPORT_SIZE);
+    }
+
+    #[test]
+    fn test_report_to_vec() {
+        let r = Report::builder().write_byte(0x42).build();
+        let v = r.to_vec();
+        assert_eq!(v.len(), HID_REPORT_SIZE);
+        assert_eq!(v[0], 0x42);
+    }
+
+    #[test]
+    fn test_report_as_ref() {
+        let r = Report::builder().write_byte(0x01).build();
+        let slice: &[u8] = r.as_ref();
+        assert_eq!(slice[0], 0x01);
+    }
+
+    #[test]
+    fn test_report_deref() {
+        let r = Report::builder().write_bytes(b"hello").build();
+        // Deref allows slice methods
+        assert!(r.starts_with(b"hello"));
+    }
+
+    #[test]
+    fn test_report_index_usize() {
+        let r = Report::builder().write_byte(0xAB).build();
+        assert_eq!(r[0], 0xAB);
+    }
+
+    #[test]
+    fn test_report_index_range() {
+        let r = Report::builder().write_bytes(b"hello").build();
+        assert_eq!(&r[0..5], b"hello");
+    }
+
+    #[test]
+    fn test_report_index_range_from() {
+        let r = Report::builder().write_bytes(b"abc").build();
+        assert!(r[1..].starts_with(b"bc"));
+    }
+
+    #[test]
+    fn test_report_index_range_to() {
+        let r = Report::builder().write_bytes(b"xyz").build();
+        assert_eq!(&r[..3], b"xyz");
+    }
+
+    #[test]
+    fn test_report_index_range_full() {
+        let r = Report::new();
+        assert_eq!(r[..].len(), HID_REPORT_SIZE);
+    }
+
+    #[test]
+    fn test_report_clone_copy() {
+        let r1 = Report::builder().write_byte(0x99).build();
+        let r2 = r1; // Copy
+        let r3 = r1.clone();
+        assert_eq!(r1, r2);
+        assert_eq!(r1, r3);
+    }
+
+    #[test]
+    fn test_report_eq() {
+        let r1 = Report::builder().write_bytes(b"test").build();
+        let r2 = Report::builder().write_bytes(b"test").build();
+        let r3 = Report::builder().write_bytes(b"diff").build();
+        assert_eq!(r1, r2);
+        assert_ne!(r1, r3);
+    }
+
+    #[test]
+    fn test_report_debug() {
+        let r = Report::new();
+        let debug = format!("{:?}", r);
+        assert!(debug.contains("Report"));
+    }
+
+    // ========== Builder tests ==========
+
     #[test]
     fn test_builder_basic() {
         let report = Report::builder()
-            .write_byte(0x01) // Report ID written explicitly
+            .write_byte(0x01)
             .write_bytes(b"58")
             .write_bytes(b"00400")
             .write_byte(b'\r')
@@ -200,14 +311,13 @@ mod tests {
         assert_eq!(&report[1..3], b"58");
         assert_eq!(&report[3..8], b"00400");
         assert_eq!(report[8], b'\r');
-        assert_eq!(report[9], 0); // Rest is zero-padded
+        assert_eq!(report[9], 0);
     }
 
     #[test]
     fn test_builder_position() {
         let builder = Report::builder().write_bytes(b"58").write_bytes(b"00400");
-
-        assert_eq!(builder.position(), 7); // 2 + 5 (no auto report ID)
+        assert_eq!(builder.position(), 7);
     }
 
     #[test]
@@ -218,5 +328,19 @@ mod tests {
             .write_byte(b'\r');
 
         assert_eq!(builder.written(), &[0x01, b'5', b'8', b'\r']);
+    }
+
+    #[test]
+    fn test_builder_default() {
+        let b1 = ReportBuilder::new();
+        let b2 = ReportBuilder::default();
+        assert_eq!(b1.position(), b2.position());
+    }
+
+    #[test]
+    fn test_builder_debug() {
+        let b = Report::builder().write_byte(0x01);
+        let debug = format!("{:?}", b);
+        assert!(debug.contains("ReportBuilder"));
     }
 }

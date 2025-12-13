@@ -156,4 +156,53 @@ mod tests {
         .into();
         assert!(error.is_retriable());
     }
+
+    #[test]
+    fn config_error_not_retriable() {
+        let error = Error::Config("test config error".into());
+        assert!(!error.is_retriable());
+        assert!(error.to_string().contains("test config error"));
+    }
+
+    #[test]
+    fn protocol_error_not_disconnection() {
+        let error: Error = ProtocolError::MalformedResponse("bad data".into()).into();
+        assert!(!error.is_disconnection());
+        assert!(!error.is_timeout());
+    }
+
+    #[test]
+    fn utf8_error_converts() {
+        // Create invalid UTF-8
+        let bad_bytes = vec![0xff, 0xfe];
+        let utf8_err = std::str::from_utf8(&bad_bytes).unwrap_err();
+        let error: Error = utf8_err.into();
+        assert!(matches!(error, Error::Protocol(_)));
+        assert!(error.to_string().contains("UTF-8"));
+    }
+
+    #[test]
+    fn parse_int_error_converts() {
+        let parse_err = "not_a_number".parse::<u32>().unwrap_err();
+        let error: Error = parse_err.into();
+        assert!(matches!(error, Error::Input(_)));
+    }
+
+    #[test]
+    fn encoding_error_converts() {
+        let enc_err = EncodingError::InvalidBcdByte { byte: 0xFF };
+        let error: Error = enc_err.into();
+        assert!(matches!(error, Error::Protocol(_)));
+    }
+
+    #[test]
+    fn decode_error_converts() {
+        use crate::features::values::DecodeError;
+        let dec_err = DecodeError::TooShort {
+            expected: 3,
+            got: 1,
+        };
+        let error: Error = dec_err.into();
+        assert!(matches!(error, Error::Feature(_)));
+    }
 }

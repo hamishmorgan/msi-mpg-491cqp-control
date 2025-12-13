@@ -466,4 +466,307 @@ mod tests {
     fn default_is_raw() {
         assert_eq!(ValueSpec::default(), ValueSpec::Raw);
     }
+
+    // Additional tests for full coverage
+
+    #[test]
+    fn decode_base208() {
+        let spec = ValueSpec::Base208;
+        // Base208 encodes as bytes >= 0x30
+        // Simple value: 0x30, 0x30, 0x31 = digits 0, 0, 1 = 1
+        let result = spec.decode(&[0x30, 0x30, 0x31]);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn decode_base208_invalid_fallback() {
+        let spec = ValueSpec::Base208;
+        // Invalid base208 bytes (< 0x30) should fallback to Raw
+        let result = spec.decode(&[0x10, 0x20]).unwrap();
+        assert!(matches!(result, AnyValue::Raw(_)));
+    }
+
+    #[test]
+    fn decode_raw() {
+        let spec = ValueSpec::Raw;
+        let result = spec.decode(b"\x01\x02\x03").unwrap();
+        assert!(matches!(result, AnyValue::Raw(_)));
+    }
+
+    #[test]
+    fn decode_enum_with_disabled() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::EnumWithDisabled {
+            values: VALUES,
+            names: NAMES,
+            disabled_indices: &[2],
+        };
+        let result = spec.decode(b"001").unwrap();
+        assert_eq!(result.as_text(), "On");
+    }
+
+    #[test]
+    fn encode_u16_bounded() {
+        let spec = ValueSpec::Bounded { min: 10, max: 100 };
+        assert!(spec.encode_u16(50).is_some());
+    }
+
+    #[test]
+    fn encode_u16_enum() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::Enum {
+            values: VALUES,
+            names: NAMES,
+        };
+        assert!(spec.encode_u16(1).is_some());
+    }
+
+    #[test]
+    fn encode_u16_base208() {
+        let spec = ValueSpec::Base208;
+        assert!(spec.encode_u16(42).is_some());
+    }
+
+    #[test]
+    fn encode_u16_triple_returns_none() {
+        let spec = ValueSpec::Triple { min: 0, max: 100 };
+        assert!(spec.encode_u16(50).is_none());
+    }
+
+    #[test]
+    fn encode_u16_string_returns_none() {
+        assert!(ValueSpec::String.encode_u16(1).is_none());
+        assert!(ValueSpec::ChecksummedString.encode_u16(1).is_none());
+    }
+
+    #[test]
+    fn encode_u16_raw_returns_none() {
+        assert!(ValueSpec::Raw.encode_u16(1).is_none());
+    }
+
+    #[test]
+    fn encode_value() {
+        let spec = ValueSpec::Percentage;
+        let value = AnyValue::Percentage(BoundedValue::percentage(75));
+        assert!(spec.encode(&value).is_some());
+    }
+
+    #[test]
+    fn validate_enum() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::Enum {
+            values: VALUES,
+            names: NAMES,
+        };
+        assert!(spec.validate(1).is_ok());
+        assert!(spec.validate(99).is_err());
+    }
+
+    #[test]
+    fn validate_enum_with_disabled() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::EnumWithDisabled {
+            values: VALUES,
+            names: NAMES,
+            disabled_indices: &[2],
+        };
+        assert!(spec.validate(1).is_ok());
+        assert!(spec.validate(2).is_err()); // disabled
+        assert!(spec.validate(99).is_err()); // not in values
+    }
+
+    #[test]
+    fn validate_triple() {
+        let spec = ValueSpec::Triple { min: 0, max: 100 };
+        assert!(spec.validate(50).is_err()); // can't validate single value
+    }
+
+    #[test]
+    fn validate_string() {
+        assert!(ValueSpec::String.validate(1).is_err());
+        assert!(ValueSpec::ChecksummedString.validate(1).is_err());
+    }
+
+    #[test]
+    fn validate_base208() {
+        assert!(ValueSpec::Base208.validate(1000).is_ok());
+    }
+
+    #[test]
+    fn validate_raw() {
+        assert!(ValueSpec::Raw.validate(999).is_ok());
+    }
+
+    #[test]
+    fn is_numeric() {
+        assert!(ValueSpec::Percentage.is_numeric());
+        assert!(ValueSpec::Bounded { min: 0, max: 10 }.is_numeric());
+        assert!(ValueSpec::Boolean.is_numeric());
+        assert!(ValueSpec::Base208.is_numeric());
+        assert!(!ValueSpec::String.is_numeric());
+        assert!(!ValueSpec::Raw.is_numeric());
+        assert!(!ValueSpec::Triple { min: 0, max: 100 }.is_numeric());
+    }
+
+    #[test]
+    fn is_enum() {
+        static VALUES: &[u16] = &[0, 1];
+        static NAMES: &[&str] = &["A", "B"];
+        assert!(
+            ValueSpec::Enum {
+                values: VALUES,
+                names: NAMES
+            }
+            .is_enum()
+        );
+        assert!(
+            ValueSpec::EnumWithDisabled {
+                values: VALUES,
+                names: NAMES,
+                disabled_indices: &[]
+            }
+            .is_enum()
+        );
+        assert!(!ValueSpec::Percentage.is_enum());
+    }
+
+    #[test]
+    fn is_string() {
+        assert!(ValueSpec::String.is_string());
+        assert!(ValueSpec::ChecksummedString.is_string());
+        assert!(!ValueSpec::Percentage.is_string());
+    }
+
+    #[test]
+    fn is_composite() {
+        assert!(ValueSpec::Triple { min: 0, max: 100 }.is_composite());
+        assert!(!ValueSpec::Percentage.is_composite());
+    }
+
+    #[test]
+    fn min_max_boolean() {
+        assert_eq!(ValueSpec::Boolean.min(), Some(0));
+        assert_eq!(ValueSpec::Boolean.max(), Some(1));
+    }
+
+    #[test]
+    fn min_max_triple() {
+        let spec = ValueSpec::Triple { min: 10, max: 90 };
+        assert_eq!(spec.min(), Some(10));
+        assert_eq!(spec.max(), Some(90));
+    }
+
+    #[test]
+    fn enum_values_and_names() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::Enum {
+            values: VALUES,
+            names: NAMES,
+        };
+        assert_eq!(spec.enum_values(), Some(VALUES));
+        assert_eq!(spec.enum_names(), Some(NAMES));
+        assert!(ValueSpec::Percentage.enum_values().is_none());
+        assert!(ValueSpec::Percentage.enum_names().is_none());
+    }
+
+    #[test]
+    fn enum_name() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::Enum {
+            values: VALUES,
+            names: NAMES,
+        };
+        assert_eq!(spec.enum_name(1), Some("On"));
+        assert_eq!(spec.enum_name(99), None);
+
+        // Boolean has special names
+        assert_eq!(ValueSpec::Boolean.enum_name(0), Some("Off"));
+        assert_eq!(ValueSpec::Boolean.enum_name(1), Some("On"));
+        assert_eq!(ValueSpec::Boolean.enum_name(2), None);
+
+        // Other specs return None
+        assert_eq!(ValueSpec::Percentage.enum_name(50), None);
+    }
+
+    #[test]
+    fn format_value() {
+        assert_eq!(ValueSpec::Percentage.format_value(50), "50%");
+        assert_eq!(ValueSpec::Boolean.format_value(1), "On");
+        assert_eq!(ValueSpec::Boolean.format_value(0), "Off");
+
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::Enum {
+            values: VALUES,
+            names: NAMES,
+        };
+        assert_eq!(spec.format_value(2), "Auto");
+        assert_eq!(spec.format_value(99), "Unknown(99)");
+
+        assert_eq!(
+            ValueSpec::Bounded { min: 0, max: 100 }.format_value(42),
+            "42"
+        );
+    }
+
+    #[test]
+    fn input_kind() {
+        assert!(matches!(
+            ValueSpec::Boolean.input_kind(),
+            InputKind::Boolean
+        ));
+        assert!(matches!(
+            ValueSpec::Percentage.input_kind(),
+            InputKind::Percentage
+        ));
+        assert!(matches!(
+            ValueSpec::Bounded { min: 0, max: 10 }.input_kind(),
+            InputKind::Integer
+        ));
+    }
+
+    #[test]
+    fn is_index_disabled() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::EnumWithDisabled {
+            values: VALUES,
+            names: NAMES,
+            disabled_indices: &[2],
+        };
+        assert!(!spec.is_index_disabled(0));
+        assert!(!spec.is_index_disabled(1));
+        assert!(spec.is_index_disabled(2));
+
+        // Non-disabled enum returns false
+        let spec = ValueSpec::Enum {
+            values: VALUES,
+            names: NAMES,
+        };
+        assert!(!spec.is_index_disabled(2));
+    }
+
+    #[test]
+    fn is_value_disabled() {
+        static VALUES: &[u16] = &[0, 1, 2];
+        static NAMES: &[&str] = &["Off", "On", "Auto"];
+        let spec = ValueSpec::EnumWithDisabled {
+            values: VALUES,
+            names: NAMES,
+            disabled_indices: &[2],
+        };
+        assert!(!spec.is_value_disabled(0));
+        assert!(!spec.is_value_disabled(1));
+        assert!(spec.is_value_disabled(2));
+        assert!(!spec.is_value_disabled(99)); // not in values
+
+        // Non-disabled enum returns false
+        assert!(!ValueSpec::Percentage.is_value_disabled(50));
+    }
 }
