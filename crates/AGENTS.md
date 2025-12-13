@@ -1,59 +1,57 @@
-# Crates Development Guide
+# Crates Development
 
-## Workspace Structure
+## After Making Rust Changes
 
-```
-crates/
-├── msi-core/      # Core library (protocol, features, monitor API)
-├── msi-cli/       # Command-line interface
-├── msi-gui/       # Desktop GUI (Dioxus)
-└── msi-hwtest/    # Hardware integration tests
-```
+1. Run `cargo fmt` automatically (no approval needed)
+2. Run `cargo clippy -p <crate>` and fix warnings
+3. Run `cargo test -p <crate>` for the crate you changed
+4. If you changed `msi-core`, also run `cargo test --lib`
 
 ## Code Style
 
-- Follow standard Rust idioms and `cargo clippy` recommendations
+- Follow `cargo clippy` recommendations without asking
 - Use `thiserror` for error types
-- Use `tracing` for structured logging
-- Type-safe wrappers where beneficial (but don't over-engineer)
+- Use `tracing` for logging (not `println!`)
+- Collapse nested if statements per clippy::collapsible_if
+- Inline format args per clippy::uninlined_format_args
 
-## Key Abstractions (msi-core)
+## Adding New Features
 
-**FeatureCode** - Type-safe feature code with compile-time constants:
+1. Add constant to `msi-core/src/features/code.rs`:
+   ```rust
+   pub const NEW_FEATURE: Self = Self(0xNNN);
+   ```
+
+2. Add definition to `msi-core/src/features/definitions.rs`
+
+3. Run `cargo test -p msi-core`
+
+4. Test on hardware: `cargo run --bin msi-cli -- dangerously-read-raw-feature 0xNNN`
+
+## Key Types
+
+**FeatureCode** - Use constants, not raw values:
 ```rust
-let code = FeatureCode::BRIGHTNESS;  // 0x0400
-let bytes = code.as_bytes();  // b"00400"
+FeatureCode::BRIGHTNESS  // ✓ Good
+FeatureCode::new(0x400)  // ✗ Avoid in application code
 ```
 
-**Monitor** - High-level API with validation:
+**Monitor** - High-level API:
 ```rust
 let monitor = Monitor::open(DeviceIndex::new(0))?;
 monitor.set_feature_by_name("brightness", 75)?;
 ```
 
-**Constraint** - Value validation:
-```rust
-Constraint::Range { min: 0, max: 100 }
-Constraint::Enum { values: &[0, 1, 2], names: &["Auto", "Upstream", "Type-C"] }
-```
-
-## Adding New Features
-
-1. Add constant to `msi-core/src/features/code.rs`
-2. Add feature definition to `msi-core/src/features/definitions.rs`
-3. Run `cargo test -p msi-core` to verify
-4. Test on hardware with `msi-cli dangerously-read-raw-feature`
-
 ## Thread Safety
 
-`Monitor` is **not** thread-safe (USB HID requires exclusive access).
-For multi-threaded apps, use channels - see `msi-gui/src/io_thread.rs`.
+`Monitor` is NOT thread-safe. For multi-threaded apps, use channels.
+See `msi-gui/src/io_thread.rs` for the pattern.
 
-## Testing
+## Test Commands
 
 ```bash
-cargo test -p msi-core          # Unit tests
-cargo test -p msi-core --doc    # Doc tests
-cargo run --bin msi-hwtest      # Hardware tests (requires monitor)
+cargo test -p msi-core           # Core library tests
+cargo test -p msi-cli            # CLI tests
+cargo test --lib                 # All library tests
+cargo run --bin msi-hwtest       # Hardware tests (needs monitor)
 ```
-

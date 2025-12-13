@@ -1,35 +1,29 @@
-# Documentation Maintenance Guide
+# Documentation Guidelines
 
-## Structure
+## After Editing Docs
 
-```
-docs/
-├── README.md           # Documentation index
-├── protocol/           # USB HID protocol specifications
-├── guides/             # User guides (usage, troubleshooting)
-└── research/           # Research notes and analysis
-    └── data/           # Research data (CSVs)
-```
+1. Run `just check-markdown` to verify lint passes
+2. Update `docs/README.md` if you added/removed files
 
 ## Canonical Sources
 
-| Topic | Canonical File |
-|-------|----------------|
-| Protocol framing | `protocol/usb-hid-reference.md` |
-| Feature codes | `protocol/MPG491CQP-feature-codes.md` |
-| Rust API | `../crates/msi-core/README.md` |
+| Topic | File | Authority |
+|-------|------|-----------|
+| Protocol framing | `protocol/usb-hid-reference.md` | Source of truth |
+| Feature codes | `protocol/MPG491CQP-feature-codes.md` | Source of truth |
+| Rust API | `../crates/msi-core/README.md` | Source of truth |
 
-## Contributing New Features
+When docs conflict, the canonical source wins. Fix the other docs.
 
-1. Probe with `msi-cli dangerously-read-raw-feature`
-2. Validate on hardware
-3. Update `crates/msi-core/src/features/definitions.rs`
-4. Document user-visible changes in `guides/troubleshooting.md`
-5. Add open investigations to `research/open-investigations.md`
+## Adding New Features
+
+1. Update `protocol/MPG491CQP-feature-codes.md` with the code
+2. Add user-visible notes to `guides/troubleshooting.md`
+3. Add open questions to `research/open-investigations.md`
 
 ## Style
 
-- Use markdownlint (config in `.markdownlint.json`)
-- Keep protocol docs factual and concise
-- User guides should be task-oriented
-
+- Use tables for structured data
+- Use code blocks for commands and examples
+- Keep protocol docs factual (no opinions)
+- Keep user guides task-oriented
