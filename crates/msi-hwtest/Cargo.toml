@@ -1,15 +1,15 @@
 [package]
-name = "msi-integration-tests"
+name = "msi-hwtest"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Integration tests for MSI monitor hardware"
+description = "Hardware validation tool for MSI monitors"
 
 [[bin]]
-name = "msi-test"
+name = "msi-hwtest"
 path = "src/main.rs"
 
 [dependencies]
