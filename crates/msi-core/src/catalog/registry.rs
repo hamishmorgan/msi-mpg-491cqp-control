@@ -1,11 +1,11 @@
-//! Catalog registry - lookup and enumeration of monitor definitions
+//! Backward compatibility - global statics and free functions
 //!
-//! Provides global statics for backward compatibility and functions
-//! to discover and enumerate supported monitors.
+//! These are provided for backward compatibility. Prefer using [`Catalog`](super::Catalog)
+//! for new code.
 
-use super::{Definition, mpg_491cqp};
-use crate::device::{HidDevice, ProductId};
-use crate::error::{Error, Result};
+use super::{Catalog, Definition, mpg_491cqp};
+use crate::device::ProductId;
+use crate::error::Result;
 use crate::features::{FeatureGroup, FeatureGroupId, FeatureRegistry};
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -16,15 +16,13 @@ use std::sync::LazyLock;
 
 /// Global feature registry instance (uses MPG 491CQP definition)
 ///
-/// For monitor-specific lookups, prefer using `catalog::lookup(pid)`
-/// to get the appropriate `Definition`.
+/// **Prefer using `Catalog::new().default_feature_registry()` for new code.**
 pub static FEATURE_REGISTRY: LazyLock<FeatureRegistry> =
     LazyLock::new(|| FeatureRegistry::new(mpg_491cqp::features::create_features()));
 
 /// Global feature groups registry (uses MPG 491CQP definition)
 ///
-/// For monitor-specific lookups, prefer using `catalog::lookup(pid)`
-/// to get the appropriate `Definition`.
+/// **Prefer using `Catalog::new().default_feature_groups()` for new code.**
 pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = LazyLock::new(|| {
     mpg_491cqp::groups::create_groups()
         .into_iter()
@@ -33,61 +31,28 @@ pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = Laz
 });
 
 // =============================================================================
-// Lookup functions
+// Free functions for backward compatibility
 // =============================================================================
 
 /// Look up a monitor definition by USB Product ID
 ///
-/// Returns `None` if the product ID is not recognized.
+/// **Prefer using `Catalog::new().lookup(pid)` for new code.**
 pub fn lookup(pid: ProductId) -> Option<&'static Definition> {
-    match *pid {
-        0x3FA4 => Some(&mpg_491cqp::DEFINITION),
-        _ => None,
-    }
+    Catalog::new().lookup(pid)
 }
 
-/// All supported monitor definitions
-static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
-
 /// Get all supported monitor definitions
+///
+/// **Prefer using `Catalog::new().definitions()` for new code.**
 pub fn all_definitions() -> &'static [&'static Definition] {
-    ALL_DEFINITIONS
+    Catalog::new().definitions()
 }
 
 /// Enumerate all connected monitors that have a known definition
 ///
-/// Returns the raw HID device info for each supported monitor found.
-/// Use this to discover available monitors before opening them.
-///
-/// # Example
-/// ```no_run
-/// # use msi_core::catalog;
-/// let monitors = catalog::enumerate_monitors().unwrap();
-/// for (idx, device) in monitors.iter().enumerate() {
-///     println!("Monitor {}: VID={:04x} PID={:04x}",
-///         idx, device.vendor_id(), device.product_id());
-/// }
-/// ```
+/// **Prefer using `Catalog::new().enumerate_monitors()` for new code.**
 pub fn enumerate_monitors() -> Result<Vec<hidapi::DeviceInfo>> {
-    let all_devices = HidDevice::enumerate_all()?;
-    let definitions = all_definitions();
-
-    let monitors: Vec<_> = all_devices
-        .into_iter()
-        .filter(|d| {
-            definitions
-                .iter()
-                .any(|def| d.vendor_id() == *def.vid && d.product_id() == *def.pid)
-        })
-        .collect();
-
-    tracing::debug!("Found {} supported monitor(s)", monitors.len());
-
-    if monitors.is_empty() {
-        return Err(Error::NoMonitorsFound);
-    }
-
-    Ok(monitors)
+    Catalog::new().enumerate_monitors()
 }
 
 #[cfg(test)]
@@ -100,8 +65,6 @@ mod tests {
         assert!(def.is_some());
         let def = def.unwrap();
         assert_eq!(def.name, "MSI MPG 491CQP");
-        assert_eq!(*def.vid, 0x1462);
-        assert_eq!(*def.pid, 0x3FA4);
     }
 
     #[test]
@@ -118,26 +81,13 @@ mod tests {
     }
 
     #[test]
-    fn test_definition_features() {
-        let def = lookup(ProductId::new(0x3FA4)).unwrap();
-        let features = def.features();
-        assert!(!features.is_empty());
-
-        // Check we can look up by name
-        let brightness = def.get_feature_by_name("brightness");
+    fn test_feature_registry_static() {
+        let brightness = FEATURE_REGISTRY.get_by_name("brightness");
         assert!(brightness.is_some());
-
-        // Check we can look up by code
-        let brightness_code = brightness.unwrap().code;
-        let brightness2 = def.get_feature(&brightness_code);
-        assert!(brightness2.is_some());
-        assert_eq!(brightness2.unwrap().name, "brightness");
     }
 
     #[test]
-    fn test_definition_groups() {
-        let def = lookup(ProductId::new(0x3FA4)).unwrap();
-        let groups = def.groups();
-        assert!(!groups.is_empty());
+    fn test_feature_groups_static() {
+        assert!(!FEATURE_GROUPS.is_empty());
     }
 }
