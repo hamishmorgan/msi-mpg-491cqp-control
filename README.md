@@ -1,6 +1,6 @@
 # MSI MPG 491CQP Monitor Control
 
-**Complete monitor control for Linux, macOS, and Windows via USB HID protocol.**
+**Cross-platform monitor control for Linux, macOS, and Windows via USB HID protocol.**
 
 Control all aspects of your MSI MPG 491CQP monitor: display settings, gaming features, KVM switching, RGB lighting, OLED protection, and more—all from the command line or GUI.
 
@@ -8,7 +8,7 @@ Control all aspects of your MSI MPG 491CQP monitor: display settings, gaming fea
 
 - 🖥️ **GUI Application** - Modern, responsive interface for all monitor controls
 - ⌨️ **CLI Tool** - Full-featured command-line interface with JSON output
-- 🎮 **66 Features** - Complete control over display, gaming, KVM, audio, RGB, and OLED settings
+- 🎮 **66+ Features** - Display, gaming, KVM, audio, RGB, and OLED settings
 - 🔄 **KVM Control** - Switch inputs and USB devices programmatically
 - 🚀 **Fast & Lightweight** - Native Rust implementation, small binaries
 - 📊 **Real-time Monitoring** - Live feature values with auto-refresh
@@ -194,7 +194,7 @@ Run `msi-cli features` for the full list and current values.
 │         msi-core (Library)              │
 │  - Monitor abstraction                  │
 │  - USB HID protocol implementation      │
-│  - Feature registry (66 features)       │
+│  - Feature registry                     │
 │  - Type-safe feature codes              │
 └──────────────┬──────────────────────────┘
                │
@@ -298,8 +298,8 @@ This project builds on extensive reverse engineering work:
 4. Comprehensive validation on MPG 491CQP hardware
 
 ### Discoveries
-- ✅ **USB HID Protocol** - Complete ASCII protocol reverse-engineered
-- ✅ **66 Features** - Full feature set documented and validated
+- ✅ **USB HID Protocol** - ASCII protocol reverse-engineered
+- ✅ **66+ Features** - Documented and validated on hardware
 - ✅ **KVM Control** - USB switching modes (Auto/Upstream/Type-C)
 - ✅ **OLED Protection** - Pixel shift, screensaver, OLED care features
 - ✅ **Timing Notes** - Typical responses are ~200ms; library uses a 1000ms read timeout and does not enforce a fixed inter-command delay
@@ -312,10 +312,10 @@ This project builds on extensive reverse engineering work:
 - Protocol encoding scheme and feature code structure
 
 **Our Contributions:**
-- Complete Rust implementation with type safety
+- Rust implementation with type safety
 - GUI application with async I/O
 - CLI tool with JSON output and filtering
-- Full feature registry (66 features documented)
+- Feature registry (66+ features documented)
 - KVM control protocol documentation
 - OLED protection feature discovery
 - Comprehensive protocol testing and validation

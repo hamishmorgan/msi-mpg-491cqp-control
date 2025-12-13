@@ -3,7 +3,7 @@
 USB HID protocol reverse engineering for the MSI MPG 491CQP monitor.
 Cross-platform control of monitor features via direct USB HID communication.
 
-**Status:** Rust implementation complete (66 features)
+**Status:** Rust implementation with 66 documented features
 
 ## Tech Stack
 
