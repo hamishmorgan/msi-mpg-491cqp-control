@@ -25,11 +25,10 @@
 //! }
 //! ```
 //!
-//! # Backward Compatibility
+//! # Global Statics
 //!
-//! The free functions `lookup()`, `all_definitions()`, `enumerate_monitors()`
-//! and statics `FEATURE_REGISTRY`, `FEATURE_GROUPS` are provided for backward
-//! compatibility. Prefer using `Catalog` for new code.
+//! `FEATURE_REGISTRY` and `FEATURE_GROUPS` are provided as global statics
+//! for backward compatibility. Prefer using `Catalog` for new code.
 
 mod definition;
 pub mod mpg_491cqp;
@@ -64,31 +63,6 @@ pub static FEATURE_GROUPS: LazyLock<HashMap<FeatureGroupId, FeatureGroup>> = Laz
         .map(|g| (g.id, g))
         .collect()
 });
-
-// =============================================================================
-// Free functions (backward compatibility)
-// =============================================================================
-
-/// Look up a monitor definition by USB Product ID
-///
-/// For new code, prefer `Catalog::new().lookup(pid)`.
-pub fn lookup(pid: ProductId) -> Option<&'static Definition> {
-    Catalog::new().lookup(pid)
-}
-
-/// Get all supported monitor definitions
-///
-/// For new code, prefer `Catalog::new().definitions()`.
-pub fn all_definitions() -> &'static [&'static Definition] {
-    ALL_DEFINITIONS
-}
-
-/// Enumerate all connected monitors that have a known definition
-///
-/// For new code, prefer `Catalog::new().enumerate_monitors()`.
-pub fn enumerate_monitors() -> Result<Vec<hidapi::DeviceInfo>> {
-    Catalog::new().enumerate_monitors()
-}
 
 // =============================================================================
 // Catalog type
@@ -245,20 +219,6 @@ mod tests {
         let catalog = Catalog::new();
         let catalog2 = catalog; // Copy
         assert_eq!(catalog.definitions().len(), catalog2.definitions().len());
-    }
-
-    // Backward compatibility tests
-    #[test]
-    fn test_lookup_free_function() {
-        let def = lookup(ProductId::new(0x3FA4));
-        assert!(def.is_some());
-        assert_eq!(def.unwrap().name, "MSI MPG 491CQP");
-    }
-
-    #[test]
-    fn test_all_definitions_free_function() {
-        let defs = all_definitions();
-        assert_eq!(defs.len(), 1);
     }
 
     #[test]

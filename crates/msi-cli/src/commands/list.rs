@@ -1,12 +1,12 @@
 //! List monitors command
 
 use msi_core::Result;
-use msi_core::catalog;
+use msi_core::catalog::Catalog;
 use msi_core::device::DeviceIndex;
 use msi_core::monitor::Monitor;
 
 pub fn cmd_list(json: bool) -> Result<()> {
-    let devices = catalog::enumerate_monitors()?;
+    let devices = Catalog::new().enumerate_monitors()?;
 
     if json {
         use serde_json::json;

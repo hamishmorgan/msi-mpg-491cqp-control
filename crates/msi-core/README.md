@@ -114,10 +114,10 @@ match &feature.spec {
 ### Device Enumeration
 
 ```rust
-use msi_core::catalog;
+use msi_core::catalog::Catalog;
 
 // List all detected supported monitors
-let devices = catalog::enumerate_monitors()?;
+let devices = Catalog::new().enumerate_monitors()?;
 
 for (i, device_info) in devices.iter().enumerate() {
     println!("Monitor {}: {} {}",

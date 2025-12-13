@@ -40,7 +40,7 @@ impl HidDevice {
 
     /// Enumerate all HID devices on the system
     ///
-    /// Returns raw HID device info. Use `catalog::enumerate_monitors()`
+    /// Returns raw HID device info. Use `Catalog::new().enumerate_monitors()`
     /// for a filtered list of supported monitors.
     pub fn enumerate_all() -> Result<Vec<hidapi::DeviceInfo>> {
         let api = hidapi::HidApi::new()?;
