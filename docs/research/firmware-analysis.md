@@ -424,10 +424,9 @@ These codes were found in firmware but are not yet in our implementation:
 - **Capstone**: SPARC disassembly
 - **Custom Python scripts**: Feature code extraction, table parsing
 
-## Files
+## Source
 
-- Firmware: `temp/firmware_extracted/MSI_MPG_491CQP_QD-OLED_FW.027_71DA.bin`
-- Analysis scripts: `temp/firmware_extracted/` (Python venv with Capstone)
+Firmware analyzed: MSI MPG 491CQP QD-OLED FW.027 (71DA), available from MSI support website.
 
 ---
 
