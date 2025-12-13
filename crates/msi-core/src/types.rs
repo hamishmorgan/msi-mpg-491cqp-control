@@ -1,52 +1,10 @@
 //! Newtype wrappers for primitive types with validation
+//!
+//! Note: For percentage values that need wire encoding/decoding,
+//! see `values::WirePercentage` which implements the `Value` trait.
 
 use crate::error::{MonitorError, Result};
 use std::ops::Deref;
-
-/// Percentage value (0-100)
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct Percentage(u16);
-
-impl Percentage {
-    /// Create a new percentage value (0-100)
-    pub fn try_new(value: u16) -> Result<Self> {
-        if value > 100 {
-            Err(MonitorError::ParseError(format!(
-                "Percentage must be 0-100, got {}",
-                value
-            )))
-        } else {
-            Ok(Self(value))
-        }
-    }
-
-    /// Get the raw value
-    pub fn value(&self) -> u16 {
-        self.0
-    }
-}
-
-impl TryFrom<u16> for Percentage {
-    type Error = MonitorError;
-
-    fn try_from(value: u16) -> Result<Self> {
-        Self::try_new(value)
-    }
-}
-
-impl Deref for Percentage {
-    type Target = u16;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
-
-impl std::fmt::Display for Percentage {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}%", self.0)
-    }
-}
 
 /// USB Vendor ID
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -388,25 +346,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_percentage_valid() {
-        assert!(Percentage::try_new(0).is_ok());
-        assert!(Percentage::try_new(50).is_ok());
-        assert!(Percentage::try_new(100).is_ok());
-    }
-
-    #[test]
-    fn test_percentage_invalid() {
-        assert!(Percentage::try_new(101).is_err());
-        assert!(Percentage::try_new(200).is_err());
-    }
-
-    #[test]
-    fn test_percentage_display() {
-        let p = Percentage::try_new(75).unwrap();
-        assert_eq!(format!("{}", p), "75%");
-    }
-
-    #[test]
     fn test_firmware_version_display() {
         let fw = FirmwareVersion::new(13);
         assert_eq!(format!("{}", fw), "v1.3");
@@ -447,38 +386,8 @@ mod tests {
 
     #[test]
     fn test_deref() {
-        let p = Percentage::try_new(75).unwrap();
-        assert_eq!(*p, 75);
-
         let idx = DeviceIndex::new(0);
         assert_eq!(*idx, 0);
-    }
-
-    #[test]
-    fn test_percentage_try_from() {
-        let p: Result<Percentage> = 50u16.try_into();
-        assert!(p.is_ok());
-        assert_eq!(p.unwrap().value(), 50);
-
-        let invalid: Result<Percentage> = 150u16.try_into();
-        assert!(invalid.is_err());
-    }
-
-    #[test]
-    fn test_percentage_value() {
-        let p = Percentage::try_new(42).unwrap();
-        assert_eq!(p.value(), 42);
-    }
-
-    #[test]
-    fn test_percentage_ordering() {
-        let p1 = Percentage::try_new(25).unwrap();
-        let p2 = Percentage::try_new(50).unwrap();
-        let p3 = Percentage::try_new(25).unwrap();
-
-        assert!(p1 < p2);
-        assert!(p2 > p1);
-        assert_eq!(p1, p3);
     }
 
     #[test]
@@ -692,10 +601,5 @@ mod tests {
         let mut fw_set = HashSet::new();
         fw_set.insert(FirmwareVersion::new(42));
         assert!(fw_set.contains(&FirmwareVersion::new(42)));
-
-        // Percentage
-        let mut pct_set = HashSet::new();
-        pct_set.insert(Percentage::try_new(50).unwrap());
-        assert!(pct_set.contains(&Percentage::try_new(50).unwrap()));
     }
 }
