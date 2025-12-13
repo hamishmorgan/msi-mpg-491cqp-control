@@ -21,14 +21,10 @@ Welcome to the MSI MPG 491CQP monitor control documentation. This guide helps yo
 
 ## Protocol Documentation
 
-### Definitive Specification
+### Canonical Specification
 **Start here** for protocol framing and response parsing:
 
 📘 **[USB HID Protocol](protocol/usb-hid-reference.md)** - Canonical protocol framing doc
-
-For prior art analysis (msigd project, industry standards), see:
-
-🧪 **[msigd Prior Art](research/msigd-prior-art.md)** - Analysis of the msigd project and related prior art
 
 ### Supporting Documentation
 - **[msigd Prior Art](research/msigd-prior-art.md)** - Analysis of the msigd project
@@ -79,21 +75,25 @@ MSI uses `ASCII_char = hex_digit + 0x30`:
 
 ```
 docs/
-├── README.md              # This file
-├── AGENTS.md              # Documentation maintenance guide
-├── protocol/              # Protocol specifications
+├── README.md                  # This file
+├── AGENTS.md                  # Documentation maintenance guide
+├── protocol/                  # Protocol specifications
 │   ├── usb-hid-reference.md
 │   ├── MPG491CQP-feature-codes.md
 │   └── validated-commands.md
-├── guides/                # User guides
+├── guides/                    # User guides
 │   ├── usage.md
 │   ├── troubleshooting.md
 │   └── sleep-workarounds.md
-└── research/              # Research & analysis
-    ├── data/              # Research data (CSVs)
-    ├── msigd-prior-art.md
+└── research/                  # Research & analysis
+    ├── data/                  # Research data (CSVs)
     ├── encoding-rationale.md
-    └── open-investigations.md
+    ├── factory-defaults.md
+    ├── firmware-analysis.md
+    ├── msi-gaming-intelligence-config.md
+    ├── msigd-prior-art.md
+    ├── open-investigations.md
+    └── scan-analysis.md
 ```
 
 ---
@@ -107,7 +107,7 @@ docs/
 4. Document anything user-visible in `docs/guides/troubleshooting.md` and open investigations in `docs/research/open-investigations.md`.
 
 ### Protocol Questions?
-Check **[`protocol/usb-hid-reference.md`](protocol/usb-hid-reference.md)** first - it’s the canonical framing doc.
+Check **[`protocol/usb-hid-reference.md`](protocol/usb-hid-reference.md)** first - it's the canonical framing doc.
 
 ### Report Issues
 See [project repository](https://github.com/hamishmorgan/msi-mpg-491cqp-control) for issue tracker.
@@ -132,8 +132,3 @@ See [project repository](https://github.com/hamishmorgan/msi-mpg-491cqp-control)
 ## License
 
 See [LICENSE](../LICENSE) file in project root.
-
----
-
-**Last Updated**: 2025-12-06
-**Status**: Active development
