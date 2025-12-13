@@ -1,6 +1,5 @@
 //! USB device manufacturer name type
 
-use crate::error::{Error, Result};
 use std::ops::Deref;
 
 /// Manufacturer name
@@ -9,25 +8,28 @@ pub struct ManufacturerName(String);
 
 impl ManufacturerName {
     /// Create a new manufacturer name
-    pub fn try_new(value: String) -> Result<Self> {
+    ///
+    /// Returns `None` if the value is empty or only whitespace.
+    pub fn new(value: impl Into<String>) -> Option<Self> {
+        let value = value.into();
         if value.trim().is_empty() {
-            Err(Error::Config("Manufacturer name cannot be empty".into()))
+            None
         } else {
-            Ok(Self(value))
+            Some(Self(value))
         }
+    }
+
+    /// Create a manufacturer name, panicking if invalid
+    ///
+    /// Use only in const contexts or when you're certain the value is valid.
+    #[track_caller]
+    pub fn new_unchecked(value: impl Into<String>) -> Self {
+        Self::new(value).expect("manufacturer name cannot be empty")
     }
 
     /// Get the raw value
     pub fn value(&self) -> &str {
         &self.0
-    }
-}
-
-impl TryFrom<String> for ManufacturerName {
-    type Error = Error;
-
-    fn try_from(value: String) -> Result<Self> {
-        Self::try_new(value)
     }
 }
 
@@ -51,7 +53,7 @@ mod tests {
 
     #[test]
     fn test_valid() {
-        let mfg = ManufacturerName::try_new("MSI".into()).unwrap();
+        let mfg = ManufacturerName::new("MSI").unwrap();
         assert_eq!(mfg.value(), "MSI");
         assert_eq!(format!("{mfg}"), "MSI");
         assert_eq!(&*mfg, "MSI");
@@ -59,16 +61,19 @@ mod tests {
 
     #[test]
     fn test_invalid() {
-        assert!(ManufacturerName::try_new("".into()).is_err());
-        assert!(ManufacturerName::try_new("   ".into()).is_err());
+        assert!(ManufacturerName::new("").is_none());
+        assert!(ManufacturerName::new("   ").is_none());
     }
 
     #[test]
-    fn test_try_from() {
-        let mfg: Result<ManufacturerName> = "Micro-Star".to_string().try_into();
-        assert!(mfg.is_ok());
+    fn test_new_unchecked() {
+        let mfg = ManufacturerName::new_unchecked("Micro-Star");
+        assert_eq!(mfg.value(), "Micro-Star");
+    }
 
-        let invalid: Result<ManufacturerName> = "".to_string().try_into();
-        assert!(invalid.is_err());
+    #[test]
+    #[should_panic(expected = "manufacturer name cannot be empty")]
+    fn test_new_unchecked_panics() {
+        ManufacturerName::new_unchecked("");
     }
 }

@@ -1,6 +1,5 @@
 //! USB device serial number type
 
-use crate::error::{Error, Result};
 use std::ops::Deref;
 
 /// Device serial number
@@ -9,25 +8,28 @@ pub struct SerialNumber(String);
 
 impl SerialNumber {
     /// Create a new serial number
-    pub fn try_new(value: String) -> Result<Self> {
+    ///
+    /// Returns `None` if the value is empty or only whitespace.
+    pub fn new(value: impl Into<String>) -> Option<Self> {
+        let value = value.into();
         if value.trim().is_empty() {
-            Err(Error::Config("Serial number cannot be empty".into()))
+            None
         } else {
-            Ok(Self(value))
+            Some(Self(value))
         }
+    }
+
+    /// Create a serial number, panicking if invalid
+    ///
+    /// Use only in const contexts or when you're certain the value is valid.
+    #[track_caller]
+    pub fn new_unchecked(value: impl Into<String>) -> Self {
+        Self::new(value).expect("serial number cannot be empty")
     }
 
     /// Get the raw value
     pub fn value(&self) -> &str {
         &self.0
-    }
-}
-
-impl TryFrom<String> for SerialNumber {
-    type Error = Error;
-
-    fn try_from(value: String) -> Result<Self> {
-        Self::try_new(value)
     }
 }
 
@@ -52,44 +54,41 @@ mod tests {
 
     #[test]
     fn test_valid() {
-        assert!(SerialNumber::try_new("ABC123".into()).is_ok());
+        assert!(SerialNumber::new("ABC123").is_some());
     }
 
     #[test]
     fn test_invalid() {
-        assert!(SerialNumber::try_new("".into()).is_err());
-        assert!(SerialNumber::try_new("   ".into()).is_err());
+        assert!(SerialNumber::new("").is_none());
+        assert!(SerialNumber::new("   ").is_none());
     }
 
     #[test]
     fn test_display_and_deref() {
-        let sn = SerialNumber::try_new("ABC123XYZ".into()).unwrap();
+        let sn = SerialNumber::new("ABC123XYZ").unwrap();
         assert_eq!(format!("{sn}"), "ABC123XYZ");
         assert_eq!(sn.value(), "ABC123XYZ");
         assert_eq!(&*sn, "ABC123XYZ");
     }
 
     #[test]
-    fn test_try_from() {
-        let sn: Result<SerialNumber> = "TEST123".to_string().try_into();
-        assert!(sn.is_ok());
-
-        let invalid: Result<SerialNumber> = "".to_string().try_into();
-        assert!(invalid.is_err());
+    fn test_new_unchecked() {
+        let sn = SerialNumber::new_unchecked("TEST123");
+        assert_eq!(sn.value(), "TEST123");
     }
 
     #[test]
     fn test_equality() {
         assert_eq!(
-            SerialNumber::try_new("ABC".into()).unwrap(),
-            SerialNumber::try_new("ABC".into()).unwrap()
+            SerialNumber::new("ABC").unwrap(),
+            SerialNumber::new("ABC").unwrap()
         );
     }
 
     #[test]
     fn test_hash() {
         let mut set = HashSet::new();
-        set.insert(SerialNumber::try_new("ABC".into()).unwrap());
-        assert!(set.contains(&SerialNumber::try_new("ABC".into()).unwrap()));
+        set.insert(SerialNumber::new("ABC").unwrap());
+        assert!(set.contains(&SerialNumber::new("ABC").unwrap()));
     }
 }

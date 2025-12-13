@@ -67,9 +67,9 @@ mod tests {
         let usb_info = UsbInfo {
             vendor_id: VendorId::new(0x1462),
             product_id: ProductId::new(0x3FA4),
-            manufacturer: ManufacturerName::try_new("MSI".to_string()).unwrap(),
-            product: ProductName::try_new("Gaming Controller".to_string()).unwrap(),
-            serial_number: SerialNumber::try_new("ABC123".to_string()).unwrap(),
+            manufacturer: ManufacturerName::new_unchecked("MSI"),
+            product: ProductName::new_unchecked("Gaming Controller"),
+            serial_number: SerialNumber::new_unchecked("ABC123"),
         };
 
         let info = Info::new(
