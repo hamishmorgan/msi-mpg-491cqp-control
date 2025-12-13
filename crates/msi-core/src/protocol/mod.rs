@@ -1,12 +1,12 @@
-//! USB HID protocol implementation
+//! MSI monitor USB HID protocol implementation
+//!
+//! This module contains the MSI-specific protocol. The report ID and command
+//! format are specific to MSI monitors.
 
 pub mod command;
 mod error;
 pub mod response;
 
-pub use command::{build_get_command, build_set_command, build_set_command_with_spec};
-
-// Re-export device constants for convenience (they're the canonical source)
-pub use crate::device::{HID_REPORT_SIZE, REPORT_ID};
+pub use command::{REPORT_ID, build_get_command, build_set_command, build_set_command_with_spec};
 pub use error::ProtocolError;
 pub use response::Response;

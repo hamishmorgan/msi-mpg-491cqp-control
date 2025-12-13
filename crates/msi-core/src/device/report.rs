@@ -2,12 +2,13 @@
 //!
 //! This module defines the `Report` type, which is the fundamental unit of
 //! communication with HID devices. Reports are fixed-size byte buffers.
+//!
+//! This is a pure HID abstraction - it knows nothing about the MSI protocol.
+//! Protocol-specific constants (like report ID, command prefixes) belong in
+//! the `protocol` module.
 
 /// HID report size (1 byte report ID + 64 bytes payload)
 pub const HID_REPORT_SIZE: usize = 65;
-
-/// Report ID for MSI monitor commands
-pub const REPORT_ID: u8 = 0x01;
 
 /// A fixed-size HID report buffer
 ///
@@ -109,19 +110,21 @@ impl std::ops::Index<std::ops::RangeFull> for Report {
 /// Builder for constructing HID reports
 ///
 /// Tracks the current write position and allows sequential writes.
-/// The report ID is automatically set.
+/// Starts at position 0 with a zeroed buffer - the caller is responsible
+/// for writing the report ID as the first byte if required.
 ///
 /// # Example
 /// ```
-/// use msi_core::device::{Report, REPORT_ID};
+/// use msi_core::device::Report;
 ///
 /// let report = Report::builder()
-///     .write_bytes(b"58")      // GET prefix
-///     .write_bytes(b"00400")   // Feature code
+///     .write_byte(0x01)        // Report ID (protocol-specific)
+///     .write_bytes(b"58")      // Command prefix
+///     .write_bytes(b"00400")   // Payload
 ///     .write_byte(b'\r')       // Terminator
 ///     .build();
 ///
-/// assert_eq!(report[0], REPORT_ID);
+/// assert_eq!(report[0], 0x01);
 /// assert_eq!(&report[1..3], b"58");
 /// ```
 #[derive(Debug)]
@@ -133,11 +136,10 @@ pub struct ReportBuilder {
 impl ReportBuilder {
     /// Create a new report builder
     ///
-    /// The report ID is automatically written at position 0.
+    /// Starts at position 0 with a zeroed buffer.
     pub fn new() -> Self {
-        let mut buffer = [0u8; HID_REPORT_SIZE];
-        buffer[0] = REPORT_ID;
-        Self { buffer, pos: 1 }
+        let buffer = [0u8; HID_REPORT_SIZE];
+        Self { buffer, pos: 0 }
     }
 
     /// Write a single byte at the current position
@@ -188,12 +190,13 @@ mod tests {
     #[test]
     fn test_builder_basic() {
         let report = Report::builder()
+            .write_byte(0x01) // Report ID written explicitly
             .write_bytes(b"58")
             .write_bytes(b"00400")
             .write_byte(b'\r')
             .build();
 
-        assert_eq!(report[0], REPORT_ID);
+        assert_eq!(report[0], 0x01);
         assert_eq!(&report[1..3], b"58");
         assert_eq!(&report[3..8], b"00400");
         assert_eq!(report[8], b'\r');
@@ -204,13 +207,16 @@ mod tests {
     fn test_builder_position() {
         let builder = Report::builder().write_bytes(b"58").write_bytes(b"00400");
 
-        assert_eq!(builder.position(), 8); // 1 (report id) + 2 + 5
+        assert_eq!(builder.position(), 7); // 2 + 5 (no auto report ID)
     }
 
     #[test]
     fn test_builder_written() {
-        let builder = Report::builder().write_bytes(b"58").write_byte(b'\r');
+        let builder = Report::builder()
+            .write_byte(0x01)
+            .write_bytes(b"58")
+            .write_byte(b'\r');
 
-        assert_eq!(builder.written(), &[REPORT_ID, b'5', b'8', b'\r']);
+        assert_eq!(builder.written(), &[0x01, b'5', b'8', b'\r']);
     }
 }
