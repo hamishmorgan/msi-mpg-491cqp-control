@@ -25,7 +25,7 @@ let monitor = Monitor::open(DeviceIndex::new(0))?;
 
 // Get monitor information
 let info = monitor.info();
-println!("Model: {}", monitor.config().name);
+println!("Model: {}", monitor.name());
 println!("Firmware: {}", info.firmware_version);
 
 // Get brightness

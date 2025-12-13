@@ -1,16 +1,11 @@
 //! HID device wrapper for MSI monitors
 
 use super::{Info, ManufacturerName, ProductId, ProductName, SerialNumber, VendorId};
+use crate::catalog;
 use crate::error::{Error, Result};
 use crate::features::FeatureCode;
 use crate::protocol::{HID_REPORT_SIZE, build_get_command, build_set_command};
 use std::time::Duration;
-
-/// USB Vendor ID for MSI
-pub const MSI_VENDOR_ID: u16 = 0x1462;
-
-/// USB Product ID for MSI MPG 491CQP
-pub const MSI_MPG_491CQP_PID: u16 = 0x3FA4;
 
 /// Default read timeout in milliseconds
 pub const DEFAULT_READ_TIMEOUT_MS: u32 = 1000;
@@ -44,21 +39,27 @@ impl HidDevice {
         Ok(Self { device })
     }
 
-    /// Enumerate all MSI monitor devices
+    /// Enumerate all supported MSI monitor devices
+    ///
+    /// Only returns devices that have a known definition in the catalog.
     pub fn enumerate() -> Result<Vec<hidapi::DeviceInfo>> {
         let api = hidapi::HidApi::new()?;
 
+        // Get all known VID/PID pairs from the catalog
+        let definitions = catalog::all_definitions();
+
         let devices: Vec<_> = api
             .device_list()
-            .filter(|d| d.vendor_id() == MSI_VENDOR_ID)
             .filter(|d| {
-                // Filter for known MSI monitor PIDs
-                matches!(d.product_id(), MSI_MPG_491CQP_PID)
+                // Check if this device matches any known definition
+                definitions
+                    .iter()
+                    .any(|def| d.vendor_id() == *def.vid && d.product_id() == *def.pid)
             })
             .cloned()
             .collect();
 
-        tracing::debug!("Found {} MSI monitor device(s)", devices.len());
+        tracing::debug!("Found {} supported MSI monitor device(s)", devices.len());
 
         if devices.is_empty() {
             return Err(Error::NoMonitorsFound);

@@ -1,19 +1,19 @@
-//! Feature definitions and types
+//! Feature types and registry
 //!
 //! This module provides:
 //! - `FeatureCode` - Type-safe feature code identifiers
-//! - `Feature` - Complete feature definitions with metadata
+//! - `Feature` - Feature metadata structure
 //! - `FeatureGroup` - Groups of related features
-//! - `FeatureRegistry` - Lookup and query features
-//! - `ValueSpec` - Unified value specification (handles encoding/decoding/validation)
+//! - `ValueSpec` - Value specification (encoding/decoding/validation)
+//!
+//! Feature data for specific monitors is in the `catalog` module.
+//! Use `catalog::lookup(pid)` to get monitor-specific features.
 
 mod category;
 pub mod code;
 mod conditions;
-pub mod definitions;
 mod feature;
 mod group;
-pub mod group_definitions;
 mod input_kind;
 mod parsed_input;
 pub mod registry;

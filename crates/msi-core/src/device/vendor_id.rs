@@ -8,7 +8,7 @@ pub struct VendorId(u16);
 
 impl VendorId {
     /// Create a new vendor ID
-    pub fn new(value: u16) -> Self {
+    pub const fn new(value: u16) -> Self {
         Self(value)
     }
 

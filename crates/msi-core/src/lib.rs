@@ -27,6 +27,7 @@
 //! monitor.set_from_string("fps_counter", "on").unwrap();
 //! ```
 
+pub mod catalog;
 pub mod device;
 pub mod encoding;
 pub mod error;
@@ -37,9 +38,10 @@ pub mod protocol;
 pub mod values;
 
 // Re-export commonly used types
+pub use catalog::Definition;
 pub use device::{DeviceIndex, HidDevice};
 pub use error::{Error, Result};
 pub use features::FeatureCode;
 pub use logging::init_logging;
-pub use monitor::{FirmwareVersion, Monitor, MonitorConfig, PowerStatus};
+pub use monitor::{FirmwareVersion, Monitor, PowerStatus};
 pub use protocol::{Response, build_get_command, build_set_command};

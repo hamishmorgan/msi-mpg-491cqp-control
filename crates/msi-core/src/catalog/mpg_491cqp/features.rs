@@ -1,19 +1,15 @@
-//! Feature definitions - the 66+ monitor features
+//! Feature definitions for MSI MPG 491CQP
 //!
-//! This module contains the static data defining all known monitor features.
-//! Each feature includes metadata about its name, category, constraints,
-//! encoding, and any dependencies on other features.
+//! This module contains all known monitor features for the MSI MPG 491CQP.
+//! Features are organized by category for documentation purposes.
 
-use super::{
+use crate::features::{
     Category, Feature, FeatureCode, FeatureGroupId, LockCondition, PRO_MODE_LOCKED_VALUES,
     ValueSpec,
 };
 
-/// Create the complete feature list
-///
-/// This defines all known features for the MSI MPG 491CQP monitor.
-/// Features are organized by category for documentation purposes.
-pub fn create_feature_list() -> Vec<Feature> {
+/// Create the complete feature list for MSI MPG 491CQP
+pub fn create_features() -> Vec<Feature> {
     vec![
         // ====================================================================
         // System Information (Read-Only)

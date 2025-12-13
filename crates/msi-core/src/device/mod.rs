@@ -10,9 +10,7 @@ mod serial_number;
 mod vendor_id;
 
 pub use device_index::DeviceIndex;
-pub use hid::{
-    DEFAULT_READ_TIMEOUT, DEFAULT_READ_TIMEOUT_MS, HidDevice, MSI_MPG_491CQP_PID, MSI_VENDOR_ID,
-};
+pub use hid::{DEFAULT_READ_TIMEOUT, DEFAULT_READ_TIMEOUT_MS, HidDevice};
 pub use info::Info;
 pub use manufacturer_name::ManufacturerName;
 pub use product_id::ProductId;
