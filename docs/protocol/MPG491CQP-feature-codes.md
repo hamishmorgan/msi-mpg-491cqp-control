@@ -1,4 +1,4 @@
-# MSI MPG 491CQP - Complete Feature Code Reference
+# MSI MPG 491CQP - Feature Code Reference
 
 **Monitor:** MSI MPG 491CQP QD-OLED Ultra-Wide (5120x1440, 144Hz)  
 **Serial:** FA8T034100037  
@@ -119,7 +119,7 @@ mswhql(1)mccs_ver(2.0)asset_eep(32)mpu_ver(01))
 
 ---
 
-## Complete Feature Code Table
+## Feature Code Table
 
 ### System Information (0x100-0x1F0)
 
