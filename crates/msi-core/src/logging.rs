@@ -105,14 +105,9 @@ pub fn init_file_logging() {
     });
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_init_logging_idempotent() {
-        // Should not panic when called multiple times
-        init_logging();
-        init_logging();
-    }
-}
+// NOTE: No unit tests here.
+//
+// `tracing_subscriber::fmt().init()` installs a global subscriber for the entire
+// process. A unit test that calls `init_logging()` makes `cargo test` output
+// noisy (it enables warnings from other tests) and can create cross-test
+// interference. Prefer integration-level validation if we ever need it.
