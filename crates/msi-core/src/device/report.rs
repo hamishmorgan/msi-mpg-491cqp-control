@@ -14,7 +14,7 @@ pub const REPORT_ID: u8 = 0x01;
 /// This is the fundamental unit of communication with the device.
 /// Reports are 65 bytes: 1 byte report ID + 64 bytes payload.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Report(pub [u8; HID_REPORT_SIZE]);
+pub struct Report([u8; HID_REPORT_SIZE]);
 
 impl Report {
     /// Create a new zeroed report
@@ -88,10 +88,22 @@ impl std::ops::Index<std::ops::Range<usize>> for Report {
     }
 }
 
+impl std::ops::IndexMut<std::ops::Range<usize>> for Report {
+    fn index_mut(&mut self, range: std::ops::Range<usize>) -> &mut Self::Output {
+        &mut self.0[range]
+    }
+}
+
 impl std::ops::Index<std::ops::RangeFrom<usize>> for Report {
     type Output = [u8];
     fn index(&self, range: std::ops::RangeFrom<usize>) -> &Self::Output {
         &self.0[range]
+    }
+}
+
+impl std::ops::IndexMut<std::ops::RangeFrom<usize>> for Report {
+    fn index_mut(&mut self, range: std::ops::RangeFrom<usize>) -> &mut Self::Output {
+        &mut self.0[range]
     }
 }
 
@@ -102,9 +114,21 @@ impl std::ops::Index<std::ops::RangeTo<usize>> for Report {
     }
 }
 
+impl std::ops::IndexMut<std::ops::RangeTo<usize>> for Report {
+    fn index_mut(&mut self, range: std::ops::RangeTo<usize>) -> &mut Self::Output {
+        &mut self.0[range]
+    }
+}
+
 impl std::ops::Index<std::ops::RangeFull> for Report {
     type Output = [u8];
     fn index(&self, _: std::ops::RangeFull) -> &Self::Output {
         &self.0
+    }
+}
+
+impl std::ops::IndexMut<std::ops::RangeFull> for Report {
+    fn index_mut(&mut self, _: std::ops::RangeFull) -> &mut Self::Output {
+        &mut self.0
     }
 }
