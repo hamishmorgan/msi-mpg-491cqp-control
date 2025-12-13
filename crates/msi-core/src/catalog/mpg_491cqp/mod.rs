@@ -6,7 +6,7 @@
 pub mod features;
 pub mod groups;
 
-use super::Definition;
+use super::DeviceDefinition;
 use crate::device::{ProductId, VendorId};
 use crate::features::FeatureRegistry;
 
@@ -17,14 +17,14 @@ const VID: u16 = 0x1462;
 const PID: u16 = 0x3FA4;
 
 /// Create the complete definition for MSI MPG 491CQP
-pub fn create_definition() -> Definition {
+pub fn create_definition() -> DeviceDefinition {
     let registry = FeatureRegistry::new(features::create_features());
     let groups = groups::create_groups()
         .into_iter()
         .map(|g| (g.id, g))
         .collect();
 
-    Definition::new(
+    DeviceDefinition::new(
         VendorId::new(VID),
         ProductId::new(PID),
         "MSI MPG 491CQP",

@@ -27,21 +27,21 @@
 //!
 //! All access to definitions, features, and groups goes through `Catalog`.
 
-mod definition;
+mod device_definition;
 pub mod mpg_491cqp;
 
 use crate::device::{HidDevice, ProductId};
 use crate::error::{Error, Result};
 use std::sync::LazyLock;
 
-pub use definition::Definition;
+pub use device_definition::DeviceDefinition;
 
 // =============================================================================
 // Catalog type
 // =============================================================================
 
 /// All known monitor definitions (initialized once on first access)
-static ALL_DEFINITIONS: LazyLock<Vec<Definition>> =
+static ALL_DEFINITIONS: LazyLock<Vec<DeviceDefinition>> =
     LazyLock::new(|| vec![mpg_491cqp::create_definition()]);
 
 /// The monitor catalog - single point of access to all monitor definitions
@@ -69,7 +69,7 @@ static ALL_DEFINITIONS: LazyLock<Vec<Definition>> =
 /// ```
 #[derive(Debug, Clone, Copy)]
 pub struct Catalog {
-    definitions: &'static LazyLock<Vec<Definition>>,
+    definitions: &'static LazyLock<Vec<DeviceDefinition>>,
 }
 
 impl Catalog {
@@ -81,7 +81,7 @@ impl Catalog {
     }
 
     /// Get all known monitor definitions
-    pub fn definitions(&self) -> &'static [Definition] {
+    pub fn definitions(&self) -> &'static [DeviceDefinition] {
         // Safe: ALL_DEFINITIONS is a static LazyLock
         ALL_DEFINITIONS.as_slice()
     }
@@ -89,7 +89,7 @@ impl Catalog {
     /// Look up a monitor definition by USB Product ID
     ///
     /// Returns `None` if the product ID is not recognized.
-    pub fn lookup(&self, pid: ProductId) -> Option<&'static Definition> {
+    pub fn lookup(&self, pid: ProductId) -> Option<&'static DeviceDefinition> {
         // Safe: ALL_DEFINITIONS is a static LazyLock
         ALL_DEFINITIONS.iter().find(|d| d.pid == pid)
     }

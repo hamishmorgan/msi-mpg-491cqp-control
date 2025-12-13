@@ -10,7 +10,7 @@ use std::collections::HashMap;
 ///
 /// Contains all configuration for a specific monitor: USB IDs, name,
 /// and the complete list of features and groups it supports.
-pub struct Definition {
+pub struct DeviceDefinition {
     /// USB Vendor ID
     pub vid: VendorId,
     /// USB Product ID
@@ -23,7 +23,7 @@ pub struct Definition {
     groups: HashMap<FeatureGroupId, FeatureGroup>,
 }
 
-impl Definition {
+impl DeviceDefinition {
     /// Create a new monitor definition
     pub fn new(
         vid: VendorId,
@@ -87,7 +87,7 @@ impl Definition {
     }
 }
 
-impl std::fmt::Debug for Definition {
+impl std::fmt::Debug for DeviceDefinition {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Definition")
             .field("vid", &self.vid)

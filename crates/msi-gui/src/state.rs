@@ -1,6 +1,6 @@
 //! Application state and I/O message types
 
-use msi_core::catalog::Definition;
+use msi_core::catalog::DeviceDefinition;
 use msi_core::features::{Category, FeatureCode, FeatureGroupId};
 use msi_core::values::AnyValue;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -20,7 +20,7 @@ pub enum RefreshRequest {
 pub struct AppState {
     pub monitor_info: Option<String>,
     /// The connected monitor's definition (features, groups, etc.)
-    pub definition: Option<&'static Definition>,
+    pub definition: Option<&'static DeviceDefinition>,
     pub error_message: Option<String>,
     pub error_timestamp: Option<Instant>,
     /// Feature values keyed by name. Values are stored as AnyValue to preserve
@@ -161,7 +161,7 @@ pub enum IoCommand {
 pub enum IoResponse {
     Connected {
         info: String,
-        definition: &'static Definition,
+        definition: &'static DeviceDefinition,
     },
     Disconnected {
         error: String,

@@ -204,7 +204,7 @@ fn main() {
     print_results(&results);
 }
 
-fn generate_test_cases(definition: &msi_core::catalog::Definition) -> Vec<TestCase> {
+fn generate_test_cases(definition: &msi_core::catalog::DeviceDefinition) -> Vec<TestCase> {
     let mut tests = Vec::new();
 
     // For each feature in the monitor's definition
