@@ -190,7 +190,7 @@ fn display_parsed_descriptor(descriptor: &ReportDescriptor) {
                 i,
                 report_id,
                 size_bits,
-                (size_bits + 7) / 8,
+                size_bits.div_ceil(8),
                 report.fields.len()
             );
             // Only show first few fields to avoid spam
@@ -212,7 +212,7 @@ fn display_parsed_descriptor(descriptor: &ReportDescriptor) {
                 i,
                 report_id,
                 size_bits,
-                (size_bits + 7) / 8,
+                size_bits.div_ceil(8),
                 report.fields.len()
             );
         }
@@ -232,7 +232,7 @@ fn display_parsed_descriptor(descriptor: &ReportDescriptor) {
                 i,
                 report_id,
                 size_bits,
-                (size_bits + 7) / 8,
+                size_bits.div_ceil(8),
                 report.fields.len()
             );
         }
@@ -263,7 +263,7 @@ fn display_parsed_descriptor(descriptor: &ReportDescriptor) {
         table.add_row(vec![
             Cell::new("Input"),
             Cell::new(&report_id),
-            Cell::new(format!("{} bytes", (size_bits + 7) / 8)),
+            Cell::new(format!("{} bytes", size_bits.div_ceil(8))),
             Cell::new(format!("{}", report.fields.len())),
         ]);
     }
@@ -276,7 +276,7 @@ fn display_parsed_descriptor(descriptor: &ReportDescriptor) {
         table.add_row(vec![
             Cell::new("Output"),
             Cell::new(&report_id),
-            Cell::new(format!("{} bytes", (size_bits + 7) / 8)),
+            Cell::new(format!("{} bytes", size_bits.div_ceil(8))),
             Cell::new(format!("{}", report.fields.len())),
         ]);
     }
@@ -289,7 +289,7 @@ fn display_parsed_descriptor(descriptor: &ReportDescriptor) {
         table.add_row(vec![
             Cell::new("Feature"),
             Cell::new(&report_id),
-            Cell::new(format!("{} bytes", (size_bits + 7) / 8)),
+            Cell::new(format!("{} bytes", size_bits.div_ceil(8))),
             Cell::new(format!("{}", report.fields.len())),
         ]);
     }
