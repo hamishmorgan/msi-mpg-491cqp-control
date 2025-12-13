@@ -1,7 +1,7 @@
 # MSI Monitor USB HID Protocol Specification
 
 **Last Updated**: 2025-12-06
-**Status**: Current, evidence-based specification
+**Status**: Research notes (canonical framing: `docs/protocol/usb-hid-reference.md`)
 
 ---
 
@@ -9,12 +9,16 @@
 
 MSI monitors use a custom ASCII protocol over USB HID for control operations. This specification documents the verified protocol with evidence from multiple sources.
 
+> **Canonical reference:** For the up-to-date protocol framing (command/response formats + timing notes),
+> see `docs/protocol/usb-hid-reference.md`. Where this document conflicts, prefer the canonical doc and
+> the Rust implementation in `crates/msi-core`.
+
 **Protocol Overview**:
 - **Transport**: USB HID (VID 0x1462, PID 0x3FA4)
 - **Format**: ASCII commands with carriage return terminator
 - **Commands**: GET (read) and SET (write) operations
 - **Feature codes**: 5-character hex encoded as ASCII 0x30-0x3F
-- **Values**: 3-digit decimal (000-999)
+- **Values**: Feature-dependent (most numeric values are decimal; `msi-core` encodes 0–999 as 3 digits and ≥1000 as 4 digits)
 
 ---
 
@@ -32,9 +36,9 @@ MSI monitors use a custom ASCII protocol over USB HID for control operations. Th
    - Wireshark/USBPcap packet analysis
    - Byte-level verification against msigd
 
-3. **Working Linux Implementation**
-   - This project: `src/msi_mpg_control/msi_kvm.py`
-   - 34 validated SET commands
+3. **Working Rust Implementation**
+   - `crates/msi-core` (protocol + feature registry)
+   - Used by `msi-cli` / `msi-gui`
    - Tested on MSI MPG 491CQP hardware
 
 **Verification Method**:
@@ -46,14 +50,14 @@ MSI monitors use a custom ASCII protocol over USB HID for control operations. Th
 
 ---
 
-## Protocol Structure (Definitive)
+## Protocol Structure (Summary)
 
 ### Command Format
 
 ```
 USB HID Report:
 [Report ID] [Command] [Feature Code] [Value?] [\r]
-    0x01      2 bytes    5 hex chars   3 digits  0x0D
+    0x01      2 bytes    5 hex chars   value     0x0D
 
 Report ID: 0x01 (always)
 Command:   "58" (GET) or "5b" (SET)
