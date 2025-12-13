@@ -6,10 +6,12 @@
 //! - Feature list and groups (lazily cached)
 //!
 //! Use `lookup()` to find a definition by product ID.
+//! Use `enumerate_monitors()` to find connected supported monitors.
 
 pub mod mpg_491cqp;
 
-use crate::device::{ProductId, VendorId};
+use crate::device::{HidDevice, ProductId, VendorId};
+use crate::error::{Error, Result};
 use crate::features::{Category, Feature, FeatureCode, FeatureGroup, FeatureGroupId};
 use std::collections::HashMap;
 use std::sync::LazyLock;
@@ -205,6 +207,42 @@ static ALL_DEFINITIONS: &[&Definition] = &[&mpg_491cqp::DEFINITION];
 /// Get all supported monitor definitions
 pub fn all_definitions() -> &'static [&'static Definition] {
     ALL_DEFINITIONS
+}
+
+/// Enumerate all connected monitors that have a known definition
+///
+/// Returns the raw HID device info for each supported monitor found.
+/// Use this to discover available monitors before opening them.
+///
+/// # Example
+/// ```no_run
+/// # use msi_core::catalog;
+/// let monitors = catalog::enumerate_monitors().unwrap();
+/// for (idx, device) in monitors.iter().enumerate() {
+///     println!("Monitor {}: VID={:04x} PID={:04x}",
+///         idx, device.vendor_id(), device.product_id());
+/// }
+/// ```
+pub fn enumerate_monitors() -> Result<Vec<hidapi::DeviceInfo>> {
+    let all_devices = HidDevice::enumerate_all()?;
+    let definitions = all_definitions();
+
+    let monitors: Vec<_> = all_devices
+        .into_iter()
+        .filter(|d| {
+            definitions
+                .iter()
+                .any(|def| d.vendor_id() == *def.vid && d.product_id() == *def.pid)
+        })
+        .collect();
+
+    tracing::debug!("Found {} supported monitor(s)", monitors.len());
+
+    if monitors.is_empty() {
+        return Err(Error::NoMonitorsFound);
+    }
+
+    Ok(monitors)
 }
 
 #[cfg(test)]

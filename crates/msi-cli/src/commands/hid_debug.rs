@@ -3,16 +3,16 @@
 use comfy_table::{Attribute, Cell, ContentArrangement, Table};
 use hidparser::{ReportDescriptor, ReportField, parse_report_descriptor};
 use msi_core::Result;
-use msi_core::device::DeviceIndex;
-use msi_core::device::HidDevice;
+use msi_core::catalog;
+use msi_core::device::{DeviceIndex, HidDevice};
 
 /// Dump HID report descriptor and debug information
 pub fn cmd_hid_debug(device_index: DeviceIndex) -> Result<()> {
     println!("🔍 HID Debug Information");
     println!("========================\n");
 
-    // Enumerate devices first
-    let devices = HidDevice::enumerate()?;
+    // Enumerate supported monitors
+    let devices = catalog::enumerate_monitors()?;
     let device_info =
         devices
             .get(*device_index)
