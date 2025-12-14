@@ -35,6 +35,7 @@ fn App() -> Element {
     let mut state = use_signal(AppState::default);
     let debouncer = use_signal(Debouncer::new);
     let mut hue_primary = use_signal(|| 70u16); // Default primary hue (accent will be 250 blue)
+    let mut dark_mode = use_signal(|| false);
 
     // Create the catalog once for the lifetime of the app
     let catalog = use_hook(Catalog::new);
@@ -69,6 +70,8 @@ fn App() -> Element {
 
     let primary_hue = *hue_primary.read();
     let accent_hue = (primary_hue + 180) % 360; // Inverse on color wheel
+    let is_dark = *dark_mode.read();
+    let app_class = if is_dark { "app dark" } else { "app" };
     let app_style = format!(
         "--hue-primary: {}; --hue-accent: {}",
         primary_hue, accent_hue
@@ -77,11 +80,12 @@ fn App() -> Element {
     rsx! {
         style { {include_str!("style.css")} }
 
-        div { class: "app", style: "{app_style}",
+        div { class: "{app_class}", style: "{app_style}",
             Header {
                 monitor_info: current_state.monitor_info.clone(),
                 is_refreshing: current_state.is_refreshing,
                 hue_primary: primary_hue,
+                is_dark: is_dark,
                 on_refresh: {
                     let cmd_tx = cmd_tx.read().clone();
                     move |_| {
@@ -90,6 +94,9 @@ fn App() -> Element {
                 },
                 on_hue_change: move |hue: u16| {
                     hue_primary.set(hue);
+                },
+                on_dark_mode_toggle: move |_| {
+                    dark_mode.set(!dark_mode());
                 },
             }
 
