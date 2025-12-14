@@ -25,8 +25,8 @@ pub use command::{
     build_set_command_with_spec,
 };
 pub use encoding::EncodingError;
-pub use error::ProtocolError;
+pub use error::{DecodeError, EncodeError, ProtocolError};
 pub use feature_code::FeatureCode;
 pub use response::Response;
 pub use value::{BufferError, ByteBuffer, ChecksummedString, MAX_PAYLOAD_LEN, ProtocolValue};
-pub use wire_encoding::{DecodeError, EncodeError, WireEncoding};
+pub use wire_encoding::WireEncoding;
