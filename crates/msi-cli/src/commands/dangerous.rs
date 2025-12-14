@@ -89,9 +89,8 @@ pub fn cmd_dangerous_raw_read(
             "parsed": parsed,
             "length": raw_bytes.len(),
         });
-        let json_str = serde_json::to_string_pretty(&value_json).map_err(|e| {
-            msi_core::Error::Input(msi_core::InputError::InvalidNumber(e.to_string()))
-        })?;
+        let json_str = serde_json::to_string_pretty(&value_json)
+            .map_err(|e| msi_core::Error::Config(e.to_string()))?;
         println!("{}", json_str);
     } else {
         print_raw_response_human(&raw_bytes, code_value);
@@ -226,9 +225,8 @@ fn scan_range(
 
     // Output JSON array if in JSON mode
     if json {
-        let json_str = serde_json::to_string_pretty(&json_results).map_err(|e| {
-            msi_core::Error::Input(msi_core::InputError::InvalidNumber(e.to_string()))
-        })?;
+        let json_str = serde_json::to_string_pretty(&json_results)
+            .map_err(|e| msi_core::Error::Config(e.to_string()))?;
         println!("{json_str}");
     }
 
@@ -344,9 +342,8 @@ fn scan_pattern(
 
     // Output JSON array if in JSON mode
     if json {
-        let json_str = serde_json::to_string_pretty(&json_results).map_err(|e| {
-            msi_core::Error::Input(msi_core::InputError::InvalidNumber(e.to_string()))
-        })?;
+        let json_str = serde_json::to_string_pretty(&json_results)
+            .map_err(|e| msi_core::Error::Config(e.to_string()))?;
         println!("{json_str}");
     }
 
