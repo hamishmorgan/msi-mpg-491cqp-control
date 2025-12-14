@@ -5,7 +5,7 @@ use crate::device::{DeviceError, DeviceIndex, HidDevice, ProductId, VendorId};
 use crate::error::Result;
 use crate::features::{AnyValue, FeatureCode, FeatureError, ParsedInput, SubFeature, ValueSpec};
 use crate::monitor::{FirmwareVersion, Info, PowerStatus};
-use crate::protocol::{ProtocolError, Response, build_get_command, build_set_command};
+use crate::protocol::{MsiProtocol, ProtocolError, Response, build_get_command, build_set_command};
 use parking_lot::Mutex;
 use std::sync::Arc;
 
@@ -20,7 +20,10 @@ use std::sync::Arc;
 /// The session holds a connection to the monitor and should be kept alive
 /// for the duration of use. When dropped, the connection is closed.
 pub struct MonitorSession {
+    /// Low-level device access (legacy path)
     device: Arc<Mutex<HidDevice>>,
+    /// Protocol-level access (new API, wraps device)
+    protocol: MsiProtocol,
     info: Info,
     definition: &'static DeviceDefinition,
 }
@@ -74,8 +77,12 @@ impl MonitorSession {
             "Monitor opened"
         );
 
+        // Create MsiProtocol wrapping the same device
+        let protocol = MsiProtocol::from_device(Arc::clone(&device));
+
         Ok(Self {
             device,
+            protocol,
             info,
             definition,
         })
@@ -138,6 +145,19 @@ impl MonitorSession {
     /// Get monitor name
     pub fn name(&self) -> &'static str {
         self.definition.name
+    }
+
+    /// Get access to the underlying protocol layer.
+    ///
+    /// This provides lower-level access for advanced use cases:
+    /// - Testing unknown feature codes
+    /// - Raw byte-level access
+    /// - Custom encoding/decoding
+    ///
+    /// For most use cases, prefer the higher-level methods like
+    /// `get_feature()` and `set_feature()`.
+    pub fn protocol(&self) -> &MsiProtocol {
+        &self.protocol
     }
 
     /// Get feature value by code
