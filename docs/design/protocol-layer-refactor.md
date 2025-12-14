@@ -1,0 +1,277 @@
+# Protocol Layer Refactor
+
+**Status:** Draft  
+**Author:** Design discussion with Claude  
+**Date:** 2025-01-14
+
+## Problem
+
+The current codebase conflates protocol-level wire encoding with feature-level semantics:
+
+1. `WireCodec` trait lives in `features/values/` but handles wire encoding (protocol concern)
+2. `ValueSpec` enum mixes encoding strategy, validation constraints, and UI hints
+3. `build_set_command` duplicates encoding logic that exists in `BoundedValue::to_wire()`
+4. `FeatureCode` is in features but is really a wire format primitive
+
+## Goals
+
+1. **Clear layer separation**: Protocol handles wire format, features handle semantics
+2. **Single source of truth**: Encoding logic in one place
+3. **Protocol encapsulates device I/O**: Higher layers don't deal with Reports
+4. **Incremental migration**: Don't break everything at once
+
+## Non-Goals
+
+- Complete feature layer refactor (deferred)
+- Public API changes to MonitorSession (internal restructuring only)
+
+## Design
+
+### Layer Architecture
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  monitor/session.rs - MonitorSession                            │
+│  - Feature lookup, validation, interpretation                   │
+│  - Uses MsiProtocol + Feature catalog                           │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+┌─────────────────────────────────────────────────────────────────┐
+│  protocol/ - MsiProtocol                                        │
+│  - Owns HidDevice, encapsulates I/O                             │
+│  - get(code, encoding) → ProtocolValue                          │
+│  - set(code, value, encoding) → Result<()>                      │
+│  - FeatureCode, WireEncoding, ProtocolValue types               │
+└─────────────────────────────────────────────────────────────────┘
+                              ↓
+┌─────────────────────────────────────────────────────────────────┐
+│  device/ - HidDevice, Report (unchanged)                        │
+│  - Low-level HID abstraction                                     │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Protocol Layer Types
+
+```rust
+// protocol/feature_code.rs
+/// 20-bit feature code, wire-encoded as 5 ASCII hex-like characters.
+/// No named constants here - those live in features/codes.rs
+#[derive(Copy, Clone, PartialEq, Eq, Hash)]
+pub struct FeatureCode(u32);
+
+impl FeatureCode {
+    pub const fn new(value: u32) -> Self;
+    pub fn value(self) -> u32;
+    pub fn encode(self) -> [u8; 5];  // "00400"
+    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError>;
+}
+```
+
+```rust
+// protocol/encoding.rs
+/// Wire encoding strategies
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WireEncoding {
+    Decimal,           // "075" or "3001" - auto width based on value
+    Base208,           // Special encoding for version numbers
+    String,            // Plain UTF-8
+    ChecksummedString, // UTF-8 + trailing XOR checksum byte
+    Tuple,             // Comma-separated decimals: "50,60,70"
+    Raw,               // Passthrough, no interpretation
+}
+
+impl WireEncoding {
+    pub fn encode(&self, value: &ProtocolValue) -> Result<Vec<u8>, EncodeError>;
+    pub fn decode(&self, bytes: &[u8]) -> Result<ProtocolValue, DecodeError>;
+}
+```
+
+```rust
+// protocol/value.rs
+/// Decoded protocol value - structural, no semantic interpretation
+#[derive(Debug, Clone, PartialEq)]
+pub enum ProtocolValue {
+    Integer(u16),
+    String(String),
+    ChecksummedString(ChecksummedString),
+    Tuple(Vec<u16>),  // Variable length - protocol doesn't assume count
+    Raw(Vec<u8>),
+}
+
+/// String with trailing checksum byte (structural representation)
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChecksummedString {
+    pub content: String,
+    pub checksum: u8,  // The byte that was on the wire
+}
+
+impl ChecksummedString {
+    pub fn expected_checksum(&self) -> u8;
+    pub fn is_valid(&self) -> bool;
+}
+```
+
+```rust
+// protocol/msi.rs
+/// MSI monitor protocol session - encapsulates device I/O
+pub struct MsiProtocol {
+    device: Arc<Mutex<HidDevice>>,
+}
+
+impl MsiProtocol {
+    pub fn open(device_index: DeviceIndex) -> Result<Self>;
+    
+    pub fn get(&self, code: FeatureCode, encoding: WireEncoding) -> Result<ProtocolValue>;
+    pub fn set(&self, code: FeatureCode, value: &ProtocolValue, encoding: WireEncoding) -> Result<()>;
+    
+    // Raw access for unknown features
+    pub fn get_raw(&self, code: FeatureCode) -> Result<Vec<u8>>;
+    pub fn set_raw(&self, code: FeatureCode, value: &[u8]) -> Result<()>;
+}
+```
+
+### Features Layer (minimal changes for now)
+
+```rust
+// features/codes.rs - Named constants move here
+pub use crate::protocol::FeatureCode;
+pub const BRIGHTNESS: FeatureCode = FeatureCode::new(0x400);
+pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
+// ...
+```
+
+```rust
+// features/feature.rs - Add encoding reference
+pub struct Feature {
+    pub code: FeatureCode,
+    pub encoding: WireEncoding,  // NEW: reference to protocol encoding
+    pub constraint: Constraint,  // Existing validation
+    // ... existing fields
+}
+```
+
+### MonitorSession Changes
+
+```rust
+// Before: orchestrates protocol + device
+let command = build_set_command(code, value);
+let response = self.device.send_command(&command)?;
+let parsed = Response::parse(response.payload())?;
+
+// After: uses MsiProtocol
+let pv = feature.to_protocol_value(value);
+self.protocol.set(feature.code, &pv, feature.encoding)?;
+```
+
+## Implementation Phases
+
+### Phase 1: Protocol Encoding Types
+
+**Goal**: Create protocol-layer types for wire encoding, without changing existing code yet.
+
+**New files**:
+- `protocol/value.rs` - ProtocolValue enum, ChecksummedString struct
+- `protocol/encoding.rs` - WireEncoding enum with encode/decode
+
+**Encoding logic to move**:
+- Decimal encode: from `BoundedValue::to_wire()` - the `if value > 999 { 4-digit } else { 3-digit }` logic
+- Decimal decode: from `BoundedValue::from_wire_ranged()`
+- Base208 encode/decode: uses existing `encoding::base208` module
+- ChecksummedString: from `ChecksummedString` in `features/values/checksummed.rs`
+- Tuple: from `Triple` in `features/values/triple.rs`
+- String: trivial UTF-8 passthrough
+- Raw: trivial passthrough
+
+**FeatureCode stays in features** (per decision above). Protocol imports it.
+
+**Tests**: Create new tests for WireEncoding. Old tests remain until Phase 3+.
+
+### Phase 2: MsiProtocol Session
+1. Create `protocol/msi.rs` with get/set methods
+2. Encapsulate command building and response parsing
+3. Handle device I/O internally
+
+### Phase 3: Update MonitorSession
+1. Use MsiProtocol instead of direct HidDevice
+2. Simplify orchestration logic
+3. Keep feature interpretation in MonitorSession
+
+### Phase 4: Feature Layer Cleanup (Deferred)
+1. Split ValueSpec into WireEncoding ref + Constraint + ValueKind
+2. Update Feature definitions
+3. Clean up features/values/
+
+## Open Questions
+
+### Resolved
+
+1. **Thread safety**: MsiProtocol owns `Arc<Mutex<HidDevice>>`, same pattern as current code.
+
+2. **Timeout handling**: MsiProtocol takes timeout in constructor, stores as field. Methods use configured timeout.
+
+3. **Encoding mismatches**: `WireEncoding::encode()` returns `Result<Vec<u8>, EncodeError>`. Attempting to encode wrong value type returns error.
+
+4. **FeatureCode constants location**: Protocol exports `FeatureCode` struct. Features re-exports and adds named constants. This is correct dependency direction.
+
+5. **Tuple element count**: `Tuple(Vec<u16>)` - protocol parses whatever it finds (count commas). Feature layer validates expected count.
+
+6. **Base208 decode output**: Decodes to `ProtocolValue::Integer(u16)`. Base208 is just a wire encoding for integers - the fact that it represents a "version" is feature-layer semantics. Same as Decimal: different wire format, same decoded type.
+
+7. **Existing tests**: Tests move with their code:
+   - Encoding/decoding tests → protocol layer (test WireEncoding)
+   - ValueSpec tests → split between protocol (encoding) and features (validation)
+   - AnyValue tests → stay in features layer
+
+8. **Current AnyValue vs ProtocolValue**: They're different abstraction levels:
+   - `ProtocolValue`: structural (Integer, String, Tuple, Raw)
+   - `AnyValue`: semantic (Percentage, Enum with name, Boolean, Version)
+   
+   Keep both. Rename AnyValue → FeatureValue for clarity. Flow:
+   ```
+   Wire bytes → WireEncoding.decode() → ProtocolValue → Feature.interpret() → FeatureValue
+   ```
+
+9. **Existing encoding/ module**: The `encoding/` module already exists with `bcd_ascii` and `base208`. These are low-level primitives. `WireEncoding` in protocol will *use* these for implementation. No changes needed to `encoding/`.
+
+10. **FeatureCode location revisited**: After deeper analysis, keeping `FeatureCode` in `features/code.rs` is pragmatic:
+    - Moving it to protocol and splitting constants creates API churn
+    - Protocol importing one type from features is acceptable
+    - The constants (BRIGHTNESS, etc.) are semantically features-layer
+    - Alternative would require `features::codes::BRIGHTNESS` instead of `FeatureCode::BRIGHTNESS`
+    
+    **Decision**: Keep `FeatureCode` in features. Protocol imports it. This is a minor layering impurity but significantly simpler.
+
+### Unresolved
+
+None currently identified.
+
+## Module Dependencies (After Refactor)
+
+```
+encoding/           ← Low-level primitives (bcd_ascii, base208)
+    ↑
+device/             ← HID abstraction (unchanged)
+    ↑
+protocol/           ← Wire encoding, MsiProtocol
+    ↑       ↑
+    │    features/code (FeatureCode import - minor layering impurity)
+    ↑
+features/           ← Feature definitions, constraints, interpretation
+    ↑
+monitor/            ← High-level API (MonitorSession)
+    ↑
+catalog/            ← Device-specific feature catalogs
+```
+
+## Risks
+
+1. **Large refactor surface**: Touches protocol, features, monitor layers
+2. **Test coverage**: Need to maintain test coverage during migration
+3. **Hidden dependencies**: May discover unexpected coupling
+
+## Alternatives Considered
+
+1. **Keep encoding in features, just remove duplication**: Simpler but doesn't fix layer confusion
+2. **Full feature layer refactor in one go**: Higher risk, harder to review
+3. **New protocol module alongside existing**: Allows gradual migration but temporary duplication
+
