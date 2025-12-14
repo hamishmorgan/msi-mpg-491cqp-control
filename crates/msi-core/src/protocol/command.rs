@@ -45,19 +45,16 @@ pub type MsiReport = Report<REPORT_SIZE>;
 /// assert_eq!(report[8], b'\r'); // Terminator
 /// ```
 pub fn build_get_command(feature: FeatureCode) -> MsiReport {
-    let builder = MsiReport::builder()
+    let report = MsiReport::builder()
         .write_byte(REPORT_ID)
         .write_bytes(GET_PREFIX)
         .write_bytes(&feature.encode())
-        .write_byte(TERMINATOR);
+        .write_byte(TERMINATOR)
+        .build();
 
-    tracing::debug!(
-        "Built GET command for feature {}: {:?}",
-        feature,
-        String::from_utf8_lossy(&builder.written()[1..]) // Skip report ID in log
-    );
+    tracing::debug!("Built GET command for feature {}: {}", feature, report);
 
-    builder.build()
+    report
 }
 
 /// Build SET command packet
@@ -87,21 +84,22 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
         format!("{:03}", value)
     };
 
-    let builder = MsiReport::builder()
+    let report = MsiReport::builder()
         .write_byte(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
         .write_bytes(value_str.as_bytes())
-        .write_byte(TERMINATOR);
+        .write_byte(TERMINATOR)
+        .build();
 
     tracing::debug!(
-        "Built SET command for feature {}={}: {:?}",
+        "Built SET command for feature {}={}: {}",
         feature,
         value,
-        String::from_utf8_lossy(&builder.written()[1..])
+        report
     );
 
-    builder.build()
+    report
 }
 
 /// Build SET command packet using explicit value specification
@@ -143,22 +141,23 @@ pub fn build_set_command_with_spec(
         return None;
     }
 
-    let builder = MsiReport::builder()
+    let report = MsiReport::builder()
         .write_byte(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
         .write_bytes(&encoded)
-        .write_byte(TERMINATOR);
+        .write_byte(TERMINATOR)
+        .build();
 
     tracing::debug!(
-        "Built SET command for feature {}={} (spec={:?}): {:?}",
+        "Built SET command for feature {}={} (spec={:?}): {}",
         feature,
         value,
         spec,
-        String::from_utf8_lossy(&builder.written()[1..])
+        report
     );
 
-    Some(builder.build())
+    Some(report)
 }
 
 #[cfg(test)]

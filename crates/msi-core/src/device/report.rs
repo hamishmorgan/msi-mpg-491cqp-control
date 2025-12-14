@@ -14,8 +14,48 @@
 /// but varies by device.
 ///
 /// Reports are immutable once created. Use [`ReportBuilder`] to construct them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub struct Report<const N: usize>([u8; N]);
+
+impl<const N: usize> std::fmt::Debug for Report<N> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Find the meaningful content (up to first null byte)
+        let content_len = self.0.iter().position(|&b| b == 0).unwrap_or(N);
+        let content = &self.0[..content_len];
+
+        // Show report ID as hex, rest as escaped string
+        if content.is_empty() {
+            write!(f, "Report(empty)")
+        } else {
+            write!(
+                f,
+                "Report([{:02x}] {:?})",
+                content[0],
+                String::from_utf8_lossy(&content[1..])
+            )
+        }
+    }
+}
+
+impl<const N: usize> std::fmt::Display for Report<N> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Find the meaningful content (up to first null byte)
+        let content_len = self.0.iter().position(|&b| b == 0).unwrap_or(N);
+        let content = &self.0[..content_len];
+
+        // Show report ID as hex, rest as string
+        if content.is_empty() {
+            write!(f, "(empty)")
+        } else {
+            write!(
+                f,
+                "[{:02x}] {}",
+                content[0],
+                String::from_utf8_lossy(&content[1..])
+            )
+        }
+    }
+}
 
 impl<const N: usize> Report<N> {
     /// Create a new zeroed report
@@ -302,9 +342,38 @@ mod tests {
 
     #[test]
     fn test_report_debug() {
+        // Empty report
         let r = TestReport::new();
         let debug = format!("{:?}", r);
-        assert!(debug.contains("Report"));
+        assert_eq!(debug, "Report(empty)");
+
+        // Report with content
+        let r: TestReport = Report::builder()
+            .write_byte(0x01)
+            .write_bytes(b"5800400\r")
+            .build();
+        let debug = format!("{:?}", r);
+        // Should show report ID in hex and payload as string
+        assert!(debug.starts_with("Report([01] "));
+        assert!(debug.contains("5800400"));
+    }
+
+    #[test]
+    fn test_report_display() {
+        // Empty report
+        let r = TestReport::new();
+        let display = format!("{}", r);
+        assert_eq!(display, "(empty)");
+
+        // Report with content
+        let r: TestReport = Report::builder()
+            .write_byte(0x01)
+            .write_bytes(b"5800400\r")
+            .build();
+        let display = format!("{}", r);
+        // Should show "[01] 5800400\r"
+        assert!(display.starts_with("[01] "));
+        assert!(display.contains("5800400"));
     }
 
     #[test]
