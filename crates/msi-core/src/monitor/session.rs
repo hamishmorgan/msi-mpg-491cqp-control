@@ -5,7 +5,10 @@ use crate::device::{DeviceError, DeviceIndex, HidDevice, ProductId, VendorId};
 use crate::error::Result;
 use crate::features::{AnyValue, FeatureCode, FeatureError, ParsedInput, SubFeature, ValueSpec};
 use crate::monitor::{FirmwareVersion, Info, PowerStatus};
-use crate::protocol::{MsiProtocol, ProtocolError, Response, build_get_command, build_set_command};
+use crate::protocol::{
+    MsiProtocol, ProtocolError, ProtocolValue, Response, WireEncoding, build_get_command,
+    build_set_command,
+};
 use parking_lot::Mutex;
 use std::sync::Arc;
 
@@ -296,9 +299,9 @@ impl MonitorSession {
 
     /// Get feature with spec-aware decoding
     ///
-    /// This method uses the feature's value specification from the registry to properly
-    /// decode the response. Returns an `AnyValue` which can be a percentage, bounded,
-    /// enum, string, triple, or raw bytes depending on the spec.
+    /// This method uses the feature's value specification and wire encoding from the
+    /// catalog to properly decode the response. Returns an `AnyValue` which can be a
+    /// percentage, bounded, enum, string, triple, or raw bytes depending on the spec.
     ///
     /// # Example
     /// ```no_run
@@ -318,41 +321,39 @@ impl MonitorSession {
         let feature = self.definition.get_feature(&code);
         let feature_name = feature.map(|f| f.name).unwrap_or("unknown");
         let spec = feature.map(|f| f.spec()).unwrap_or(&ValueSpec::Raw);
+        let encoding = feature.map(|f| f.encoding()).unwrap_or(WireEncoding::Raw);
 
-        tracing::debug!(feature = %code, name = feature_name, spec = ?spec, "Reading feature (decoded)");
+        tracing::debug!(
+            feature = %code,
+            name = feature_name,
+            spec = ?spec,
+            encoding = %encoding,
+            "Reading feature (decoded)"
+        );
         let start = std::time::Instant::now();
 
-        let dev = self.device.lock();
-        let response = dev.send_command(&build_get_command(code))?;
-        let parsed = Response::parse_with_spec(response.payload(), spec)?;
+        // Use the protocol layer with the feature's encoding
+        let protocol_value = self.protocol.get(code, encoding)?;
 
         let elapsed_ms = start.elapsed().as_millis();
 
-        match parsed {
-            Response::Decoded { value, raw, .. } => {
-                tracing::info!(
-                    feature = %code,
-                    name = feature_name,
-                    value = ?value,
-                    spec = ?spec,
-                    elapsed_ms = elapsed_ms,
-                    "Feature read (decoded)"
-                );
-                Ok((value, raw))
-            }
-            Response::NotSupported => {
-                tracing::warn!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Feature not supported");
-                Err(FeatureError::NotSupported(code.to_string()).into())
-            }
-            _ => {
-                tracing::error!(feature = %code, name = feature_name, elapsed_ms = elapsed_ms, "Unexpected response type");
-                Err(ProtocolError::UnexpectedResponseType {
-                    expected: "Decoded",
-                    got: "other",
-                }
-                .into())
-            }
-        }
+        // Convert ProtocolValue to AnyValue using the feature's spec
+        let any_value = protocol_value_to_any_value(protocol_value, spec);
+
+        // Generate raw bytes from the ProtocolValue for compatibility
+        let raw = protocol_value_to_raw_bytes(&protocol_value);
+
+        tracing::info!(
+            feature = %code,
+            name = feature_name,
+            value = ?any_value,
+            spec = ?spec,
+            encoding = %encoding,
+            elapsed_ms = elapsed_ms,
+            "Feature read (decoded via protocol layer)"
+        );
+
+        Ok((any_value, raw))
     }
 
     /// Get feature by name with spec-aware decoding
@@ -654,6 +655,82 @@ fn parse_string_response(payload: &[u8]) -> Result<String> {
             got: "other",
         }
         .into()),
+    }
+}
+
+/// Convert a ProtocolValue to raw bytes for compatibility with legacy API
+fn protocol_value_to_raw_bytes(value: &ProtocolValue) -> Vec<u8> {
+    match value {
+        ProtocolValue::Integer(v) => {
+            // Format as 3-digit decimal string (MSI protocol convention)
+            format!("{:03}", v).into_bytes()
+        }
+        ProtocolValue::String(buf) => buf.as_bytes().to_vec(),
+        ProtocolValue::ChecksummedString(cs) => {
+            let mut bytes = cs.content().as_bytes().to_vec();
+            bytes.push(cs.checksum());
+            bytes
+        }
+        ProtocolValue::Triple([a, b, c]) => {
+            // Format as three 3-digit decimal values
+            format!("{:03}{:03}{:03}", a, b, c).into_bytes()
+        }
+        ProtocolValue::Raw(buf) => buf.as_bytes().to_vec(),
+    }
+}
+
+/// Convert a protocol-layer ProtocolValue to a features-layer AnyValue
+///
+/// This bridges the protocol layer (wire values) to the feature layer (semantic values).
+/// The ValueSpec is used to properly construct the semantic type with validation.
+fn protocol_value_to_any_value(value: ProtocolValue, spec: &ValueSpec) -> AnyValue {
+    use crate::features::values::{BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple};
+
+    match (value, spec) {
+        // Integer values get interpreted based on the spec
+        (ProtocolValue::Integer(v), ValueSpec::Boolean) => AnyValue::Boolean(v != 0),
+        (ProtocolValue::Integer(v), ValueSpec::Percentage) => {
+            let clamped = v.min(100) as u8;
+            AnyValue::Percentage(BoundedValue::percentage(clamped))
+        }
+        (ProtocolValue::Integer(v), ValueSpec::Bounded { min, max }) => {
+            AnyValue::Bounded(BoundedValue::new_clamped(v, *min, *max))
+        }
+        (ProtocolValue::Integer(v), ValueSpec::Enum { values, names })
+        | (ProtocolValue::Integer(v), ValueSpec::EnumWithDisabled { values, names, .. }) => {
+            AnyValue::Enum(EnumValue::new_unchecked(v, values, names))
+        }
+        (ProtocolValue::Integer(v), _) => {
+            // Default: treat as bounded 0-65535
+            AnyValue::Bounded(BoundedValue::new_clamped(v, 0, u16::MAX))
+        }
+
+        // String values
+        (ProtocolValue::String(buf), _) => {
+            let s = buf.as_str().unwrap_or("").to_string();
+            AnyValue::String(s)
+        }
+
+        // Checksummed string values - convert protocol ChecksummedString to features ChecksummedString
+        (ProtocolValue::ChecksummedString(cs), _) => {
+            // Parse the raw bytes as checksummed string using the features layer's type
+            let bytes = cs.content().as_bytes();
+            let mut all_bytes = bytes.to_vec();
+            all_bytes.push(cs.checksum());
+            AnyValue::Checksummed(ChecksummedString::from_wire_bytes(&all_bytes))
+        }
+
+        // Triple values - get bounds from spec if available
+        (ProtocolValue::Triple([a, b, c]), ValueSpec::Triple { min, max }) => {
+            AnyValue::Triple(Triple::new_clamped(a, b, c, *min, *max))
+        }
+        (ProtocolValue::Triple([a, b, c]), _) => {
+            // Default to 0-100 range
+            AnyValue::Triple(Triple::new_clamped(a, b, c, 0, 100))
+        }
+
+        // Raw values
+        (ProtocolValue::Raw(buf), _) => AnyValue::Raw(RawBytes::new(buf.as_bytes().to_vec())),
     }
 }
 
