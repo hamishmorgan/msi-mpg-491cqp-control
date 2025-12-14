@@ -2,7 +2,7 @@
 
 **Status:** Draft  
 **Author:** Design discussion with Claude  
-**Date:** 2025-01-14
+**Date:** 2025-12-14
 
 ## Problem
 
