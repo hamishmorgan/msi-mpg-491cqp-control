@@ -387,33 +387,6 @@ fn generate_feature_tests(
                 });
             }
         }
-        ValueSpec::EnumWithDisabled {
-            values,
-            names,
-            disabled_indices,
-        } => {
-            // Test only non-disabled enum values
-            for (i, &value) in values.iter().enumerate() {
-                if disabled_indices.contains(&i) {
-                    continue; // Skip disabled values
-                }
-                let enum_name = names.get(i).unwrap_or(&"Unknown");
-                tests.push(TestCase {
-                    name: format!(
-                        "write_{}_{}",
-                        name,
-                        enum_name.to_lowercase().replace(" ", "_").replace("/", "_")
-                    ),
-                    feature_code: code,
-                    feature_name: name.to_string(),
-                    category,
-                    group: group.map(|s| s.to_string()),
-                    operation: TestOperation::Write,
-                    value,
-                    description: format!("Set {} to {}", name, enum_name),
-                });
-            }
-        }
         ValueSpec::Raw => {
             // Any value allowed - test min, mid, max of u16 range
             tests.push(TestCase {
@@ -547,32 +520,6 @@ fn generate_sub_feature_tests(
         }
         ValueSpec::Enum { values, names } => {
             for (i, &enum_value) in values.iter().enumerate() {
-                let enum_name = names.get(i).unwrap_or(&"Unknown");
-                tests.push(TestCase {
-                    name: format!(
-                        "write_{}_{}",
-                        full_name,
-                        enum_name.to_lowercase().replace(" ", "_").replace("/", "_")
-                    ),
-                    feature_code: parent_code,
-                    feature_name: full_name.clone(),
-                    category,
-                    group: Some(group_name.to_string()),
-                    operation: TestOperation::Write,
-                    value: enum_value,
-                    description: format!("Set {} to {}", sub_feature.display_name, enum_name),
-                });
-            }
-        }
-        ValueSpec::EnumWithDisabled {
-            values,
-            names,
-            disabled_indices,
-        } => {
-            for (i, &enum_value) in values.iter().enumerate() {
-                if disabled_indices.contains(&i) {
-                    continue; // Skip disabled values
-                }
                 let enum_name = names.get(i).unwrap_or(&"Unknown");
                 tests.push(TestCase {
                     name: format!(

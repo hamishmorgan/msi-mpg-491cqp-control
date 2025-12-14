@@ -696,8 +696,7 @@ fn protocol_value_to_any_value(value: ProtocolValue, spec: &ValueSpec) -> AnyVal
         (ProtocolValue::Integer(v), ValueSpec::Bounded { min, max }) => {
             AnyValue::Bounded(BoundedValue::new_clamped(v, *min, *max))
         }
-        (ProtocolValue::Integer(v), ValueSpec::Enum { values, names })
-        | (ProtocolValue::Integer(v), ValueSpec::EnumWithDisabled { values, names, .. }) => {
+        (ProtocolValue::Integer(v), ValueSpec::Enum { values, names }) => {
             AnyValue::Enum(EnumValue::new_unchecked(v, values, names))
         }
         (ProtocolValue::Integer(v), _) => {

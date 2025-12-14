@@ -38,15 +38,6 @@ pub enum ValueSpec {
         names: &'static [&'static str],
     },
 
-    // TODO. Disabledness should be handled in a different layer. Disabled doesn't change the value in any way. It just means it cannot currently be modified and/or is not applied in the current state.
-    /// Enumeration with some values disabled (shown but not selectable in UI)
-    EnumWithDisabled {
-        values: &'static [u16],
-        names: &'static [&'static str],
-        /// Indices of values that should be shown but not selectable
-        disabled_indices: &'static [usize],
-    },
-
     /// Boolean on/off (wire: 0 or 1)
     Boolean,
 
@@ -81,7 +72,7 @@ impl ValueSpec {
                 Ok(AnyValue::Bounded(b))
             }
 
-            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => {
+            Self::Enum { values, names } => {
                 let e = EnumValue::from_wire_enum(bytes, values, names)?;
                 Ok(AnyValue::Enum(e))
             }
@@ -119,7 +110,7 @@ impl ValueSpec {
 
             Self::Base208 => {
                 // Decode using base208 encoding
-                match crate::encoding::base208::decode(bytes) {
+                match crate::protocol::encoding::base208::decode(bytes) {
                     Ok(v) => Ok(AnyValue::Bounded(BoundedValue::new_clamped(
                         v.min(u16::MAX as u64) as u16,
                         0,
@@ -143,11 +134,7 @@ impl ValueSpec {
         let mut buf = [0u8; 64];
 
         match self {
-            Self::Percentage
-            | Self::Bounded { .. }
-            | Self::Enum { .. }
-            | Self::EnumWithDisabled { .. }
-            | Self::Boolean => {
+            Self::Percentage | Self::Bounded { .. } | Self::Enum { .. } | Self::Boolean => {
                 let wire_value = match self {
                     Self::Boolean => {
                         if value != 0 {
@@ -207,25 +194,6 @@ impl ValueSpec {
                 }
             }
 
-            Self::EnumWithDisabled {
-                values,
-                disabled_indices,
-                ..
-            } => {
-                if let Some(idx) = values.iter().position(|&v| v == value) {
-                    if disabled_indices.contains(&idx) {
-                        Err(format!("value {} is disabled", value))
-                    } else {
-                        Ok(())
-                    }
-                } else {
-                    Err(format!(
-                        "value {} not in allowed values {:?}",
-                        value, values
-                    ))
-                }
-            }
-
             Self::Boolean => {
                 if value > 1 {
                     Err(format!("boolean value must be 0 or 1, got {}", value))
@@ -251,7 +219,6 @@ impl ValueSpec {
             Self::Percentage
                 | Self::Bounded { .. }
                 | Self::Enum { .. }
-                | Self::EnumWithDisabled { .. }
                 | Self::Boolean
                 | Self::Base208
         )
@@ -259,7 +226,7 @@ impl ValueSpec {
 
     /// Check if this spec represents an enumeration
     pub fn is_enum(&self) -> bool {
-        matches!(self, Self::Enum { .. } | Self::EnumWithDisabled { .. })
+        matches!(self, Self::Enum { .. })
     }
 
     /// Check if this spec represents a string type
@@ -297,7 +264,7 @@ impl ValueSpec {
     /// Get enum values if applicable
     pub fn enum_values(&self) -> Option<&'static [u16]> {
         match self {
-            Self::Enum { values, .. } | Self::EnumWithDisabled { values, .. } => Some(values),
+            Self::Enum { values, .. } => Some(values),
             _ => None,
         }
     }
@@ -305,7 +272,7 @@ impl ValueSpec {
     /// Get enum names if applicable
     pub fn enum_names(&self) -> Option<&'static [&'static str]> {
         match self {
-            Self::Enum { names, .. } | Self::EnumWithDisabled { names, .. } => Some(names),
+            Self::Enum { names, .. } => Some(names),
             _ => None,
         }
     }
@@ -313,7 +280,7 @@ impl ValueSpec {
     /// Get the name for an enum value
     pub fn enum_name(&self, value: u16) -> Option<&'static str> {
         match self {
-            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => values
+            Self::Enum { values, names } => values
                 .iter()
                 .position(|&v| v == value)
                 .and_then(|i| names.get(i).copied()),
@@ -331,7 +298,7 @@ impl ValueSpec {
         match self {
             Self::Percentage => format!("{}%", value),
             Self::Boolean => if value != 0 { "On" } else { "Off" }.to_string(),
-            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => values
+            Self::Enum { values, names } => values
                 .iter()
                 .position(|&v| v == value)
                 .and_then(|i| names.get(i))
@@ -347,32 +314,6 @@ impl ValueSpec {
             Self::Boolean => InputKind::Boolean,
             Self::Percentage => InputKind::Percentage,
             _ => InputKind::Integer,
-        }
-    }
-
-    /// Check if a specific enum index is disabled (for UI)
-    pub fn is_index_disabled(&self, index: usize) -> bool {
-        match self {
-            Self::EnumWithDisabled {
-                disabled_indices, ..
-            } => disabled_indices.contains(&index),
-            _ => false,
-        }
-    }
-
-    /// Check if a specific enum value is disabled (for UI)
-    pub fn is_value_disabled(&self, value: u16) -> bool {
-        match self {
-            Self::EnumWithDisabled {
-                values,
-                disabled_indices,
-                ..
-            } => values
-                .iter()
-                .position(|&v| v == value)
-                .map(|idx| disabled_indices.contains(&idx))
-                .unwrap_or(false),
-            _ => false,
         }
     }
 }
@@ -509,19 +450,6 @@ mod tests {
     }
 
     #[test]
-    fn decode_enum_with_disabled() {
-        static VALUES: &[u16] = &[0, 1, 2];
-        static NAMES: &[&str] = &["Off", "On", "Auto"];
-        let spec = ValueSpec::EnumWithDisabled {
-            values: VALUES,
-            names: NAMES,
-            disabled_indices: &[2],
-        };
-        let result = spec.decode(b"001").unwrap();
-        assert_eq!(result.as_text(), "On");
-    }
-
-    #[test]
     fn encode_u16_bounded() {
         let spec = ValueSpec::Bounded { min: 10, max: 100 };
         assert!(spec.encode_u16(50).is_some());
@@ -581,20 +509,6 @@ mod tests {
     }
 
     #[test]
-    fn validate_enum_with_disabled() {
-        static VALUES: &[u16] = &[0, 1, 2];
-        static NAMES: &[&str] = &["Off", "On", "Auto"];
-        let spec = ValueSpec::EnumWithDisabled {
-            values: VALUES,
-            names: NAMES,
-            disabled_indices: &[2],
-        };
-        assert!(spec.validate(1).is_ok());
-        assert!(spec.validate(2).is_err()); // disabled
-        assert!(spec.validate(99).is_err()); // not in values
-    }
-
-    #[test]
     fn validate_triple() {
         let spec = ValueSpec::Triple { min: 0, max: 100 };
         assert!(spec.validate(50).is_err()); // can't validate single value
@@ -635,14 +549,6 @@ mod tests {
             ValueSpec::Enum {
                 values: VALUES,
                 names: NAMES
-            }
-            .is_enum()
-        );
-        assert!(
-            ValueSpec::EnumWithDisabled {
-                values: VALUES,
-                names: NAMES,
-                disabled_indices: &[]
             }
             .is_enum()
         );
@@ -744,44 +650,5 @@ mod tests {
             ValueSpec::Bounded { min: 0, max: 10 }.input_kind(),
             InputKind::Integer
         ));
-    }
-
-    #[test]
-    fn is_index_disabled() {
-        static VALUES: &[u16] = &[0, 1, 2];
-        static NAMES: &[&str] = &["Off", "On", "Auto"];
-        let spec = ValueSpec::EnumWithDisabled {
-            values: VALUES,
-            names: NAMES,
-            disabled_indices: &[2],
-        };
-        assert!(!spec.is_index_disabled(0));
-        assert!(!spec.is_index_disabled(1));
-        assert!(spec.is_index_disabled(2));
-
-        // Non-disabled enum returns false
-        let spec = ValueSpec::Enum {
-            values: VALUES,
-            names: NAMES,
-        };
-        assert!(!spec.is_index_disabled(2));
-    }
-
-    #[test]
-    fn is_value_disabled() {
-        static VALUES: &[u16] = &[0, 1, 2];
-        static NAMES: &[&str] = &["Off", "On", "Auto"];
-        let spec = ValueSpec::EnumWithDisabled {
-            values: VALUES,
-            names: NAMES,
-            disabled_indices: &[2],
-        };
-        assert!(!spec.is_value_disabled(0));
-        assert!(!spec.is_value_disabled(1));
-        assert!(spec.is_value_disabled(2));
-        assert!(!spec.is_value_disabled(99)); // not in values
-
-        // Non-disabled enum returns false
-        assert!(!ValueSpec::Percentage.is_value_disabled(50));
     }
 }

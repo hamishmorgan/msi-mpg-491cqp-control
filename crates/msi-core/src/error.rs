@@ -22,9 +22,9 @@ use thiserror::Error;
 
 // Re-export subsystem errors for convenience
 pub use crate::device::DeviceError;
-pub use crate::encoding::EncodingError;
 pub use crate::features::{FeatureError, InputError};
 pub use crate::protocol::ProtocolError;
+pub use crate::protocol::encoding::EncodingError;
 
 /// Result type for monitor operations
 pub type Result<T> = std::result::Result<T, Error>;
@@ -103,8 +103,8 @@ impl From<std::num::ParseIntError> for Error {
 }
 
 // Allow EncodingError to convert directly to top-level Error via Protocol
-impl From<crate::encoding::EncodingError> for Error {
-    fn from(e: crate::encoding::EncodingError) -> Self {
+impl From<crate::protocol::encoding::EncodingError> for Error {
+    fn from(e: crate::protocol::encoding::EncodingError) -> Self {
         Self::Protocol(ProtocolError::Encoding(e))
     }
 }
