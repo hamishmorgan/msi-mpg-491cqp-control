@@ -197,10 +197,17 @@ impl HidDevice {
                 Err(DeviceError::Timeout(timeout))
             }
             Ok(bytes_read) => {
+                // `read_timeout` fills the full wire buffer (report ID + payload).
+                // The returned `bytes_read` includes the report ID byte, so convert it
+                // to a payload length before slicing into the payload.
+                let payload_bytes_read = bytes_read.saturating_sub(1).min(N);
+                let preview_len = payload_bytes_read.min(20);
                 tracing::debug!(
-                    "Received {} bytes: {}",
+                    "Received {} bytes (report_id=0x{:02X}, payload {}): {}",
                     bytes_read,
-                    String::from_utf8_lossy(&response.payload()[..bytes_read.min(20)])
+                    response.report_id(),
+                    payload_bytes_read,
+                    String::from_utf8_lossy(&response.payload()[..preview_len])
                 );
                 Ok(response)
             }
