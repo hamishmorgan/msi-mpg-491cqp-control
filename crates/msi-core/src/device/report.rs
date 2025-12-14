@@ -150,51 +150,6 @@ impl<const N: usize> Default for Report<N> {
     }
 }
 
-impl<const N: usize> std::ops::Index<usize> for Report<N> {
-    type Output = u8;
-
-    /// Index into the payload (not the wire format)
-    fn index(&self, index: usize) -> &Self::Output {
-        &self.payload[index]
-    }
-}
-
-impl<const N: usize> std::ops::Index<std::ops::Range<usize>> for Report<N> {
-    type Output = [u8];
-
-    /// Index into the payload (not the wire format)
-    fn index(&self, range: std::ops::Range<usize>) -> &Self::Output {
-        &self.payload[range]
-    }
-}
-
-impl<const N: usize> std::ops::Index<std::ops::RangeFrom<usize>> for Report<N> {
-    type Output = [u8];
-
-    /// Index into the payload (not the wire format)
-    fn index(&self, range: std::ops::RangeFrom<usize>) -> &Self::Output {
-        &self.payload[range]
-    }
-}
-
-impl<const N: usize> std::ops::Index<std::ops::RangeTo<usize>> for Report<N> {
-    type Output = [u8];
-
-    /// Index into the payload (not the wire format)
-    fn index(&self, range: std::ops::RangeTo<usize>) -> &Self::Output {
-        &self.payload[range]
-    }
-}
-
-impl<const N: usize> std::ops::Index<std::ops::RangeFull> for Report<N> {
-    type Output = [u8];
-
-    /// Index into the payload (not the wire format)
-    fn index(&self, _: std::ops::RangeFull) -> &Self::Output {
-        &self.payload
-    }
-}
-
 /// Builder for constructing HID reports
 ///
 /// Tracks the current write position and allows sequential writes to the payload.
@@ -213,8 +168,8 @@ impl<const N: usize> std::ops::Index<std::ops::RangeFull> for Report<N> {
 ///     .build();
 ///
 /// assert_eq!(report.report_id(), 0x01);
-/// assert_eq!(&report[0..2], b"58");  // Payload starts at index 0
-/// assert_eq!(&report[2..7], b"00400");
+/// assert_eq!(&report.payload()[0..2], b"58");
+/// assert_eq!(&report.payload()[2..7], b"00400");
 /// ```
 #[derive(Debug)]
 pub struct ReportBuilder<const N: usize> {
@@ -335,37 +290,6 @@ mod tests {
     }
 
     #[test]
-    fn test_report_index_usize() {
-        let r: TestReport = Report::builder().write_byte(0xAB).build();
-        // Indexing accesses payload, not wire format
-        assert_eq!(r[0], 0xAB);
-    }
-
-    #[test]
-    fn test_report_index_range() {
-        let r: TestReport = Report::builder().write_bytes(b"hello").build();
-        assert_eq!(&r[0..5], b"hello");
-    }
-
-    #[test]
-    fn test_report_index_range_from() {
-        let r: TestReport = Report::builder().write_bytes(b"abc").build();
-        assert!(r[1..].starts_with(b"bc"));
-    }
-
-    #[test]
-    fn test_report_index_range_to() {
-        let r: TestReport = Report::builder().write_bytes(b"xyz").build();
-        assert_eq!(&r[..3], b"xyz");
-    }
-
-    #[test]
-    fn test_report_index_range_full() {
-        let r = TestReport::new();
-        assert_eq!(r[..].len(), TEST_PAYLOAD_SIZE);
-    }
-
-    #[test]
     fn test_report_clone_copy() {
         let r1: TestReport = Report::builder().report_id(0x01).write_byte(0x99).build();
         let r2 = r1; // Copy
@@ -442,7 +366,7 @@ mod tests {
             .build();
         assert_eq!(small.payload_size(), 8);
         assert_eq!(small.wire_size(), 9);
-        assert_eq!(&small[..5], b"hello");
+        assert_eq!(&small.payload()[..5], b"hello");
 
         // Large payload
         let large: Report<128> = Report::builder()
@@ -451,7 +375,7 @@ mod tests {
             .build();
         assert_eq!(large.payload_size(), 128);
         assert_eq!(large.wire_size(), 129);
-        assert_eq!(&large[..4], b"test");
+        assert_eq!(&large.payload()[..4], b"test");
     }
 
     #[test]
@@ -477,11 +401,11 @@ mod tests {
             .build();
 
         assert_eq!(report.report_id(), 0x01);
-        // Payload indexing starts at 0
-        assert_eq!(&report[0..2], b"58");
-        assert_eq!(&report[2..7], b"00400");
-        assert_eq!(report[7], b'\r');
-        assert_eq!(report[8], 0);
+        // Access payload via explicit method
+        assert_eq!(&report.payload()[0..2], b"58");
+        assert_eq!(&report.payload()[2..7], b"00400");
+        assert_eq!(report.payload()[7], b'\r');
+        assert_eq!(report.payload()[8], 0);
     }
 
     #[test]

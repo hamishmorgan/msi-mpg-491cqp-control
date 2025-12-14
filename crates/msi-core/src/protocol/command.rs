@@ -41,9 +41,9 @@ pub type MsiReport = Report<PAYLOAD_SIZE>;
 /// # use msi_core::features::FeatureCode;
 /// let report = build_get_command(FeatureCode::BRIGHTNESS);
 /// assert_eq!(report.report_id(), 0x01);
-/// assert_eq!(&report[0..2], b"58");     // GET prefix (payload index)
-/// assert_eq!(&report[2..7], b"00400");  // Feature code
-/// assert_eq!(report[7], b'\r');         // Terminator
+/// assert_eq!(&report.payload()[0..2], b"58");     // GET prefix
+/// assert_eq!(&report.payload()[2..7], b"00400");  // Feature code
+/// assert_eq!(report.payload()[7], b'\r');         // Terminator
 /// ```
 pub fn build_get_command(feature: FeatureCode) -> MsiReport {
     let report = MsiReport::builder()
@@ -73,10 +73,10 @@ pub fn build_get_command(feature: FeatureCode) -> MsiReport {
 /// # use msi_core::features::FeatureCode;
 /// let report = build_set_command(FeatureCode::BRIGHTNESS, 75);
 /// assert_eq!(report.report_id(), 0x01);
-/// assert_eq!(&report[0..2], b"5b");     // SET prefix (payload index)
-/// assert_eq!(&report[2..7], b"00400");  // Feature code
-/// assert_eq!(&report[7..10], b"075");   // Value (3 digits)
-/// assert_eq!(report[10], b'\r');        // Terminator
+/// assert_eq!(&report.payload()[0..2], b"5b");     // SET prefix
+/// assert_eq!(&report.payload()[2..7], b"00400");  // Feature code
+/// assert_eq!(&report.payload()[7..10], b"075");   // Value (3 digits)
+/// assert_eq!(report.payload()[10], b'\r');        // Terminator
 /// ```
 pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
     // Composite features (FPS, crosshair, etc.) use 4-digit values (1000-3999)
@@ -128,7 +128,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
 ///     75,
 ///     &ValueSpec::Percentage
 /// ).unwrap();
-/// assert_eq!(&report[7..10], b"075"); // Value encoded as percentage (payload index)
+/// assert_eq!(&report.payload()[7..10], b"075"); // Value encoded as percentage
 /// ```
 pub fn build_set_command_with_spec(
     feature: FeatureCode,
@@ -173,12 +173,12 @@ mod tests {
 
         // Report ID is separate, payload indexing starts at 0
         assert_eq!(packet.report_id(), REPORT_ID);
-        assert_eq!(&packet[0..2], b"58"); // GET prefix
-        assert_eq!(&packet[2..7], b"00400"); // Feature code
-        assert_eq!(packet[7], b'\r'); // Terminator
+        assert_eq!(&packet.payload()[0..2], b"58"); // GET prefix
+        assert_eq!(&packet.payload()[2..7], b"00400"); // Feature code
+        assert_eq!(packet.payload()[7], b'\r'); // Terminator
 
         // Rest should be zero-padded
-        assert_eq!(packet[8], 0);
+        assert_eq!(packet.payload()[8], 0);
     }
 
     #[test]
@@ -186,24 +186,24 @@ mod tests {
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 75);
 
         assert_eq!(packet.report_id(), REPORT_ID);
-        assert_eq!(&packet[0..2], b"5b"); // SET prefix
-        assert_eq!(&packet[2..7], b"00400"); // Feature code
-        assert_eq!(&packet[7..10], b"075"); // Value (3 digits)
-        assert_eq!(packet[10], b'\r'); // Terminator
+        assert_eq!(&packet.payload()[0..2], b"5b"); // SET prefix
+        assert_eq!(&packet.payload()[2..7], b"00400"); // Feature code
+        assert_eq!(&packet.payload()[7..10], b"075"); // Value (3 digits)
+        assert_eq!(packet.payload()[10], b'\r'); // Terminator
 
         // Rest should be zero-padded
-        assert_eq!(packet[11], 0);
+        assert_eq!(packet.payload()[11], 0);
     }
 
     #[test]
     fn test_build_set_command_with_padding() {
         // Single digit value should be zero-padded
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 5);
-        assert_eq!(&packet[7..10], b"005");
+        assert_eq!(&packet.payload()[7..10], b"005");
 
         // Three digit value
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 100);
-        assert_eq!(&packet[7..10], b"100");
+        assert_eq!(&packet.payload()[7..10], b"100");
     }
 
     #[test]
@@ -211,10 +211,10 @@ mod tests {
         // KVM mode = 1 (Upstream)
         let packet = build_set_command(FeatureCode::KVM_MODE, 1);
 
-        assert_eq!(&packet[0..2], b"5b");
-        assert_eq!(&packet[2..7], b"008>0"); // Special char > = 0x3E
-        assert_eq!(&packet[7..10], b"001");
-        assert_eq!(packet[10], b'\r');
+        assert_eq!(&packet.payload()[0..2], b"5b");
+        assert_eq!(&packet.payload()[2..7], b"008>0"); // Special char > = 0x3E
+        assert_eq!(&packet.payload()[7..10], b"001");
+        assert_eq!(packet.payload()[10], b'\r');
     }
 
     #[test]
@@ -222,21 +222,21 @@ mod tests {
         // Values >= 1000 use 4-digit formatting (composite features)
         let packet = build_set_command(FeatureCode::GAME_TIMER, 3001);
 
-        assert_eq!(&packet[0..2], b"5b");
-        assert_eq!(&packet[2..7], b"00260"); // Game timer code
-        assert_eq!(&packet[7..11], b"3001"); // 4-digit value
-        assert_eq!(packet[11], b'\r');
+        assert_eq!(&packet.payload()[0..2], b"5b");
+        assert_eq!(&packet.payload()[2..7], b"00260"); // Game timer code
+        assert_eq!(&packet.payload()[7..11], b"3001"); // 4-digit value
+        assert_eq!(packet.payload()[11], b'\r');
     }
 
     #[test]
     fn test_build_set_command_boundary_values() {
         // Value at boundary (999 - should use 3 digits)
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 999);
-        assert_eq!(&packet[7..10], b"999");
+        assert_eq!(&packet.payload()[7..10], b"999");
 
         // Value just above boundary (1000 - should use 4 digits)
         let packet2 = build_set_command(FeatureCode::GAME_TIMER, 1000);
-        assert_eq!(&packet2[7..11], b"1000");
+        assert_eq!(&packet2.payload()[7..11], b"1000");
     }
 
     // ========================================================================
@@ -250,10 +250,10 @@ mod tests {
                 .unwrap();
 
         assert_eq!(packet.report_id(), REPORT_ID);
-        assert_eq!(&packet[0..2], b"5b");
-        assert_eq!(&packet[2..7], b"00400");
-        assert_eq!(&packet[7..10], b"075");
-        assert_eq!(packet[10], b'\r');
+        assert_eq!(&packet.payload()[0..2], b"5b");
+        assert_eq!(&packet.payload()[2..7], b"00400");
+        assert_eq!(&packet.payload()[7..10], b"075");
+        assert_eq!(packet.payload()[10], b'\r');
     }
 
     #[test]
@@ -264,10 +264,10 @@ mod tests {
                 .unwrap();
 
         assert_eq!(packet.report_id(), REPORT_ID);
-        assert_eq!(&packet[0..2], b"5b");
-        assert_eq!(&packet[2..7], b"00140");
-        assert_eq!(&packet[7..10], &[0x30, 0x30, 0x9B]);
-        assert_eq!(packet[10], b'\r');
+        assert_eq!(&packet.payload()[0..2], b"5b");
+        assert_eq!(&packet.payload()[2..7], b"00140");
+        assert_eq!(&packet.payload()[7..10], &[0x30, 0x30, 0x9B]);
+        assert_eq!(packet.payload()[10], b'\r');
     }
 
     #[test]
@@ -291,6 +291,6 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(&packet[7..11], b"3661");
+        assert_eq!(&packet.payload()[7..11], b"3661");
     }
 }
