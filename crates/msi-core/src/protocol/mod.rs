@@ -17,6 +17,7 @@ pub mod encoding;
 mod error;
 mod feature_code;
 pub mod response;
+pub mod value;
 
 pub use command::{
     MsiReport, PAYLOAD_SIZE, REPORT_ID, build_get_command, build_set_command,
@@ -26,3 +27,4 @@ pub use encoding::EncodingError;
 pub use error::ProtocolError;
 pub use feature_code::FeatureCode;
 pub use response::Response;
+pub use value::{BufferError, ByteBuffer, ChecksummedString, MAX_PAYLOAD_LEN, ProtocolValue};

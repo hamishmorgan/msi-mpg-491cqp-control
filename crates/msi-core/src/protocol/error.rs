@@ -1,6 +1,6 @@
 //! Protocol-level error types for command/response handling
 
-use crate::encoding::EncodingError;
+use super::encoding::EncodingError;
 use thiserror::Error;
 
 /// Errors from protocol-level operations (commands, responses)
