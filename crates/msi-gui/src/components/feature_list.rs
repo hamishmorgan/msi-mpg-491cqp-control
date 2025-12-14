@@ -1,7 +1,7 @@
 //! Feature list rendering
 
 use crate::components::{CompositeFeatureGroup, FeatureRow};
-use crate::controls::control_metadata_from_constraint;
+use crate::controls::control_metadata_from_spec;
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, IoCommand};
 use dioxus::prelude::*;
@@ -153,7 +153,7 @@ fn render_regular_feature(
     mut debouncer: Signal<Debouncer>,
     cmd_tx: Signal<Sender<IoCommand>>,
 ) -> Element {
-    let meta = control_metadata_from_constraint(&feature.spec);
+    let meta = control_metadata_from_spec(&feature.spec);
     let fname = feature.name.to_string();
     let fdisplay = feature.display_name.to_string();
     let fdesc = feature.description.to_string();

@@ -14,7 +14,7 @@ fn format_spec_constraint(spec: &ValueSpec, read_only: bool) -> String {
     match spec {
         ValueSpec::Percentage => "0..100".to_string(),
         ValueSpec::Bounded { min, max } => format!("{}..{}", min, max),
-        ValueSpec::Enum { values, names } | ValueSpec::EnumWithDisabled { values, names, .. } => {
+        ValueSpec::Enum { values, names } => {
             let pairs: Vec<String> = values
                 .iter()
                 .zip(names.iter())

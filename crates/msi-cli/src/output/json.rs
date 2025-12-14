@@ -14,13 +14,6 @@ fn spec_to_json(spec: &ValueSpec) -> serde_json::Value {
         ValueSpec::Enum { values, names } => {
             json!({"type": "enum", "values": values, "names": names})
         }
-        ValueSpec::EnumWithDisabled {
-            values,
-            names,
-            disabled_indices,
-        } => {
-            json!({"type": "enum", "values": values, "names": names, "disabled_indices": disabled_indices})
-        }
         ValueSpec::String => json!({"type": "string"}),
         ValueSpec::ChecksummedString => json!({"type": "checksummed_string"}),
         ValueSpec::Triple { min, max } => json!({"type": "triple", "min": min, "max": max}),

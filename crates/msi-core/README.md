@@ -145,7 +145,7 @@ match &feature.spec {
     ValueSpec::Bounded { min, max } => {
         println!("Range: {} to {}", min, max);
     }
-    ValueSpec::Enum { values, names } | ValueSpec::EnumWithDisabled { values, names, .. } => {
+    ValueSpec::Enum { values, names } => {
         for (val, name) in values.iter().zip(names.iter()) {
             println!("{} = {}", name, val);
         }

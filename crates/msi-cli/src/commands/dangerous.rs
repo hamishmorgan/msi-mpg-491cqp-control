@@ -564,15 +564,15 @@ fn print_raw_response_human(raw: &[u8], requested_code: u32) {
             // Try BCD-ASCII decoding (each byte - 0x30 = nibble)
             let decoded_result: Option<u32> = if let Ok(array) = <&[u8; 2]>::try_from(payload_bytes)
             {
-                msi_core::encoding::bcd_ascii::decode_u8(array)
+                msi_core::protocol::encoding::bcd_ascii::decode_u8(array)
                     .ok()
                     .map(|v| v as u32)
             } else if let Ok(array) = <&[u8; 4]>::try_from(payload_bytes) {
-                msi_core::encoding::bcd_ascii::decode_u16(array)
+                msi_core::protocol::encoding::bcd_ascii::decode_u16(array)
                     .ok()
                     .map(|v| v as u32)
             } else if let Ok(array) = <&[u8; 8]>::try_from(payload_bytes) {
-                msi_core::encoding::bcd_ascii::decode_u32(array).ok()
+                msi_core::protocol::encoding::bcd_ascii::decode_u32(array).ok()
             } else {
                 // Variable length - decode manually (allow extended bytes like 0x9B)
                 let mut result = 0u32;

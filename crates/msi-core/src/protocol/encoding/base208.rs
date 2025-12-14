@@ -32,7 +32,7 @@
 //! # Examples
 //!
 //! ```
-//! use msi_core::encoding::base208;
+//! use msi_core::protocol::encoding::base208;
 //!
 //! // Decode model ID "00\x85" (MD272QP)
 //! // '\x85' = 0x85, 0x85 - 0x30 = 0x55 = 85
@@ -165,7 +165,7 @@ impl TryFrom<u8> for Digit {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208::{self, Digit};
+/// use msi_core::protocol::encoding::base208::{self, Digit};
 ///
 /// assert_eq!(base208::encode_digit(Digit::try_new(0).unwrap()), 0x30);
 /// assert_eq!(base208::encode_digit(Digit::try_new(85).unwrap()), 0x85);
@@ -185,7 +185,7 @@ pub const fn encode_digit(digit: Digit) -> u8 {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// assert_eq!(base208::decode_digit(0x30).unwrap().value(), 0);
 /// assert_eq!(base208::decode_digit(0x85).unwrap().value(), 85);
@@ -221,7 +221,7 @@ pub fn decode_digit(byte: u8) -> Result<Digit> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// // Single digit
 /// assert_eq!(base208::decode(b"0").unwrap(), 0);
@@ -283,7 +283,7 @@ pub fn decode(bytes: &[u8]) -> Result<u64> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// // Fixed width (3 digits, like p140)
 /// assert_eq!(base208::encode(0, 3), b"000");
@@ -335,7 +335,7 @@ pub fn encode(value: u64, min_width: usize) -> Vec<u8> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// let encoded: [u8; 3] = base208::encode_fixed(85);
 /// assert_eq!(&encoded, b"00\x85");
@@ -364,7 +364,7 @@ pub fn encode_fixed<const N: usize>(value: u64) -> [u8; N] {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// // Fits in 3 digits
 /// let encoded: Option<[u8; 3]> = base208::try_encode_fixed(85);
@@ -400,7 +400,7 @@ pub fn try_encode_fixed<const N: usize>(value: u64) -> Option<[u8; N]> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// assert_eq!(base208::decode_fixed(b"001").unwrap(), 1);
 /// assert_eq!(base208::decode_fixed(b"00\x85").unwrap(), 85);
@@ -420,7 +420,7 @@ pub fn decode_fixed<const N: usize>(bytes: &[u8; N]) -> Result<u64> {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// assert!(base208::is_valid_byte(0x30));  // '0'
 /// assert!(base208::is_valid_byte(0x85));
@@ -441,7 +441,7 @@ pub const fn is_valid_byte(byte: u8) -> bool {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// assert!(base208::is_valid(b"001"));
 /// assert!(base208::is_valid(b"00\x85"));
@@ -459,7 +459,7 @@ pub fn is_valid(bytes: &[u8]) -> bool {
 /// # Examples
 ///
 /// ```
-/// use msi_core::encoding::base208;
+/// use msi_core::protocol::encoding::base208;
 ///
 /// assert_eq!(base208::max_value(1), 207);
 /// assert_eq!(base208::max_value(2), 43263);
