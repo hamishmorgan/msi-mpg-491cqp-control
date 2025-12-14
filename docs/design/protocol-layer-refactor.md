@@ -345,12 +345,15 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 
 **FeatureCode moves to protocol**. Features re-exports and adds named constants.
 
+**encoding/ module moves to protocol/encoding/**. Contains bcd_ascii, base208.
+
 **Tests**: Create new tests for WireEncoding. Old tests remain until Phase 3+.
 
 ### Phase 2: MsiProtocol Session
 1. Create `protocol/msi.rs` with get/set methods
 2. Encapsulate command building and response parsing
 3. Handle device I/O internally
+4. `command.rs` and `response.rs` become internal to MsiProtocol (not public API)
 
 ### Phase 3: Update MonitorSession
 1. Use MsiProtocol instead of direct HidDevice
@@ -361,6 +364,7 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 1. Split ValueSpec into WireEncoding ref + Constraint + ValueKind
 2. Update Feature definitions
 3. Clean up features/values/
+4. Remove `WireCodec` trait (replaced by WireEncoding + ProtocolValue)
 
 ## Open Questions
 
@@ -431,6 +435,8 @@ protocol/                       ← Encoding + wire format + I/O
     ├── wire_encoding.rs        ← WireEncoding enum
     ├── value.rs                ← ProtocolValue, ByteBuffer, ChecksummedString
     ├── error.rs                ← Error, EncodeError, DecodeError
+    ├── command.rs              ← (existing, internal to MsiProtocol)
+    ├── response.rs             ← (existing, internal to MsiProtocol)
     └── msi.rs                  ← MsiProtocol struct
     ↓
 features/                       ← Feature definitions, codes, constraints
