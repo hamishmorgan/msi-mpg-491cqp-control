@@ -1,8 +1,6 @@
 //! Enumerated value type with named values
 
 use super::DecodeError;
-#[allow(deprecated)]
-use super::WireCodec;
 
 /// An enumerated value with named options.
 ///
@@ -80,6 +78,16 @@ impl EnumValue {
         self.names
     }
 
+    /// Get a text representation of this value
+    ///
+    /// Returns the human-readable name if known, otherwise "Unknown(value)".
+    pub fn as_text(&self) -> String {
+        match self.name() {
+            Some(name) => name.to_string(),
+            None => format!("Unknown({})", self.value),
+        }
+    }
+
     /// Decode from wire bytes with specific enum definition
     pub fn from_wire_enum(
         bytes: &[u8],
@@ -94,41 +102,6 @@ impl EnumValue {
 
         // Accept even if not in allowed list (for robustness)
         Ok(Self::new_unchecked(v, values, names))
-    }
-}
-
-#[allow(deprecated)]
-impl WireCodec for EnumValue {
-    fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
-        // Without enum context, treat as arbitrary value
-        static EMPTY_VALUES: &[u16] = &[];
-        static EMPTY_NAMES: &[&str] = &[];
-        Self::from_wire_enum(bytes, EMPTY_VALUES, EMPTY_NAMES)
-    }
-
-    fn to_wire(&self) -> Vec<u8> {
-        format!("{:03}", self.value).into_bytes()
-    }
-
-    fn as_text(&self) -> String {
-        match self.name() {
-            Some(name) => name.to_string(),
-            None => format!("Unknown({})", self.value),
-        }
-    }
-
-    fn as_number(&self) -> Option<i64> {
-        Some(self.value as i64)
-    }
-
-    fn from_number(n: i64) -> Option<Self> {
-        if n >= 0 && n <= u16::MAX as i64 {
-            static EMPTY_VALUES: &[u16] = &[];
-            static EMPTY_NAMES: &[&str] = &[];
-            Some(Self::new_unchecked(n as u16, EMPTY_VALUES, EMPTY_NAMES))
-        } else {
-            None
-        }
     }
 }
 
@@ -168,31 +141,15 @@ mod tests {
     }
 
     #[test]
-    fn to_wire() {
-        let e = EnumValue::new(2, TEST_VALUES, TEST_NAMES).unwrap();
-        assert_eq!(e.to_wire(), b"002");
-    }
-
-    #[test]
-    fn as_text_known() {
+    fn name_known() {
         let e = EnumValue::new(1, TEST_VALUES, TEST_NAMES).unwrap();
-        assert_eq!(e.as_text(), "Upstream");
+        assert_eq!(e.name(), Some("Upstream"));
     }
 
     #[test]
-    fn as_text_unknown() {
+    fn name_unknown() {
         let e = EnumValue::new_unchecked(99, TEST_VALUES, TEST_NAMES);
-        assert_eq!(e.as_text(), "Unknown(99)");
-    }
-
-    #[test]
-    fn roundtrip() {
-        for &v in TEST_VALUES {
-            let e = EnumValue::new(v, TEST_VALUES, TEST_NAMES).unwrap();
-            let wire = e.to_wire();
-            let decoded = EnumValue::from_wire_enum(&wire, TEST_VALUES, TEST_NAMES).unwrap();
-            assert_eq!(e.value(), decoded.value());
-        }
+        assert_eq!(e.name(), None);
     }
 
     // Additional tests for full coverage
@@ -225,36 +182,6 @@ mod tests {
     fn from_wire_with_padding() {
         let e = EnumValue::from_wire_enum(b"001\r\0", TEST_VALUES, TEST_NAMES).unwrap();
         assert_eq!(e.value(), 1);
-    }
-
-    #[test]
-    fn wire_codec_from_wire() {
-        // Tests the WireCodec trait impl's from_wire method
-        let e = EnumValue::from_wire(b"042").unwrap();
-        assert_eq!(e.value(), 42);
-        assert_eq!(e.name(), None); // No enum context
-    }
-
-    #[test]
-    fn wire_codec_as_number() {
-        let e = EnumValue::new(1, TEST_VALUES, TEST_NAMES).unwrap();
-        assert_eq!(e.as_number(), Some(1));
-    }
-
-    #[test]
-    fn wire_codec_from_number_valid() {
-        let e = EnumValue::from_number(42).unwrap();
-        assert_eq!(e.value(), 42);
-    }
-
-    #[test]
-    fn wire_codec_from_number_negative() {
-        assert!(EnumValue::from_number(-1).is_none());
-    }
-
-    #[test]
-    fn wire_codec_from_number_too_large() {
-        assert!(EnumValue::from_number(i64::MAX).is_none());
     }
 
     #[test]

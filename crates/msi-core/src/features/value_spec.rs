@@ -9,11 +9,10 @@
 //!
 //! This replaces the previous split between `Constraint` and `Encoding`.
 
-#[allow(deprecated)]
-use super::values::WireCodec;
 use super::values::{
     AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, RawBytes, Triple,
 };
+use crate::protocol::{ProtocolValue, WireEncoding};
 
 use super::InputKind;
 
@@ -135,30 +134,42 @@ impl ValueSpec {
     }
 
     /// Encode a value to wire bytes according to this spec
-    #[allow(deprecated)]
     pub fn encode(&self, value: &AnyValue) -> Option<Vec<u8>> {
         Some(value.to_wire())
     }
 
     /// Encode a u16 value to wire bytes
-    #[allow(deprecated)]
     pub fn encode_u16(&self, value: u16) -> Option<Vec<u8>> {
+        let mut buf = [0u8; 64];
+
         match self {
-            Self::Percentage => Some(BoundedValue::percentage(value.min(100) as u8).to_wire()),
-
-            Self::Bounded { min, max } => {
-                Some(BoundedValue::new_clamped(value, *min, *max).to_wire())
+            Self::Percentage
+            | Self::Bounded { .. }
+            | Self::Enum { .. }
+            | Self::EnumWithDisabled { .. }
+            | Self::Boolean => {
+                let wire_value = match self {
+                    Self::Boolean => {
+                        if value != 0 {
+                            1
+                        } else {
+                            0
+                        }
+                    }
+                    _ => value,
+                };
+                WireEncoding::Decimal
+                    .encode(&ProtocolValue::Integer(wire_value), &mut buf)
+                    .ok()
+                    .map(|len| buf[..len].to_vec())
             }
-
-            Self::Enum { values, names } | Self::EnumWithDisabled { values, names, .. } => {
-                Some(EnumValue::new_unchecked(value, values, names).to_wire())
-            }
-
-            Self::Boolean => Some(format!("{:03}", if value != 0 { 1 } else { 0 }).into_bytes()),
 
             Self::Triple { .. } => None, // Can't encode single u16 as triple
 
-            Self::Base208 => Some(crate::encoding::base208::encode(value as u64, 3).to_vec()),
+            Self::Base208 => WireEncoding::Base208
+                .encode(&ProtocolValue::Integer(value), &mut buf)
+                .ok()
+                .map(|len| buf[..len].to_vec()),
 
             Self::String | Self::ChecksummedString => None, // Can't encode u16 as string
 

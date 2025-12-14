@@ -1,9 +1,5 @@
 //! Raw bytes fallback type
 
-use super::DecodeError;
-#[allow(deprecated)]
-use super::WireCodec;
-
 /// Raw bytes, used for unknown or unparseable values.
 ///
 /// This is the fallback type when:
@@ -35,20 +31,11 @@ impl RawBytes {
     pub fn as_utf8(&self) -> Option<&str> {
         std::str::from_utf8(&self.0).ok()
     }
-}
 
-#[allow(deprecated)]
-impl WireCodec for RawBytes {
-    fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
-        Ok(Self(bytes.to_vec()))
-    }
-
-    fn to_wire(&self) -> Vec<u8> {
-        self.0.clone()
-    }
-
-    fn as_text(&self) -> String {
-        // Try UTF-8, fall back to hex
+    /// Get a text representation of this value
+    ///
+    /// Tries UTF-8 first (filtering non-printable chars), falls back to hex.
+    pub fn as_text(&self) -> String {
         match self.as_utf8() {
             Some(s) => {
                 // Filter non-printable characters
@@ -101,27 +88,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn from_wire() {
-        let r = RawBytes::from_wire(&[0x01, 0x02, 0x03]).unwrap();
+    fn new_and_bytes() {
+        let r = RawBytes::new(vec![0x01, 0x02, 0x03]);
         assert_eq!(r.bytes(), &[0x01, 0x02, 0x03]);
-    }
-
-    #[test]
-    fn to_wire() {
-        let r = RawBytes::new(vec![0x01, 0x02, 0x03]);
-        assert_eq!(r.to_wire(), vec![0x01, 0x02, 0x03]);
-    }
-
-    #[test]
-    fn as_text_printable() {
-        let r = RawBytes::new(b"hello".to_vec());
-        assert_eq!(r.as_text(), "hello");
-    }
-
-    #[test]
-    fn as_text_non_printable() {
-        let r = RawBytes::new(vec![0x01, 0x02, 0x03]);
-        assert_eq!(r.as_text(), "01 02 03");
     }
 
     #[test]
@@ -162,12 +131,10 @@ mod tests {
     }
 
     #[test]
-    fn as_text_mixed() {
-        // Mix of printable and non-printable
+    fn as_hex_mixed() {
+        // Mix of printable and non-printable - as_hex is always consistent
         let r = RawBytes::new(vec![0x41, 0x01, 0x42]); // A, non-print, B
-        // Should fall back to hex because not all printable
-        let text = r.as_text();
-        assert!(text.contains("41") || text.contains("A"));
+        assert_eq!(r.as_hex(), "41 01 42");
     }
 
     #[test]

@@ -1,8 +1,7 @@
 //! Type-erased value wrapper
 
-#[allow(deprecated)]
-use super::WireCodec;
 use super::{BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple};
+use crate::protocol::{ProtocolValue, WireEncoding};
 
 /// Type-erased value for dynamic dispatch at API boundaries.
 ///
@@ -32,7 +31,6 @@ pub enum AnyValue {
 
 impl AnyValue {
     /// Get the simple text representation (delegates to inner type)
-    #[allow(deprecated)]
     pub fn as_text(&self) -> String {
         match self {
             Self::Percentage(v) => format!("{}%", v.value()),
@@ -40,18 +38,17 @@ impl AnyValue {
             Self::Enum(v) => v.as_text(),
             Self::Boolean(v) => if *v { "On" } else { "Off" }.to_string(),
             Self::String(v) => v.clone(),
-            Self::Checksummed(v) => v.as_text(),
+            Self::Checksummed(v) => v.as_text().to_string(),
             Self::Triple(v) => v.as_text(),
             Self::Raw(v) => v.as_text(),
         }
     }
 
     /// Get numeric representation if applicable
-    #[allow(deprecated)]
     pub fn as_number(&self) -> Option<i64> {
         match self {
-            Self::Percentage(v) | Self::Bounded(v) => v.as_number(),
-            Self::Enum(v) => v.as_number(),
+            Self::Percentage(v) | Self::Bounded(v) => Some(v.value() as i64),
+            Self::Enum(v) => Some(v.value() as i64),
             Self::Boolean(v) => Some(if *v { 1 } else { 0 }),
             Self::String(_) => None,
             Self::Checksummed(_) => None,
@@ -114,16 +111,45 @@ impl AnyValue {
     }
 
     /// Encode to wire bytes
-    #[allow(deprecated)]
     pub fn to_wire(&self) -> Vec<u8> {
-        match self {
-            Self::Percentage(v) | Self::Bounded(v) => v.to_wire(),
-            Self::Enum(v) => v.to_wire(),
-            Self::Boolean(v) => format!("{:03}", if *v { 1 } else { 0 }).into_bytes(),
-            Self::String(v) => v.as_bytes().to_vec(),
-            Self::Checksummed(v) => v.to_wire(),
-            Self::Triple(v) => v.to_wire(),
-            Self::Raw(v) => v.to_wire(),
+        let mut buf = [0u8; 64];
+        let result = match self {
+            Self::Percentage(v) | Self::Bounded(v) => {
+                WireEncoding::Decimal.encode(&ProtocolValue::Integer(v.value()), &mut buf)
+            }
+            Self::Enum(v) => {
+                WireEncoding::Decimal.encode(&ProtocolValue::Integer(v.value()), &mut buf)
+            }
+            Self::Boolean(v) => {
+                let val = if *v { 1 } else { 0 };
+                WireEncoding::Decimal.encode(&ProtocolValue::Integer(val), &mut buf)
+            }
+            Self::String(v) => {
+                let bytes = v.as_bytes();
+                if bytes.len() <= buf.len() {
+                    buf[..bytes.len()].copy_from_slice(bytes);
+                    Ok(bytes.len())
+                } else {
+                    return v.as_bytes().to_vec();
+                }
+            }
+            Self::Checksummed(v) => {
+                let content = crate::protocol::ByteBuffer::new(v.as_text().as_bytes());
+                WireEncoding::ChecksummedString.encode(&ProtocolValue::String(content), &mut buf)
+            }
+            Self::Triple(v) => {
+                let (a, b, c) = v.components();
+                WireEncoding::Triple.encode(&ProtocolValue::Triple([a, b, c]), &mut buf)
+            }
+            Self::Raw(v) => {
+                // Raw passthrough
+                return v.bytes().to_vec();
+            }
+        };
+
+        match result {
+            Ok(len) => buf[..len].to_vec(),
+            Err(_) => Vec::new(),
         }
     }
 

@@ -1,8 +1,5 @@
 //! Checksummed string value type
 
-use super::DecodeError;
-#[allow(deprecated)]
-use super::WireCodec;
 use std::fmt;
 
 /// A string with an associated checksum byte.
@@ -104,26 +101,11 @@ impl ChecksummedString {
     pub fn into_string(self) -> String {
         self.content
     }
-}
 
-#[allow(deprecated)]
-impl WireCodec for ChecksummedString {
-    fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
-        Ok(Self::from_wire_bytes(bytes))
+    /// Get a text representation of this value (just the content)
+    pub fn as_text(&self) -> &str {
+        &self.content
     }
-
-    fn to_wire(&self) -> Vec<u8> {
-        let mut bytes = self.content.as_bytes().to_vec();
-        bytes.push(self.expected_checksum());
-        bytes
-    }
-
-    fn as_text(&self) -> String {
-        // Just return the content for basic text output
-        self.content.clone()
-    }
-
-    // No numeric representation for strings
 }
 
 impl fmt::Display for ChecksummedString {
@@ -180,12 +162,6 @@ mod tests {
     }
 
     #[test]
-    fn to_wire() {
-        let cs = ChecksummedString::from_content("hello".to_string());
-        assert_eq!(cs.to_wire(), b"hello\x14".to_vec());
-    }
-
-    #[test]
     fn display_valid() {
         let cs = ChecksummedString::from_content("hello".to_string());
         assert_eq!(format!("{}", cs), "hello [chk: 20 ✓]");
@@ -195,17 +171,6 @@ mod tests {
     fn display_invalid() {
         let cs = ChecksummedString::new("hello".to_string(), 0xFF);
         assert_eq!(format!("{}", cs), "hello [chk: 255 ✗]");
-    }
-
-    #[test]
-    fn roundtrip() {
-        for content in ["", "A", "hello", "FA8T034100037"] {
-            let cs = ChecksummedString::from_content(content.to_string());
-            let wire = cs.to_wire();
-            let decoded = ChecksummedString::from_wire_bytes(&wire);
-            assert_eq!(cs.as_str(), decoded.as_str());
-            assert!(decoded.is_valid());
-        }
     }
 
     #[test]
@@ -237,19 +202,6 @@ mod tests {
         let cs = ChecksummedString::from_content("test".to_string());
         let s: &str = cs.as_ref();
         assert_eq!(s, "test");
-    }
-
-    #[test]
-    fn wire_codec_from_wire() {
-        let cs = ChecksummedString::from_wire(b"ABC\x00").unwrap();
-        // Should strip null bytes from content
-        assert!(cs.as_str().contains('A'));
-    }
-
-    #[test]
-    fn wire_codec_as_text() {
-        let cs = ChecksummedString::from_content("hello".to_string());
-        assert_eq!(cs.as_text(), "hello");
     }
 
     #[test]
