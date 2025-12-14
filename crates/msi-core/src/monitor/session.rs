@@ -90,7 +90,7 @@ impl MonitorSession {
 
         // Get power status (0x100)
         let power_response = dev.send_command(&build_get_command(FeatureCode::POWER_STATUS))?;
-        let power_status = Response::parse(&power_response)?.value().ok_or(
+        let power_status = Response::parse(power_response.as_ref())?.value().ok_or(
             ProtocolError::UnexpectedResponseType {
                 expected: "Value",
                 got: "other",
@@ -99,11 +99,11 @@ impl MonitorSession {
 
         // Get UART version (string response)
         let uart_response = dev.send_command(&build_get_command(FeatureCode::UART_VERSION))?;
-        let uart_str = parse_string_response(&uart_response)?;
+        let uart_str = parse_string_response(uart_response.as_ref())?;
 
         // Get firmware version
         let fw_response = dev.send_command(&build_get_command(FeatureCode::FW_VERSION))?;
-        let fw_version = Response::parse(&fw_response)?.value().ok_or(
+        let fw_version = Response::parse(fw_response.as_ref())?.value().ok_or(
             ProtocolError::UnexpectedResponseType {
                 expected: "Value",
                 got: "other",
@@ -165,7 +165,7 @@ impl MonitorSession {
 
         let dev = self.device.lock();
         let response = dev.send_command(&build_get_command(code))?;
-        let parsed = Response::parse(&response)?;
+        let parsed = Response::parse(response.as_ref())?;
 
         let elapsed_ms = start.elapsed().as_millis();
 
@@ -304,7 +304,7 @@ impl MonitorSession {
 
         let dev = self.device.lock();
         let response = dev.send_command(&build_get_command(code))?;
-        let parsed = Response::parse_with_spec(&response, spec)?;
+        let parsed = Response::parse_with_spec(response.as_ref(), spec)?;
 
         let elapsed_ms = start.elapsed().as_millis();
 
@@ -391,7 +391,7 @@ impl MonitorSession {
 
         let dev = self.device.lock();
         let response = dev.send_command(&build_set_command(code, value))?;
-        let parsed = Response::parse(&response)?;
+        let parsed = Response::parse(response.as_ref())?;
 
         let elapsed_ms = start.elapsed().as_millis();
 
