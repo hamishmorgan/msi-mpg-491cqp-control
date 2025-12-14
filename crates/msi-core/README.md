@@ -17,7 +17,7 @@ This is the core library that powers the `msi-cli` CLI and `msi-gui` application
 
 The library is organized into four layers with clear separation of concerns:
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────┐
 │  monitor/        High-level API (MonitorSession)            │
 │                  • Device discovery & identification        │
