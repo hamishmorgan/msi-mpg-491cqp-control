@@ -566,29 +566,11 @@ body {
     gap: 12px;
 }
 
-/* Slider container for delta-from-default indicator */
+/* Slider container */
 .slider-container {
     position: relative;
     flex: 1;
     max-width: 300px;
-}
-
-/* Delta indicator - highlights region between current and default */
-.slider-container::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    height: 6px;
-    border-radius: 3px;
-    background: var(--accent-100);
-    pointer-events: none;
-    /* Position between current and default using min/max */
-    left: min(var(--current-pos, 50%), var(--default-pos, 50%));
-    width: calc(
-        max(var(--current-pos, 50%), var(--default-pos, 50%)) -
-        min(var(--current-pos, 50%), var(--default-pos, 50%))
-    );
 }
 
 .feature-control input[type="range"] {
@@ -597,9 +579,6 @@ body {
     -webkit-appearance: none;
     background: var(--gray-300);
     border-radius: 3px;
-    /* Ensure slider is above the delta indicator */
-    position: relative;
-    z-index: 1;
 }
 
 .feature-control input[type="range"]::-webkit-slider-thumb {
@@ -891,25 +870,4 @@ body {
 .btn-group-item:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-}
-
-/* Default value indicator - small dot below button */
-.btn-group-item.is-default {
-    position: relative;
-}
-
-.btn-group-item.is-default::after {
-    content: "";
-    position: absolute;
-    bottom: -4px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--cool-300);
-}
-
-.btn-group-item.is-default.selected::after {
-    background: var(--accent-300);
 }
