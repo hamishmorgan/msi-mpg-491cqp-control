@@ -2457,7 +2457,6 @@ dependencies = [
  "comfy-table",
  "hidparser",
  "msi-core",
- "serde",
  "serde_json",
  "tracing",
 ]
