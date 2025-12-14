@@ -1,8 +1,11 @@
-//! HID device wrapper for MSI monitors
+//! HID device wrapper
 //!
 //! This module provides low-level USB HID communication. It is intentionally
 //! unaware of the protocol or feature abstractions - it just sends and receives
 //! raw byte buffers.
+//!
+//! The `Report` type is generic over size since different HID devices use
+//! different report sizes.
 
 use super::{
     DeviceError, Info, ManufacturerName, ProductId, ProductName, Report, SerialNumber, VendorId,
@@ -128,7 +131,7 @@ impl HidDevice {
     /// let report = build_get_command(FeatureCode::BRIGHTNESS);
     /// let response = device.send_command(&report).unwrap();
     /// ```
-    pub fn send_command(&self, report: &Report) -> Result<Report> {
+    pub fn send_command<const N: usize>(&self, report: &Report<N>) -> Result<Report<N>> {
         self.send_command_with_timeout(report, DEFAULT_READ_TIMEOUT)
     }
 
@@ -139,7 +142,11 @@ impl HidDevice {
     /// - `Timeout` if no response received within specified duration
     /// - `Disconnected` if the device is no longer available
     /// - `Hid` for other USB HID communication failures
-    pub fn send_command_with_timeout(&self, report: &Report, timeout: Duration) -> Result<Report> {
+    pub fn send_command_with_timeout<const N: usize>(
+        &self,
+        report: &Report<N>,
+        timeout: Duration,
+    ) -> Result<Report<N>> {
         // Write report - this will fail with HidError if device is disconnected
         self.write_report(report)?;
 
@@ -150,7 +157,7 @@ impl HidDevice {
     /// Write a report to the device
     ///
     /// Converts HID errors to appropriate DeviceError variants.
-    fn write_report(&self, report: &Report) -> Result<()> {
+    fn write_report<const N: usize>(&self, report: &Report<N>) -> Result<()> {
         match self.device.write(report.as_bytes()) {
             Ok(_) => Ok(()),
             Err(e) => {
@@ -169,8 +176,11 @@ impl HidDevice {
     ///
     /// Returns `Timeout` if no data received within the specified duration.
     /// Returns `Disconnected` if the underlying HID error indicates disconnection.
-    pub fn read_response_with_timeout(&self, timeout: Duration) -> Result<Report> {
-        let mut response = Report::new();
+    pub fn read_response_with_timeout<const N: usize>(
+        &self,
+        timeout: Duration,
+    ) -> Result<Report<N>> {
+        let mut response = Report::<N>::new();
         let timeout_ms = timeout.as_millis() as i32;
 
         match self
