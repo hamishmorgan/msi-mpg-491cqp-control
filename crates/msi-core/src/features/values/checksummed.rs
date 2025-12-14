@@ -1,6 +1,8 @@
 //! Checksummed string value type
 
-use super::{DecodeError, WireCodec};
+use super::DecodeError;
+#[allow(deprecated)]
+use super::WireCodec;
 use std::fmt;
 
 /// A string with an associated checksum byte.
@@ -104,6 +106,7 @@ impl ChecksummedString {
     }
 }
 
+#[allow(deprecated)]
 impl WireCodec for ChecksummedString {
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
         Ok(Self::from_wire_bytes(bytes))

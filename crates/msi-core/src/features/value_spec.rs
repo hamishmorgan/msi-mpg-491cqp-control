@@ -9,8 +9,10 @@
 //!
 //! This replaces the previous split between `Constraint` and `Encoding`.
 
+#[allow(deprecated)]
+use super::values::WireCodec;
 use super::values::{
-    AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, RawBytes, Triple, WireCodec,
+    AnyValue, BoundedValue, ChecksummedString, DecodeError, EnumValue, RawBytes, Triple,
 };
 
 use super::InputKind;
@@ -133,11 +135,13 @@ impl ValueSpec {
     }
 
     /// Encode a value to wire bytes according to this spec
+    #[allow(deprecated)]
     pub fn encode(&self, value: &AnyValue) -> Option<Vec<u8>> {
         Some(value.to_wire())
     }
 
     /// Encode a u16 value to wire bytes
+    #[allow(deprecated)]
     pub fn encode_u16(&self, value: u16) -> Option<Vec<u8>> {
         match self {
             Self::Percentage => Some(BoundedValue::percentage(value.min(100) as u8).to_wire()),

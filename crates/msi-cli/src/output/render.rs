@@ -4,11 +4,14 @@
 //! The core library provides basic text representation via `as_text()`,
 //! but the CLI can render values with ANSI colors, checkmarks, etc.
 
-use msi_core::features::values::{AnyValue, WireCodec};
+use msi_core::features::values::AnyValue;
+#[allow(deprecated)]
+use msi_core::features::values::WireCodec;
 
 /// Format an AnyValue for CLI display
 ///
 /// Uses ANSI colors for rich terminal output when supported.
+#[allow(deprecated)]
 pub fn format_value(value: &AnyValue) -> String {
     match value {
         AnyValue::Percentage(p) => format!("{}%", p.value()),
@@ -44,6 +47,7 @@ fn format_triple(t: &msi_core::features::values::Triple) -> String {
 }
 
 /// Format an AnyValue for JSON output
+#[allow(deprecated)]
 pub fn format_value_for_json(value: &AnyValue) -> serde_json::Value {
     use serde_json::json;
 

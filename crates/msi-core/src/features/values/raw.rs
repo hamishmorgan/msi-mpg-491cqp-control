@@ -1,6 +1,8 @@
 //! Raw bytes fallback type
 
-use super::{DecodeError, WireCodec};
+use super::DecodeError;
+#[allow(deprecated)]
+use super::WireCodec;
 
 /// Raw bytes, used for unknown or unparseable values.
 ///
@@ -35,6 +37,7 @@ impl RawBytes {
     }
 }
 
+#[allow(deprecated)]
 impl WireCodec for RawBytes {
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
         Ok(Self(bytes.to_vec()))
