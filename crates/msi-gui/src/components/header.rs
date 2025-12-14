@@ -1,7 +1,7 @@
 //! Header component
 
 use super::HuePicker;
-use crate::icons::{MonitorCog, RefreshCw};
+use crate::icons::{MonitorCog, Moon, RefreshCw, Sun};
 use dioxus::prelude::*;
 
 /// Application header with title, monitor info, and refresh button
@@ -10,8 +10,10 @@ pub fn Header(
     monitor_info: Option<String>,
     is_refreshing: bool,
     hue_primary: u16,
+    is_dark: bool,
     on_refresh: EventHandler<()>,
     on_hue_change: EventHandler<u16>,
+    on_dark_mode_toggle: EventHandler<()>,
 ) -> Element {
     let reload_class = if is_refreshing {
         "icon-btn header-reload loading"
@@ -34,6 +36,19 @@ pub fn Header(
                 HuePicker {
                     hue: hue_primary,
                     on_change: on_hue_change,
+                }
+
+                button {
+                    class: "icon-btn theme-toggle",
+                    title: if is_dark { "Switch to light mode" } else { "Switch to dark mode" },
+                    onclick: move |_| {
+                        on_dark_mode_toggle.call(());
+                    },
+                    if is_dark {
+                        Sun { size: 18, stroke_width: 2 }
+                    } else {
+                        Moon { size: 18, stroke_width: 2 }
+                    }
                 }
 
                 button {

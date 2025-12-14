@@ -24,24 +24,37 @@
     --chroma-vivid: 0.16; /* Prominent accents */
     --chroma-bold: 0.2; /* Strong emphasis */
 
-    /* ===== STATIC COLORS - Fixed hues, not affected by theme ===== */
+    /* ===== LIGHTNESS SCALE - Light mode defaults ===== */
+    /* Primary scale lightness (structural elements, surfaces) */
+    --l-primary-50: 99%;
+    --l-primary-100: 97%;
+    --l-primary-150: 95%;
+    --l-primary-200: 92%;
+    --l-primary-300: 88%;
+    --l-primary-400: 82%;
+    --l-primary-500: 70%;
+    --l-primary-600: 55%;
+    --l-primary-700: 45%;
+    --l-primary-800: 35%;
+    --l-primary-900: 25%;
 
-    /* Error scale (red) */
-    --error-50: oklch(97% var(--chroma-muted) var(--hue-error));
-    --error-100: oklch(91% var(--chroma-subtle) var(--hue-error));
-    --error-500: oklch(58% var(--chroma-bold) var(--hue-error));
-    --error-600: oklch(50% var(--chroma-bold) var(--hue-error));
+    /* Accent scale lightness (interactive elements) */
+    --l-accent-50: 97%;
+    --l-accent-100: 93%;
+    --l-accent-200: 88%;
+    --l-accent-300: 80%;
+    --l-accent-400: 72%;
+    --l-accent-500: 64%;
+    --l-accent-600: 55%;
+    --l-accent-700: 48%;
+    --l-accent-800: 40%;
+    --l-accent-900: 30%;
 
-    /* Success (green) */
-    --success-500: oklch(60% var(--chroma-vivid) var(--hue-success));
-
-    /* Warning (orange) */
-    --warning-500: oklch(61% var(--chroma-vivid) var(--hue-warning));
-
-    /* RGB gain colors (color channel controls) */
-    --gain-red: oklch(58% var(--chroma-bold) var(--hue-red));
-    --gain-green: oklch(60% var(--chroma-vivid) var(--hue-green));
-    --gain-blue: oklch(58% var(--chroma-vivid) var(--hue-blue));
+    /* Semantic lightness (for status colors) */
+    --l-status-bg: 97%;
+    --l-status-border: 91%;
+    --l-status-fg: 50%;
+    --l-status-muted: 58%;
 }
 
 * {
@@ -61,33 +74,92 @@ body {
     flex-direction: column;
     height: 100vh;
     background: var(--primary-100);
+    color-scheme: light;
 
-    /* ===== DYNAMIC COLORS - Recalculated when hues change ===== */
+    /* ===== DYNAMIC COLORS - Recalculated when hues/lightness change ===== */
 
     /* Primary scale - structural elements, surfaces (faint primary tint) */
-    --primary-50: oklch(99% var(--chroma-faint) var(--hue-primary));
-    --primary-100: oklch(97% var(--chroma-faint) var(--hue-primary));
-    --primary-150: oklch(95% var(--chroma-faint) var(--hue-primary));
-    --primary-200: oklch(92% var(--chroma-faint) var(--hue-primary));
-    --primary-300: oklch(88% var(--chroma-muted) var(--hue-primary));
-    --primary-400: oklch(82% var(--chroma-muted) var(--hue-primary));
-    --primary-500: oklch(70% var(--chroma-muted) var(--hue-primary));
-    --primary-600: oklch(55% var(--chroma-subtle) var(--hue-primary));
-    --primary-700: oklch(45% var(--chroma-subtle) var(--hue-primary));
-    --primary-800: oklch(35% var(--chroma-subtle) var(--hue-primary));
-    --primary-900: oklch(25% var(--chroma-subtle) var(--hue-primary));
+    --primary-50: oklch(var(--l-primary-50) var(--chroma-faint) var(--hue-primary));
+    --primary-100: oklch(var(--l-primary-100) var(--chroma-faint) var(--hue-primary));
+    --primary-150: oklch(var(--l-primary-150) var(--chroma-faint) var(--hue-primary));
+    --primary-200: oklch(var(--l-primary-200) var(--chroma-faint) var(--hue-primary));
+    --primary-300: oklch(var(--l-primary-300) var(--chroma-muted) var(--hue-primary));
+    --primary-400: oklch(var(--l-primary-400) var(--chroma-muted) var(--hue-primary));
+    --primary-500: oklch(var(--l-primary-500) var(--chroma-muted) var(--hue-primary));
+    --primary-600: oklch(var(--l-primary-600) var(--chroma-subtle) var(--hue-primary));
+    --primary-700: oklch(var(--l-primary-700) var(--chroma-subtle) var(--hue-primary));
+    --primary-800: oklch(var(--l-primary-800) var(--chroma-subtle) var(--hue-primary));
+    --primary-900: oklch(var(--l-primary-900) var(--chroma-subtle) var(--hue-primary));
 
     /* Accent scale - interactive elements, focus states */
-    --accent-50: oklch(97% var(--chroma-muted) var(--hue-accent));
-    --accent-100: oklch(93% var(--chroma-subtle) var(--hue-accent));
-    --accent-200: oklch(88% var(--chroma-subtle) var(--hue-accent));
-    --accent-300: oklch(80% var(--chroma-medium) var(--hue-accent));
-    --accent-400: oklch(72% var(--chroma-medium) var(--hue-accent));
-    --accent-500: oklch(64% var(--chroma-vivid) var(--hue-accent));
-    --accent-600: oklch(55% var(--chroma-vivid) var(--hue-accent));
-    --accent-700: oklch(48% var(--chroma-bold) var(--hue-accent));
-    --accent-800: oklch(40% var(--chroma-bold) var(--hue-accent));
-    --accent-900: oklch(30% var(--chroma-bold) var(--hue-accent));
+    --accent-50: oklch(var(--l-accent-50) var(--chroma-muted) var(--hue-accent));
+    --accent-100: oklch(var(--l-accent-100) var(--chroma-subtle) var(--hue-accent));
+    --accent-200: oklch(var(--l-accent-200) var(--chroma-subtle) var(--hue-accent));
+    --accent-300: oklch(var(--l-accent-300) var(--chroma-medium) var(--hue-accent));
+    --accent-400: oklch(var(--l-accent-400) var(--chroma-medium) var(--hue-accent));
+    --accent-500: oklch(var(--l-accent-500) var(--chroma-vivid) var(--hue-accent));
+    --accent-600: oklch(var(--l-accent-600) var(--chroma-vivid) var(--hue-accent));
+    --accent-700: oklch(var(--l-accent-700) var(--chroma-bold) var(--hue-accent));
+    --accent-800: oklch(var(--l-accent-800) var(--chroma-bold) var(--hue-accent));
+    --accent-900: oklch(var(--l-accent-900) var(--chroma-bold) var(--hue-accent));
+
+    /* Status colors - recalculated with lightness changes */
+    --error-50: oklch(var(--l-status-bg) var(--chroma-muted) var(--hue-error));
+    --error-100: oklch(var(--l-status-border) var(--chroma-subtle) var(--hue-error));
+    --error-500: oklch(var(--l-status-muted) var(--chroma-bold) var(--hue-error));
+    --error-600: oklch(var(--l-status-fg) var(--chroma-bold) var(--hue-error));
+    --success-500: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-success));
+    --warning-500: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-warning));
+
+    /* RGB gain colors */
+    --gain-red: oklch(var(--l-status-muted) var(--chroma-bold) var(--hue-red));
+    --gain-green: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-green));
+    --gain-blue: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-blue));
+}
+
+/* ===== DARK MODE - Inverted lightness scale ===== */
+.app.dark {
+    color-scheme: dark;
+
+    /* Primary scale lightness - inverted for dark backgrounds */
+    --l-primary-50: 12%;
+    --l-primary-100: 15%;
+    --l-primary-150: 18%;
+    --l-primary-200: 22%;
+    --l-primary-300: 28%;
+    --l-primary-400: 35%;
+    --l-primary-500: 50%;
+    --l-primary-600: 65%;
+    --l-primary-700: 75%;
+    --l-primary-800: 85%;
+    --l-primary-900: 95%;
+
+    /* Accent scale lightness - adjusted for dark mode contrast */
+    --l-accent-50: 15%;
+    --l-accent-100: 20%;
+    --l-accent-200: 25%;
+    --l-accent-300: 35%;
+    --l-accent-400: 45%;
+    --l-accent-500: 60%;
+    --l-accent-600: 70%;
+    --l-accent-700: 78%;
+    --l-accent-800: 85%;
+    --l-accent-900: 92%;
+
+    /* Status lightness - adjusted for dark backgrounds */
+    --l-status-bg: 18%;
+    --l-status-border: 25%;
+    --l-status-fg: 70%;
+    --l-status-muted: 60%;
+}
+
+/* Dark mode shadow adjustments - stronger shadows for visibility */
+.app.dark .hue-picker-popover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.app.dark .hue-indicator {
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 /* Header */
@@ -150,16 +222,19 @@ body {
     position: relative;
 }
 
-.hue-picker-toggle {
+.hue-picker-toggle,
+.theme-toggle {
     padding: 8px;
     border-radius: 6px;
 }
 
-.hue-picker-toggle svg {
+.hue-picker-toggle svg,
+.theme-toggle svg {
     stroke: var(--accent-500);
 }
 
-.hue-picker-toggle:hover {
+.hue-picker-toggle:hover,
+.theme-toggle:hover {
     background: var(--accent-50);
 }
 
@@ -334,6 +409,8 @@ body {
     border: 1px solid var(--primary-300);
     border-radius: 4px;
     font-size: 14px;
+    background: var(--primary-50);
+    color: var(--primary-900);
 }
 
 .search input[type="text"]:focus {
@@ -347,10 +424,12 @@ body {
     border: 1px solid var(--primary-300);
     border-radius: 4px;
     cursor: pointer;
+    color: var(--primary-700);
 }
 
 .search button:hover {
     background: var(--primary-200);
+    color: var(--primary-900);
 }
 
 /* Feature list */
@@ -515,13 +594,19 @@ body {
 }
 
 .sub-feature-control select {
-    padding: 6px 10px;
+    padding: 6px 28px 6px 10px;
     border: 1px solid var(--accent-300);
     border-radius: 4px;
     font-size: 13px;
-    background: var(--primary-50);
+    background-color: var(--primary-50);
     color: var(--primary-900);
     cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 6px center;
+    background-size: 14px;
 }
 
 .sub-feature-control select:focus {
@@ -529,8 +614,13 @@ body {
     border-color: var(--accent-500);
 }
 
+.sub-feature-control select option {
+    background: var(--primary-50);
+    color: var(--primary-900);
+}
+
 .sub-feature-control select:active {
-    background: var(--accent-500);
+    background-color: var(--accent-500);
     color: var(--primary-50);
 }
 
@@ -538,6 +628,25 @@ body {
     width: 18px;
     height: 18px;
     cursor: pointer;
+    accent-color: var(--accent-500);
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--primary-50);
+    border: 2px solid var(--primary-400);
+    border-radius: 4px;
+}
+
+.sub-feature-control input[type="checkbox"]:checked {
+    background: var(--accent-500);
+    border-color: var(--accent-500);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
+    background-size: 12px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.sub-feature-control input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--accent-500);
 }
 
 .sub-feature-control select:disabled,
@@ -725,16 +834,41 @@ body {
     width: 18px;
     height: 18px;
     cursor: pointer;
+    accent-color: var(--accent-500);
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--primary-50);
+    border: 2px solid var(--primary-400);
+    border-radius: 4px;
+}
+
+.feature-control input[type="checkbox"]:checked {
+    background: var(--accent-500);
+    border-color: var(--accent-500);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
+    background-size: 12px;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+.feature-control input[type="checkbox"]:hover:not(:disabled) {
+    border-color: var(--accent-500);
 }
 
 .feature-control select {
-    padding: 6px 12px;
+    padding: 6px 32px 6px 12px;
     border: 1px solid var(--primary-300);
     border-radius: 4px;
     font-size: 14px;
     min-width: 150px;
-    background: var(--primary-50);
+    background-color: var(--primary-50);
     color: var(--primary-900);
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    background-size: 16px;
 }
 
 .feature-control select:focus {
@@ -742,8 +876,13 @@ body {
     border-color: var(--accent-500);
 }
 
+.feature-control select option {
+    background: var(--primary-50);
+    color: var(--primary-900);
+}
+
 .feature-control select:active {
-    background: var(--accent-500);
+    background-color: var(--accent-500);
     color: var(--primary-50);
 }
 
