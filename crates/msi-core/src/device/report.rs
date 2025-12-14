@@ -202,16 +202,6 @@ impl<const N: usize> ReportBuilder<N> {
         self
     }
 
-    /// Get the current write position (for debugging/logging)
-    pub fn position(&self) -> usize {
-        self.pos
-    }
-
-    /// Get a slice of the written content (excluding trailing zeros)
-    pub fn written(&self) -> &[u8] {
-        &self.buffer[..self.pos]
-    }
-
     /// Build the final immutable report
     pub fn build(self) -> Report<N> {
         Report(self.buffer)
@@ -326,6 +316,7 @@ mod tests {
     fn test_report_clone_copy() {
         let r1: TestReport = Report::builder().write_byte(0x99).build();
         let r2 = r1; // Copy
+        #[allow(clippy::clone_on_copy)]
         let r3 = r1.clone();
         assert_eq!(r1, r2);
         assert_eq!(r1, r3);
@@ -411,7 +402,7 @@ mod tests {
     fn test_builder_position() {
         let builder: ReportBuilder<TEST_SIZE> =
             Report::builder().write_bytes(b"58").write_bytes(b"00400");
-        assert_eq!(builder.position(), 7);
+        assert_eq!(builder.pos, 7);
     }
 
     #[test]
@@ -421,14 +412,14 @@ mod tests {
             .write_bytes(b"58")
             .write_byte(b'\r');
 
-        assert_eq!(builder.written(), &[0x01, b'5', b'8', b'\r']);
+        assert_eq!(&builder.buffer[..builder.pos], &[0x01, b'5', b'8', b'\r']);
     }
 
     #[test]
     fn test_builder_default() {
         let b1: ReportBuilder<TEST_SIZE> = ReportBuilder::new();
         let b2: ReportBuilder<TEST_SIZE> = ReportBuilder::default();
-        assert_eq!(b1.position(), b2.position());
+        assert_eq!(b1.pos, b2.pos);
     }
 
     #[test]
