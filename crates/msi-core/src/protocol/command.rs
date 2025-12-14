@@ -1,16 +1,16 @@
 //! Command building for MSI monitor USB HID protocol
 //!
-//! This module contains the MSI-specific protocol framing. The report size,
+//! This module contains the MSI-specific protocol framing. The payload size,
 //! report ID, command prefixes, and terminator are all specific to MSI monitors.
 
 use crate::device::Report;
 use crate::features::{FeatureCode, ValueSpec};
 
-/// MSI monitor HID report size
+/// MSI monitor HID payload size (64 bytes)
 ///
-/// This is the report size used by MSI monitors (1 byte report ID + 64 bytes payload).
-/// Different HID devices may use different report sizes.
-pub const REPORT_SIZE: usize = 65;
+/// This is the payload size used by MSI monitors. The full wire format
+/// is 1 byte report ID + 64 bytes payload = 65 bytes.
+pub const PAYLOAD_SIZE: usize = 64;
 
 /// Report ID for MSI monitor commands
 ///
@@ -28,25 +28,26 @@ const GET_PREFIX: &[u8] = b"58";
 const SET_PREFIX: &[u8] = b"5b";
 
 /// Type alias for MSI monitor reports
-pub type MsiReport = Report<REPORT_SIZE>;
+pub type MsiReport = Report<PAYLOAD_SIZE>;
 
 /// Build GET command packet
 ///
-/// Format: `[0x01][58][feature_code][\r][padding...]`
+/// Wire format: `[report_id][58][feature_code][\r][padding...]`
+/// Payload: `[58][feature_code][\r][padding...]`
 ///
 /// # Example
 /// ```
 /// # use msi_core::protocol::build_get_command;
 /// # use msi_core::features::FeatureCode;
 /// let report = build_get_command(FeatureCode::BRIGHTNESS);
-/// assert_eq!(report[0], 0x01); // Report ID
-/// assert_eq!(&report[1..3], b"58"); // GET prefix
-/// assert_eq!(&report[3..8], b"00400"); // Feature code
-/// assert_eq!(report[8], b'\r'); // Terminator
+/// assert_eq!(report.report_id(), 0x01);
+/// assert_eq!(&report[0..2], b"58");     // GET prefix (payload index)
+/// assert_eq!(&report[2..7], b"00400");  // Feature code
+/// assert_eq!(report[7], b'\r');         // Terminator
 /// ```
 pub fn build_get_command(feature: FeatureCode) -> MsiReport {
     let report = MsiReport::builder()
-        .write_byte(REPORT_ID)
+        .report_id(REPORT_ID)
         .write_bytes(GET_PREFIX)
         .write_bytes(&feature.encode())
         .write_byte(TERMINATOR)
@@ -59,7 +60,8 @@ pub fn build_get_command(feature: FeatureCode) -> MsiReport {
 
 /// Build SET command packet
 ///
-/// Format: `[0x01][5b][feature_code][value][\r][padding...]`
+/// Wire format: `[report_id][5b][feature_code][value][\r][padding...]`
+/// Payload: `[5b][feature_code][value][\r][padding...]`
 ///
 /// Values are encoded as:
 /// - 3 digits (000-999) for most features
@@ -70,11 +72,11 @@ pub fn build_get_command(feature: FeatureCode) -> MsiReport {
 /// # use msi_core::protocol::build_set_command;
 /// # use msi_core::features::FeatureCode;
 /// let report = build_set_command(FeatureCode::BRIGHTNESS, 75);
-/// assert_eq!(report[0], 0x01); // Report ID
-/// assert_eq!(&report[1..3], b"5b"); // SET prefix
-/// assert_eq!(&report[3..8], b"00400"); // Feature code
-/// assert_eq!(&report[8..11], b"075"); // Value (3 digits)
-/// assert_eq!(report[11], b'\r'); // Terminator
+/// assert_eq!(report.report_id(), 0x01);
+/// assert_eq!(&report[0..2], b"5b");     // SET prefix (payload index)
+/// assert_eq!(&report[2..7], b"00400");  // Feature code
+/// assert_eq!(&report[7..10], b"075");   // Value (3 digits)
+/// assert_eq!(report[10], b'\r');        // Terminator
 /// ```
 pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
     // Composite features (FPS, crosshair, etc.) use 4-digit values (1000-3999)
@@ -85,7 +87,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
     };
 
     let report = MsiReport::builder()
-        .write_byte(REPORT_ID)
+        .report_id(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
         .write_bytes(value_str.as_bytes())
@@ -104,7 +106,8 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
 
 /// Build SET command packet using explicit value specification
 ///
-/// Format: `[0x01][5b][feature_code][encoded_value][\r][padding...]`
+/// Wire format: `[report_id][5b][feature_code][encoded_value][\r][padding...]`
+/// Payload: `[5b][feature_code][encoded_value][\r][padding...]`
 ///
 /// The value is encoded according to the feature's value specification.
 ///
@@ -125,7 +128,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
 ///     75,
 ///     &ValueSpec::Percentage
 /// ).unwrap();
-/// assert_eq!(&report[8..11], b"075"); // Value encoded as percentage
+/// assert_eq!(&report[7..10], b"075"); // Value encoded as percentage (payload index)
 /// ```
 pub fn build_set_command_with_spec(
     feature: FeatureCode,
@@ -135,14 +138,14 @@ pub fn build_set_command_with_spec(
     // Encode the value using the specification
     let encoded = spec.encode_u16(value)?;
 
-    // Check if encoded value fits (report ID + prefix + code + value + terminator)
-    // Position after report ID (1) + SET prefix (2) + feature code (5) = 8
-    if 8 + encoded.len() + 1 > REPORT_SIZE {
+    // Check if encoded value fits in payload
+    // SET prefix (2) + feature code (5) + value + terminator (1)
+    if 2 + 5 + encoded.len() + 1 > PAYLOAD_SIZE {
         return None;
     }
 
     let report = MsiReport::builder()
-        .write_byte(REPORT_ID)
+        .report_id(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
         .write_bytes(&encoded)
@@ -162,45 +165,45 @@ pub fn build_set_command_with_spec(
 
 #[cfg(test)]
 mod tests {
-    use super::REPORT_ID;
     use super::*;
 
     #[test]
     fn test_build_get_command() {
         let packet = build_get_command(FeatureCode::BRIGHTNESS);
 
-        assert_eq!(packet[0], REPORT_ID);
-        assert_eq!(&packet[1..3], b"58");
-        assert_eq!(&packet[3..8], b"00400");
-        assert_eq!(packet[8], b'\r');
+        // Report ID is separate, payload indexing starts at 0
+        assert_eq!(packet.report_id(), REPORT_ID);
+        assert_eq!(&packet[0..2], b"58"); // GET prefix
+        assert_eq!(&packet[2..7], b"00400"); // Feature code
+        assert_eq!(packet[7], b'\r'); // Terminator
 
         // Rest should be zero-padded
-        assert_eq!(packet[9], 0);
+        assert_eq!(packet[8], 0);
     }
 
     #[test]
     fn test_build_set_command() {
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 75);
 
-        assert_eq!(packet[0], REPORT_ID);
-        assert_eq!(&packet[1..3], b"5b");
-        assert_eq!(&packet[3..8], b"00400");
-        assert_eq!(&packet[8..11], b"075");
-        assert_eq!(packet[11], b'\r');
+        assert_eq!(packet.report_id(), REPORT_ID);
+        assert_eq!(&packet[0..2], b"5b"); // SET prefix
+        assert_eq!(&packet[2..7], b"00400"); // Feature code
+        assert_eq!(&packet[7..10], b"075"); // Value (3 digits)
+        assert_eq!(packet[10], b'\r'); // Terminator
 
         // Rest should be zero-padded
-        assert_eq!(packet[12], 0);
+        assert_eq!(packet[11], 0);
     }
 
     #[test]
     fn test_build_set_command_with_padding() {
         // Single digit value should be zero-padded
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 5);
-        assert_eq!(&packet[8..11], b"005");
+        assert_eq!(&packet[7..10], b"005");
 
         // Three digit value
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 100);
-        assert_eq!(&packet[8..11], b"100");
+        assert_eq!(&packet[7..10], b"100");
     }
 
     #[test]
@@ -208,10 +211,10 @@ mod tests {
         // KVM mode = 1 (Upstream)
         let packet = build_set_command(FeatureCode::KVM_MODE, 1);
 
-        assert_eq!(&packet[1..3], b"5b");
-        assert_eq!(&packet[3..8], b"008>0"); // Special char > = 0x3E
-        assert_eq!(&packet[8..11], b"001");
-        assert_eq!(packet[11], b'\r');
+        assert_eq!(&packet[0..2], b"5b");
+        assert_eq!(&packet[2..7], b"008>0"); // Special char > = 0x3E
+        assert_eq!(&packet[7..10], b"001");
+        assert_eq!(packet[10], b'\r');
     }
 
     #[test]
@@ -219,21 +222,21 @@ mod tests {
         // Values >= 1000 use 4-digit formatting (composite features)
         let packet = build_set_command(FeatureCode::GAME_TIMER, 3001);
 
-        assert_eq!(&packet[1..3], b"5b");
-        assert_eq!(&packet[3..8], b"00260"); // Game timer code
-        assert_eq!(&packet[8..12], b"3001"); // 4-digit value
-        assert_eq!(packet[12], b'\r');
+        assert_eq!(&packet[0..2], b"5b");
+        assert_eq!(&packet[2..7], b"00260"); // Game timer code
+        assert_eq!(&packet[7..11], b"3001"); // 4-digit value
+        assert_eq!(packet[11], b'\r');
     }
 
     #[test]
     fn test_build_set_command_boundary_values() {
         // Value at boundary (999 - should use 3 digits)
         let packet = build_set_command(FeatureCode::BRIGHTNESS, 999);
-        assert_eq!(&packet[8..11], b"999");
+        assert_eq!(&packet[7..10], b"999");
 
         // Value just above boundary (1000 - should use 4 digits)
         let packet2 = build_set_command(FeatureCode::GAME_TIMER, 1000);
-        assert_eq!(&packet2[8..12], b"1000");
+        assert_eq!(&packet2[7..11], b"1000");
     }
 
     // ========================================================================
@@ -246,11 +249,11 @@ mod tests {
             build_set_command_with_spec(FeatureCode::BRIGHTNESS, 75, &ValueSpec::Percentage)
                 .unwrap();
 
-        assert_eq!(packet[0], REPORT_ID);
-        assert_eq!(&packet[1..3], b"5b");
-        assert_eq!(&packet[3..8], b"00400");
-        assert_eq!(&packet[8..11], b"075");
-        assert_eq!(packet[11], b'\r');
+        assert_eq!(packet.report_id(), REPORT_ID);
+        assert_eq!(&packet[0..2], b"5b");
+        assert_eq!(&packet[2..7], b"00400");
+        assert_eq!(&packet[7..10], b"075");
+        assert_eq!(packet[10], b'\r');
     }
 
     #[test]
@@ -260,11 +263,11 @@ mod tests {
             build_set_command_with_spec(FeatureCode::UART_VERSION, 107, &ValueSpec::Base208)
                 .unwrap();
 
-        assert_eq!(packet[0], REPORT_ID);
-        assert_eq!(&packet[1..3], b"5b");
-        assert_eq!(&packet[3..8], b"00140");
-        assert_eq!(&packet[8..11], &[0x30, 0x30, 0x9B]);
-        assert_eq!(packet[11], b'\r');
+        assert_eq!(packet.report_id(), REPORT_ID);
+        assert_eq!(&packet[0..2], b"5b");
+        assert_eq!(&packet[2..7], b"00140");
+        assert_eq!(&packet[7..10], &[0x30, 0x30, 0x9B]);
+        assert_eq!(packet[10], b'\r');
     }
 
     #[test]
@@ -288,6 +291,6 @@ mod tests {
         )
         .unwrap();
 
-        assert_eq!(&packet[8..12], b"3661");
+        assert_eq!(&packet[7..11], b"3661");
     }
 }
