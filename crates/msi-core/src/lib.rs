@@ -33,19 +33,27 @@
 
 pub mod catalog;
 pub mod device;
-pub mod encoding;
 pub mod error;
 pub mod features;
 pub mod logging;
 pub mod monitor;
 pub mod protocol;
 
+// Backward-compatible re-export of encoding module (now lives in protocol/)
+pub mod encoding {
+    //! Re-export of protocol encoding utilities for backward compatibility.
+    //!
+    //! The encoding module has moved to `protocol::encoding`. This facade
+    //! maintains backward compatibility with existing code that imports from
+    //! `msi_core::encoding`.
+    pub use crate::protocol::encoding::*;
+}
+
 // Re-export commonly used types
 pub use catalog::DeviceDefinition;
 pub use device::{DeviceError, DeviceIndex, HidDevice};
-pub use encoding::EncodingError;
 pub use error::{Error, Result};
 pub use features::{FeatureCode, FeatureError, InputError};
 pub use logging::init_logging;
 pub use monitor::{FirmwareVersion, MonitorSession, PowerStatus};
-pub use protocol::{ProtocolError, Response, build_get_command, build_set_command};
+pub use protocol::{EncodingError, ProtocolError, Response, build_get_command, build_set_command};
