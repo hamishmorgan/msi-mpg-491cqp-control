@@ -1,4 +1,8 @@
 //! Device abstraction layer
+//!
+//! This module provides pure HID abstractions that are device-agnostic.
+//! Protocol-specific constants (report size, report ID) belong in the
+//! `protocol` module.
 
 mod device_index;
 mod error;
@@ -18,6 +22,6 @@ pub use info::Info;
 pub use manufacturer_name::ManufacturerName;
 pub use product_id::ProductId;
 pub use product_name::ProductName;
-pub use report::{HID_REPORT_SIZE, Report, ReportBuilder};
+pub use report::{Report, ReportBuilder};
 pub use serial_number::SerialNumber;
 pub use vendor_id::VendorId;

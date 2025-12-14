@@ -1,10 +1,16 @@
 //! Command building for MSI monitor USB HID protocol
 //!
-//! This module contains the MSI-specific protocol framing. The report ID,
-//! command prefixes, and terminator are all specific to MSI monitors.
+//! This module contains the MSI-specific protocol framing. The report size,
+//! report ID, command prefixes, and terminator are all specific to MSI monitors.
 
-use crate::device::{HID_REPORT_SIZE, Report};
+use crate::device::Report;
 use crate::features::{FeatureCode, ValueSpec};
+
+/// MSI monitor HID report size
+///
+/// This is the report size used by MSI monitors (1 byte report ID + 64 bytes payload).
+/// Different HID devices may use different report sizes.
+pub const REPORT_SIZE: usize = 65;
 
 /// Report ID for MSI monitor commands
 ///
@@ -21,6 +27,9 @@ const GET_PREFIX: &[u8] = b"58";
 /// SET command prefix
 const SET_PREFIX: &[u8] = b"5b";
 
+/// Type alias for MSI monitor reports
+pub type MsiReport = Report<REPORT_SIZE>;
+
 /// Build GET command packet
 ///
 /// Format: `[0x01][58][feature_code][\r][padding...]`
@@ -35,8 +44,8 @@ const SET_PREFIX: &[u8] = b"5b";
 /// assert_eq!(&report[3..8], b"00400"); // Feature code
 /// assert_eq!(report[8], b'\r'); // Terminator
 /// ```
-pub fn build_get_command(feature: FeatureCode) -> Report {
-    let builder = Report::builder()
+pub fn build_get_command(feature: FeatureCode) -> MsiReport {
+    let builder = MsiReport::builder()
         .write_byte(REPORT_ID)
         .write_bytes(GET_PREFIX)
         .write_bytes(&feature.encode())
@@ -70,7 +79,7 @@ pub fn build_get_command(feature: FeatureCode) -> Report {
 /// assert_eq!(&report[8..11], b"075"); // Value (3 digits)
 /// assert_eq!(report[11], b'\r'); // Terminator
 /// ```
-pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
+pub fn build_set_command(feature: FeatureCode, value: u16) -> MsiReport {
     // Composite features (FPS, crosshair, etc.) use 4-digit values (1000-3999)
     let value_str = if value >= 1000 {
         format!("{:04}", value)
@@ -78,7 +87,7 @@ pub fn build_set_command(feature: FeatureCode, value: u16) -> Report {
         format!("{:03}", value)
     };
 
-    let builder = Report::builder()
+    let builder = MsiReport::builder()
         .write_byte(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
@@ -124,17 +133,17 @@ pub fn build_set_command_with_spec(
     feature: FeatureCode,
     value: u16,
     spec: &ValueSpec,
-) -> Option<Report> {
+) -> Option<MsiReport> {
     // Encode the value using the specification
     let encoded = spec.encode_u16(value)?;
 
     // Check if encoded value fits (report ID + prefix + code + value + terminator)
     // Position after report ID (1) + SET prefix (2) + feature code (5) = 8
-    if 8 + encoded.len() + 1 > HID_REPORT_SIZE {
+    if 8 + encoded.len() + 1 > REPORT_SIZE {
         return None;
     }
 
-    let builder = Report::builder()
+    let builder = MsiReport::builder()
         .write_byte(REPORT_ID)
         .write_bytes(SET_PREFIX)
         .write_bytes(&feature.encode())
