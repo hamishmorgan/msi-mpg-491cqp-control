@@ -146,7 +146,7 @@ impl MsiProtocol {
     pub fn set(&self, code: FeatureCode, value: &ProtocolValue, encoding: WireEncoding) -> Result<()>;
     
     // Raw access for unknown features
-    pub fn get_raw(&self, code: FeatureCode) -> Result<Vec<u8>>;
+    pub fn get_raw(&self, code: FeatureCode, buf: &mut [u8]) -> Result<usize>;
     pub fn set_raw(&self, code: FeatureCode, value: &[u8]) -> Result<()>;
 }
 ```
@@ -235,7 +235,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 
 2. **Timeout handling**: Protocol defines appropriate timeouts internally as constants. Callers don't need to specify - it's a protocol concern, not an application concern.
 
-3. **Encoding mismatches**: `WireEncoding::encode()` returns `Result<Vec<u8>, EncodeError>`. Attempting to encode wrong value type returns error.
+3. **Encoding mismatches**: `WireEncoding::encode()` returns `Result<usize, EncodeError>` (bytes written). Attempting to encode wrong value type returns error.
 
 4. **FeatureCode constants location**: Protocol exports `FeatureCode` struct. Features re-exports and adds named constants. This is correct dependency direction.
 
@@ -264,6 +264,16 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
     - `features/codes.rs` - re-exports struct, defines named constants
     - API changes from `FeatureCode::BRIGHTNESS` to `codes::BRIGHTNESS`
     - Clean dependency flow: features → protocol (no reverse import)
+
+### Additional Notes
+
+11. **ProtocolValue size**: Enum sized to largest variant (~72 bytes for Raw). Acceptable for stack allocation in this use case.
+
+12. **Error types**: Define `protocol::Error` that wraps device errors + encode/decode errors. Coherent error hierarchy.
+
+13. **Response parsing**: After refactor, `Response::parse` returns raw value bytes. `MsiProtocol::get` decodes using the provided `WireEncoding`.
+
+14. **arrayvec dependency**: `ArrayString<64>` requires `arrayvec` crate. Add to Cargo.toml.
 
 ### Unresolved
 
