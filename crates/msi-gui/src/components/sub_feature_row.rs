@@ -111,27 +111,43 @@ pub fn SubFeatureRow(
                     {
                         let is_discrete = max_val <= 20;
                         let datalist_id = format!("ticks-{}", sub_feature_name);
+                        // Calculate default position as percentage for the marker
+                        let default_pct = default_value.map(|d| {
+                            if max_val > min_val {
+                                ((d - min_val) as f64 / (max_val - min_val) as f64) * 100.0
+                            } else {
+                                0.0
+                            }
+                        });
                         rsx! {
-                            input {
-                                r#type: "range",
-                                min: "{min_val}",
-                                max: "{max_val}",
-                                step: "1",
-                                value: "{current}",
-                                disabled: is_disabled,
-                                list: if is_discrete { datalist_id.clone() } else { String::new() },
-                                class: if is_discrete { "discrete" } else { "" },
-                                oninput: move |evt| {
-                                    if let Ok(val) = evt.value().parse::<u16>() {
-                                        on_change.call((name.clone(), val));
+                            div {
+                                class: "slider-container",
+                                style: if let Some(pct) = default_pct { format!("--default-pos: {}%", pct) } else { String::new() },
+                                input {
+                                    r#type: "range",
+                                    min: "{min_val}",
+                                    max: "{max_val}",
+                                    step: "1",
+                                    value: "{current}",
+                                    disabled: is_disabled,
+                                    list: if is_discrete { datalist_id.clone() } else { String::new() },
+                                    class: if is_discrete { "discrete" } else { "" },
+                                    oninput: move |evt| {
+                                        if let Ok(val) = evt.value().parse::<u16>() {
+                                            on_change.call((name.clone(), val));
+                                        }
                                     }
                                 }
-                            }
-                            // Tick marks for discrete values
-                            if is_discrete {
-                                datalist { id: "{datalist_id}",
-                                    for tick in min_val..=max_val {
-                                        option { value: "{tick}" }
+                                // Default value marker
+                                if default_pct.is_some() {
+                                    span { class: "slider-default-marker" }
+                                }
+                                // Tick marks for discrete values
+                                if is_discrete {
+                                    datalist { id: "{datalist_id}",
+                                        for tick in min_val..=max_val {
+                                            option { value: "{tick}" }
+                                        }
                                     }
                                 }
                             }
