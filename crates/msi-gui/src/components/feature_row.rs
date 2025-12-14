@@ -65,9 +65,9 @@ pub fn FeatureRow(
 
     // Reload button class - spinning when loading
     let reload_class = if is_loading {
-        "reload-btn loading"
+        "icon-btn loading"
     } else {
-        "reload-btn"
+        "icon-btn"
     };
 
     rsx! {
@@ -188,7 +188,7 @@ pub fn FeatureRow(
                         let default_val = default_value.unwrap();
                         rsx! {
                             button {
-                                class: if can_reset { "reset-btn" } else { "reset-btn disabled" },
+                                class: if can_reset { "icon-btn" } else { "icon-btn disabled" },
                                 disabled: !can_reset || is_loading,
                                 title: if can_reset {
                                     format!("Reset to default ({})", default_val)

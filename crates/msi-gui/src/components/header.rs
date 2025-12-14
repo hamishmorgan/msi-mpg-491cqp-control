@@ -11,9 +11,9 @@ pub fn Header(
     on_refresh: EventHandler<()>,
 ) -> Element {
     let reload_class = if is_refreshing {
-        "reload-btn header-reload loading"
+        "icon-btn header-reload loading"
     } else {
-        "reload-btn header-reload"
+        "icon-btn header-reload"
     };
 
     rsx! {
