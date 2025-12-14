@@ -385,9 +385,12 @@ body {
     gap: 12px;
 }
 
-.sub-feature-control input[type="range"] {
-    flex: 1;
+.sub-feature-control .slider-container {
     max-width: 200px;
+}
+
+.sub-feature-control input[type="range"] {
+    width: 100%;
 }
 
 /* Discrete sub-feature slider tick marks */
@@ -563,13 +566,34 @@ body {
     gap: 12px;
 }
 
-.feature-control input[type="range"] {
+/* Slider container for positioning default marker */
+.slider-container {
+    position: relative;
     flex: 1;
     max-width: 300px;
+}
+
+.feature-control input[type="range"] {
+    width: 100%;
     height: 6px;
     -webkit-appearance: none;
     background: var(--gray-300);
     border-radius: 3px;
+}
+
+/* Default value marker - small triangle below slider */
+.slider-default-marker {
+    position: absolute;
+    left: var(--default-pos, 50%);
+    top: 100%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 5px solid var(--cool-300);
+    margin-top: 2px;
+    pointer-events: none;
 }
 
 .feature-control input[type="range"]::-webkit-slider-thumb {
