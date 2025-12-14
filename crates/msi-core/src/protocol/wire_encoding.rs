@@ -29,10 +29,10 @@
 //! assert_eq!(decoded.as_integer(), Some(75));
 //! ```
 
-use super::encoding::{EncodingError, base208};
+use super::encoding::base208;
+use super::error::{DecodeError, EncodeError};
 use super::value::{ByteBuffer, ChecksummedString, ProtocolValue};
 use std::fmt;
-use thiserror::Error;
 
 /// Wire encoding strategies for protocol values.
 ///
@@ -152,64 +152,6 @@ impl fmt::Display for WireEncoding {
         write!(f, "{}", self.name())
     }
 }
-
-// ============================================================================
-// Error Types
-// ============================================================================
-
-/// Error encoding a value to wire format.
-#[derive(Debug, Clone, Error, PartialEq, Eq)]
-pub enum EncodeError {
-    /// Value type doesn't match the encoding.
-    #[error("type mismatch: expected {expected}, got {got}")]
-    TypeMismatch {
-        expected: &'static str,
-        got: &'static str,
-    },
-
-    /// Output buffer is too small.
-    #[error("buffer too small: need {need} bytes, have {have}")]
-    BufferTooSmall { need: usize, have: usize },
-
-    /// Integer value is out of range for the encoding.
-    #[error("value out of range: {value} (max {max})")]
-    ValueOutOfRange { value: u64, max: u64 },
-}
-
-/// Error decoding bytes from wire format.
-#[derive(Debug, Clone, Error, PartialEq, Eq)]
-pub enum DecodeError {
-    /// Invalid decimal format.
-    #[error("invalid decimal: {0}")]
-    InvalidDecimal(String),
-
-    /// Invalid base-208 encoding.
-    #[error("invalid base208: {0}")]
-    InvalidBase208(String),
-
-    /// Invalid triple format (expected 3 comma-separated values).
-    #[error("invalid triple format: {0}")]
-    InvalidTriple(String),
-
-    /// Invalid UTF-8 bytes.
-    #[error("invalid utf8: {0}")]
-    InvalidUtf8(String),
-
-    /// Non-printable character in string.
-    #[error("non-printable character at position {position}: 0x{byte:02x}")]
-    NonPrintable { position: usize, byte: u8 },
-
-    /// Buffer too large for ByteBuffer.
-    #[error("data too large: {size} bytes exceeds max {max}")]
-    DataTooLarge { size: usize, max: usize },
-}
-
-impl From<EncodingError> for DecodeError {
-    fn from(err: EncodingError) -> Self {
-        Self::InvalidBase208(err.to_string())
-    }
-}
-
 // ============================================================================
 // Decimal Encoding
 // ============================================================================
