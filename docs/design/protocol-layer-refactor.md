@@ -272,17 +272,17 @@ None currently identified.
 ## Module Dependencies (After Refactor)
 
 ```
-encoding/           ← Low-level primitives (bcd_ascii, base208)
-    ↑
-device/             ← HID abstraction (unchanged)
-    ↑
-protocol/           ← FeatureCode, WireEncoding, MsiProtocol
-    ↑
-features/           ← Feature definitions, codes constants, constraints
-    ↑
-monitor/            ← High-level API (MonitorSession)
-    ↑
-catalog/            ← Device-specific feature catalogs
+encoding/       device/         ← Foundation layers (no internal deps)
+    ↑              ↑
+    └──────┬───────┘
+           ↓
+       protocol/                ← Uses encoding + device
+           ↓
+       features/                ← Feature definitions, codes, constraints
+           ↓
+       monitor/                 ← High-level API (MonitorSession)
+           ↓
+       catalog/                 ← Device-specific feature catalogs
 ```
 
 Clean layering - no reverse dependencies.
