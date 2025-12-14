@@ -13,6 +13,40 @@ This is the core library that powers the `msi-cli` CLI and `msi-gui` application
 - ✅ **Validated** - Extensively tested on MPG 491CQP hardware
 - 📦 **No async runtime** - Uses standard synchronous I/O
 
+## Architecture
+
+The library is organized into four layers with clear separation of concerns:
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  monitor/        High-level API (MonitorSession)            │
+│                  • Device discovery & identification        │
+│                  • Feature read/write with semantic values  │
+├─────────────────────────────────────────────────────────────┤
+│  features/       Semantic layer                             │
+│                  • Feature definitions (name, category)     │
+│                  • Value types (Bounded, Enum, Triple)      │
+│                  • Validation constraints                   │
+├─────────────────────────────────────────────────────────────┤
+│  protocol/       Wire format layer                          │
+│                  • MsiProtocol: get/set with encoding       │
+│                  • WireEncoding: Decimal, Base208, String   │
+│                  • ProtocolValue: fixed-size decoded values │
+│                  • Command/Response building & parsing      │
+├─────────────────────────────────────────────────────────────┤
+│  device/         USB HID transport                          │
+│                  • HidDevice wrapper                        │
+│                  • Platform abstraction (hidapi)            │
+└─────────────────────────────────────────────────────────────┘
+```
+
+**Key design principles:**
+
+- **No heap allocation in protocol layer** - Uses fixed-size types (`[u8; N]`, `ByteBuffer`)
+- **Encoding lives in protocol** - `WireEncoding` handles all byte↔value conversions
+- **Features define semantics** - Constraints, display hints, categories
+- **Monitor orchestrates** - Bridges protocol and features layers
+
 ## Quick Example
 
 ```rust
