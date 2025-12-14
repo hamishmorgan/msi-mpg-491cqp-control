@@ -42,7 +42,7 @@ Protocol layer avoids heap allocation. HID payloads are bounded (64 bytes), so f
 
 ### Layer Architecture
 
-```
+```text
 ┌─────────────────────────────────────────────────────────────────┐
 │  monitor/session.rs - MonitorSession                            │
 │  - Feature lookup, validation, interpretation                   │
@@ -67,26 +67,41 @@ Protocol layer avoids heap allocation. HID payloads are bounded (64 bytes), so f
 
 ```rust
 // protocol/feature_code.rs
-/// 20-bit feature code, wire-encoded as 5 ASCII hex-like characters.
-/// Just the struct and encoding logic - named constants live in features/codes.rs
+/// 20-bit feature code, wire-encoded as 5 bytes of MSI "BCD-ASCII".
+///
+/// Important: This is NOT ASCII hex.
+/// - 0x0-0x9 → '0'..'9' (0x30-0x39)
+/// - 0xA-0xF → ':', ';', '<', '=', '>', '?' (0x3A-0x3F)
+///
+/// Example: 0x8E0 encodes to `b"008>0"` (because 0xE → '>').
+///
+/// This type is a wire primitive only (encode/decode + validation).
+/// Known feature-code constants live in `features/codes.rs`.
 #[derive(Copy, Clone, PartialEq, Eq, Hash)]
 pub struct FeatureCode(u32);
 
 impl FeatureCode {
     pub const fn new(value: u32) -> Self;
     pub fn value(self) -> u32;
-    pub fn encode(self) -> [u8; 5];  // "00400"
-    pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError>;
+    pub fn encode(self) -> [u8; 5];  // e.g. b"00400", b"008>0"
+    pub fn decode(bytes: &[u8; 5]) -> Result<Self, DecodeError>;
 }
 
 // features/codes.rs
-// Named constants as module-level consts (can't add associated consts from another module)
 pub use crate::protocol::FeatureCode;
 
-pub const BRIGHTNESS: FeatureCode = FeatureCode::new(0x400);
-pub const CONTRAST: FeatureCode = FeatureCode::new(0x410);
-pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
-// ... etc
+/// Namespace for known feature code constants.
+///
+/// This keeps the `protocol::FeatureCode` type small/pure while allowing
+/// a convenient `features::codes::Code::BRIGHTNESS` API for known codes.
+pub struct Code;
+
+impl Code {
+    pub const BRIGHTNESS: FeatureCode = FeatureCode::new(0x400);
+    pub const CONTRAST: FeatureCode = FeatureCode::new(0x410);
+    pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
+    // ... etc
+}
 ```
 
 ```rust
@@ -100,7 +115,7 @@ pub enum WireEncoding {
     Base208,
     /// Plain UTF-8 string
     String,
-    /// UTF-8 + trailing XOR checksum byte
+    /// UTF-8/ASCII bytes + trailing checksum byte (sum of bytes mod 256)
     ChecksummedString,
     /// Comma-separated decimals: "50,60,70"
     Triple,
@@ -112,7 +127,10 @@ impl WireEncoding {
     /// Encode value into buffer, return bytes written. Avoids allocation.
     pub fn encode(&self, value: &ProtocolValue, buf: &mut [u8]) -> Result<usize, EncodeError>;
     
-    /// Decode from bytes
+    /// Decode from bytes.
+    ///
+    /// **Strict by default**: invalid bytes return `DecodeError`.
+    /// Higher layers may choose to catch `DecodeError` and treat the bytes as `Raw`.
     pub fn decode(&self, bytes: &[u8]) -> Result<ProtocolValue, DecodeError>;
 }
 ```
@@ -120,19 +138,23 @@ impl WireEncoding {
 ```rust
 // protocol/value.rs
 
-/// Maximum payload size (HID report minus report ID)
-pub const MAX_VALUE_LEN: usize = 64;
+/// Maximum HID payload size (excluding report ID).
+///
+/// Note: The value portion of a GET/SET frame is smaller (payload minus prefix,
+/// feature code, and terminator), but sizing to the full payload keeps this
+/// buffer reusable and avoids cross-layer knowledge.
+pub const MAX_PAYLOAD_LEN: usize = 64;
 
 /// Fixed-size byte buffer with length
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ByteBuffer {
-    data: [u8; MAX_VALUE_LEN],
+    data: [u8; MAX_PAYLOAD_LEN],
     len: usize,
 }
 
 impl ByteBuffer {
-    /// Create from slice. Panics if data.len() > MAX_VALUE_LEN.
-    pub fn new(data: &[u8]) -> Self;
+    /// Create from slice (fallible).
+    pub fn try_new(data: &[u8]) -> Result<Self, DecodeError>;
     pub fn as_bytes(&self) -> &[u8];
     pub fn as_str(&self) -> Result<&str, Utf8Error>;  // View as UTF-8 if valid
     pub fn to_string(&self) -> Result<String, Utf8Error>;  // For higher layers
@@ -163,7 +185,7 @@ impl ChecksummedString {
     pub fn content(&self) -> &ByteBuffer;
     pub fn as_str(&self) -> Result<&str, Utf8Error>;
     pub fn checksum(&self) -> u8;
-    pub fn expected_checksum(&self) -> u8;  // XOR of content bytes
+    pub fn expected_checksum(&self) -> u8;  // sum(content bytes) mod 256
     pub fn is_valid(&self) -> bool { self.checksum() == self.expected_checksum() }
 }
 ```
@@ -222,12 +244,18 @@ pub struct MsiProtocol {
     device: Arc<Mutex<HidDevice>>,
 }
 
-// Timeouts are protocol constants, not configurable
-const READ_TIMEOUT: Duration = Duration::from_millis(100);
-const WRITE_TIMEOUT: Duration = Duration::from_millis(100);
+// Timeouts are protocol-level policy. Provide good defaults, but allow overrides
+// for scanning/hardware tests where latency trade-offs matter.
+const DEFAULT_READ_TIMEOUT: Duration = Duration::from_millis(1000);
+const DEFAULT_WRITE_TIMEOUT: Duration = Duration::from_millis(1000);
 
 impl MsiProtocol {
     pub fn open(device_index: DeviceIndex) -> Result<Self, Error>;
+    pub fn open_with_timeouts(
+        device_index: DeviceIndex,
+        read_timeout: Duration,
+        write_timeout: Duration,
+    ) -> Result<Self, Error>;
     
     pub fn get(&self, code: FeatureCode, encoding: WireEncoding) -> Result<ProtocolValue, Error>;
     pub fn set(&self, code: FeatureCode, value: ProtocolValue, encoding: WireEncoding) -> Result<(), Error>;
@@ -241,16 +269,19 @@ impl MsiProtocol {
 ### Features Layer (minimal changes for now)
 
 ```rust
-// features/codes.rs - Re-exports struct, defines named constants
+// features/codes.rs - Re-exports struct, defines known constants under a namespace type
 pub use crate::protocol::FeatureCode;
 
-pub const BRIGHTNESS: FeatureCode = FeatureCode::new(0x400);
-pub const CONTRAST: FeatureCode = FeatureCode::new(0x410);
-pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
-// ...
+pub struct Code;
 
-// Usage changes from FeatureCode::BRIGHTNESS to codes::BRIGHTNESS
-// Or: use msi_core::features::codes::*; then just BRIGHTNESS
+impl Code {
+    pub const BRIGHTNESS: FeatureCode = FeatureCode::new(0x400);
+    pub const CONTRAST: FeatureCode = FeatureCode::new(0x410);
+    pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
+    // ...
+}
+
+// Usage changes from FeatureCode::BRIGHTNESS to codes::Code::BRIGHTNESS
 ```
 
 ```rust
@@ -329,12 +360,14 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 **Goal**: Create protocol-layer types for wire encoding, without changing existing code yet.
 
 **New files**:
+
 - `protocol/feature_code.rs` - FeatureCode struct (moved from features/)
 - `protocol/value.rs` - ProtocolValue enum, ByteBuffer, ChecksummedString
 - `protocol/wire_encoding.rs` - WireEncoding enum with encode/decode
 - `protocol/error.rs` - EncodeError, DecodeError (extend existing error.rs)
 
 **Encoding logic to move**:
+
 - Decimal encode: from `BoundedValue::to_wire()` - the `if value > 999 { 4-digit } else { 3-digit }` logic
 - Decimal decode: from `BoundedValue::from_wire_ranged()`
 - Base208 encode/decode: uses `protocol::encoding::base208`
@@ -350,17 +383,20 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 **Tests**: Create new tests for WireEncoding. Old tests remain until Phase 3+.
 
 ### Phase 2: MsiProtocol Session
+
 1. Create `protocol/msi.rs` with get/set methods
 2. Encapsulate command building and response parsing
 3. Handle device I/O internally
 4. `command.rs` and `response.rs` become internal to MsiProtocol (not public API)
 
 ### Phase 3: Update MonitorSession
+
 1. Use MsiProtocol instead of direct HidDevice
 2. Simplify orchestration logic
 3. Keep feature interpretation in MonitorSession
 
 ### Phase 4: Feature Layer Cleanup (Deferred)
+
 1. Split ValueSpec into WireEncoding ref + Constraint + ValueKind
 2. Update Feature definitions
 3. Clean up features/values/
@@ -372,15 +408,15 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 
 1. **Thread safety**: MsiProtocol owns `Arc<Mutex<HidDevice>>`, same pattern as current code.
 
-2. **Timeout handling**: Protocol defines appropriate timeouts internally as constants. Callers don't need to specify - it's a protocol concern, not an application concern.
+2. **Timeout handling**: Protocol defines defaults, but exposes an override API for scanning/hardware tests (e.g. `open_with_timeouts` or per-call overrides). Timeouts are still protocol-level policy; callers shouldn't rebuild framing logic just to change timeouts.
 
 3. **Encoding mismatches**: `WireEncoding::encode()` returns `Result<usize, EncodeError>` (bytes written). Attempting to encode wrong value type returns error.
 
-4. **FeatureCode constants location**: Protocol exports `FeatureCode` struct. Features re-exports and adds named constants. This is correct dependency direction.
+4. **FeatureCode constants location**: Protocol exports the `FeatureCode` type (wire primitive). Features defines known codes under `features::codes::Code::*`. This keeps dependency direction `features → protocol`.
 
 5. **Triple**: Always 3 comma-separated values. Fixed `[u16; 3]` array.
 
-6. **Base208 decode output**: Decodes to `ProtocolValue::Integer(u16)`. Base208 is just a wire encoding for integers - the fact that it represents a "version" is feature-layer semantics. Same as Decimal: different wire format, same decoded type.
+6. **Base208 decode output**: Decodes to `ProtocolValue::Integer(u16)` on success. Base208 is just a wire encoding for integers - the fact that it represents a "version" is feature-layer semantics. Same as Decimal: different wire format, same decoded type. Invalid base208 bytes return `DecodeError` (strict); higher layers can decide to fall back to `Raw`.
 
 7. **Existing tests**: Tests move with their code:
    - Encoding/decoding tests → protocol layer (test WireEncoding)
@@ -390,9 +426,10 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 8. **Current AnyValue vs ProtocolValue**: They're different abstraction levels:
    - `ProtocolValue`: structural (Integer, String, Triple, Raw)
    - `AnyValue`: semantic (Percentage, Enum with name, Boolean, Version)
-   
+
    Keep both. Rename AnyValue → FeatureValue for clarity. Flow:
-   ```
+
+   ```text
    Wire bytes → WireEncoding.decode() → ProtocolValue → Feature.interpret() → FeatureValue
    ```
 
@@ -400,33 +437,48 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 
 10. **FeatureCode location**: Move struct to protocol for clean layering:
     - `protocol/feature_code.rs` - struct with encode/decode
-    - `features/codes.rs` - re-exports struct, defines named constants
-    - API changes from `FeatureCode::BRIGHTNESS` to `codes::BRIGHTNESS`
+    - `features/codes.rs` - re-exports struct, defines known constants under `codes::Code::*`
+    - API changes from `FeatureCode::BRIGHTNESS` to `codes::Code::BRIGHTNESS`
     - Clean dependency flow: features → protocol (no reverse import)
 
 ### Additional Notes
 
-11. **ProtocolValue size**: Enum sized to largest variant (~72 bytes for Raw). Acceptable for stack allocation in this use case.
+1. **ProtocolValue size**: Enum sized to largest variant (~72 bytes for Raw). Acceptable for stack allocation in this use case.
 
-12. **Error types**: Each module defines its own error enum. `protocol::Error` wraps `device::Error`, `EncodeError`, `DecodeError`. Higher layers (`features::Error`, `monitor::Error`) aggregate lower-layer errors.
+2. **Error types**: Each module defines its own error enum. `protocol::Error` wraps `device::Error`, `EncodeError`, `DecodeError`. Higher layers (`features::Error`, `monitor::Error`) aggregate lower-layer errors.
 
-13. **Response parsing**: `Response` enum (`Value`, `Ack`, `Error`, `NotSupported`) stays in protocol layer. `MsiProtocol::get` internally handles Response parsing: returns decoded value on `Value`, maps `Error`/`NotSupported` to `protocol::Error`, ignores `Ack`.
+3. **Response parsing**: `Response` enum (`Value`, `Ack`, `Error`, `NotSupported`) stays in protocol layer. `MsiProtocol::get` internally handles Response parsing: returns decoded value on `Value`, maps `Error`/`NotSupported` to `protocol::Error`, ignores `Ack`.
 
-14. **No external dependencies**: Uses custom `ByteBuffer` type for fixed-size string storage.
+4. **No external dependencies**: Uses custom `ByteBuffer` type for fixed-size string storage.
 
-15. **Decimal encoding width**: Value-based per protocol spec. Values 0-999 → 3 digits, 1000+ → 4 digits. This is protocol behavior, not feature-specific.
+5. **Decimal encoding width**: Value-based per protocol spec. Values 0-999 → 3 digits, 1000+ → 4 digits. This is protocol behavior, not feature-specific.
 
-16. **ChecksummedString asymmetry**: Encoding takes `ProtocolValue::String`, encoder computes checksum. Decoding returns `ProtocolValue::ChecksummedString` with wire checksum for validation.
+6. **ChecksummedString asymmetry**: Encoding takes `ProtocolValue::String`, encoder computes checksum. Decoding returns `ProtocolValue::ChecksummedString` with wire checksum for validation.
 
-17. **String vs Raw**: `String` = UTF-8 text. `Raw` = opaque bytes (unknown encoding or binary). Keep separate for semantic clarity.
+7. **String vs Raw**: `String` = UTF-8 text. `Raw` = opaque bytes (unknown encoding or binary). Keep separate for semantic clarity.
 
 ### Unresolved
 
-None currently identified.
+1. **String decoding policy**: `WireEncoding::String` is currently described as UTF-8. In practice, some responses may include non-UTF8 bytes (e.g., binary prefixes) and higher layers may want ASCII-printable filtering. Decide:
+   - strict UTF-8 only (invalid → `DecodeError::Utf8`), or
+   - bytes-first at protocol (`ByteBuffer`) with a separate “render/sanitise” layer, or
+   - an explicit additional wire encoding variant for “printable ASCII filter”.
+
+2. **Fallback location and consistency**: When strict protocol decode fails, which layer performs “fallback to Raw” (monitor vs features), and how should that be surfaced in the API (typed error + raw bytes, or separate “best-effort” methods)?
+
+3. **Timeout API shape**: Should timeouts be set:
+   - at construction (`open_with_timeouts`), or
+   - per call (`get_with_timeout` / `set_with_timeout`), or
+   - both (defaults + per-call override)?
+
+4. **ByteBuffer ergonomics**: Confirm whether `ByteBuffer::try_new` should:
+   - error on oversize input (recommended), or
+   - truncate (risk: silent data loss), or
+   - keep a panic-y constructor for internal invariants only.
 
 ## Module Dependencies (After Refactor)
 
-```
+```text
 device/                         ← HID abstraction
     ↓
 protocol/                       ← Encoding + wire format + I/O
@@ -459,4 +511,3 @@ Clean layering - encoding is part of protocol, not a separate foundation layer.
 1. **Keep encoding in features, just remove duplication**: Simpler but doesn't fix layer confusion
 2. **Full feature layer refactor in one go**: Higher risk, harder to review
 3. **New protocol module alongside existing**: Allows gradual migration but temporary duplication
-
