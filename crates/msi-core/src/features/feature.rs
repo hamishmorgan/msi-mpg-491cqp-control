@@ -6,6 +6,7 @@ use super::conditions::LockCondition;
 use super::error::FeatureError;
 use super::group::FeatureGroupId;
 use super::value_spec::ValueSpec;
+use crate::protocol::WireEncoding;
 
 /// Feature definition with metadata
 #[derive(Debug, Clone, PartialEq)]
@@ -19,7 +20,15 @@ pub struct Feature {
     pub group: Option<FeatureGroupId>,
     /// Condition under which this feature becomes locked (read-only due to another setting)
     pub locked_when: LockCondition,
-    /// Value specification for encoding/decoding, validation, and display
+    /// Wire encoding strategy for protocol-level communication.
+    ///
+    /// This determines how values are serialized to/from the USB HID wire format.
+    /// Decoupled from `spec` which handles validation and semantic interpretation.
+    pub encoding: WireEncoding,
+    /// Value specification for validation and display.
+    ///
+    /// This defines the value's semantic type (percentage, enum, etc.) and constraints.
+    /// Wire encoding is now handled by the `encoding` field.
     pub spec: ValueSpec,
 }
 
@@ -48,10 +57,17 @@ impl Feature {
 
     /// Get the value specification for this feature
     ///
-    /// Returns the feature's [`ValueSpec`], which defines how the value
-    /// is encoded/decoded on the wire and its type constraints.
+    /// Returns the feature's [`ValueSpec`], which defines the value's
+    /// semantic type and validation constraints.
     pub fn spec(&self) -> &ValueSpec {
         &self.spec
+    }
+
+    /// Get the wire encoding for this feature
+    ///
+    /// Returns the protocol-level encoding strategy used for USB HID communication.
+    pub fn encoding(&self) -> WireEncoding {
+        self.encoding
     }
 }
 
@@ -69,6 +85,7 @@ mod tests {
             read_only: false,
             group: None,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         }
     }
@@ -83,6 +100,7 @@ mod tests {
             read_only: true,
             group: None,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         }
     }
@@ -129,6 +147,7 @@ mod tests {
                 values: &[1],
                 reason: "Eco mode controls brightness",
             },
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         };
 

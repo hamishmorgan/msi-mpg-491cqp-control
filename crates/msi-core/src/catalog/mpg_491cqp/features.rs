@@ -7,6 +7,7 @@ use crate::features::{
     Category, Feature, FeatureCode, FeatureGroupId, LockCondition, PRO_MODE_LOCKED_VALUES,
     ValueSpec,
 };
+use crate::protocol::WireEncoding;
 
 /// Create the complete feature list for MSI MPG 491CQP
 pub fn create_features() -> Vec<Feature> {
@@ -23,6 +24,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false, // Write capability untested but likely supported
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -34,6 +36,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::String,
             spec: ValueSpec::String,
         },
         Feature {
@@ -45,6 +48,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::ChecksummedString,
             spec: ValueSpec::ChecksummedString,
         },
         Feature {
@@ -56,6 +60,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Base208,
             spec: ValueSpec::Base208,
         },
         Feature {
@@ -67,6 +72,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
         },
         Feature {
@@ -78,6 +84,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
         },
         Feature {
@@ -89,6 +96,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::String,
             spec: ValueSpec::String,
         },
         Feature {
@@ -100,6 +108,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
         },
         Feature {
@@ -111,6 +120,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
         },
         // ====================================================================
@@ -125,6 +135,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         },
         Feature {
@@ -140,6 +151,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         },
         Feature {
@@ -151,6 +163,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 5 },
         },
         Feature {
@@ -166,6 +179,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["Cool", "Normal", "Warm", "Customization"],
@@ -184,6 +198,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         },
         Feature {
@@ -199,6 +214,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         },
         Feature {
@@ -214,6 +230,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: PRO_MODE_LOCKED_VALUES,
                 reason: "Locked by Professional Mode (sRGB/Adobe RGB/Display P3)",
             },
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         },
         // ====================================================================
@@ -228,6 +245,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3, 4, 5],
                 names: &["User", "FPS", "Racing", "RTS", "RPG", "Premium Color"],
@@ -242,6 +260,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 20 },
         },
         Feature {
@@ -253,6 +272,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Normal", "Fast", "Fastest"],
@@ -267,6 +287,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -278,6 +299,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -289,6 +311,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -300,6 +323,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::FpsCounter),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
@@ -314,6 +338,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::GameTimer),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 3000, 3001, 3002, 3003, 3004],
                 names: &[
@@ -335,6 +360,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::Crosshair),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6],
                 names: &[
@@ -351,6 +377,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::Crosshair),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["White", "Red", "Auto"],
@@ -365,6 +392,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -376,6 +404,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3, 6],
                 names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
@@ -390,6 +419,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3, 4],
                 names: &["Off", "Normal", "Strong", "Strongest", "AI"],
@@ -407,6 +437,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3, 4, 5, 6, 7],
                 names: &[
@@ -430,6 +461,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -441,6 +473,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 4 },
         },
         Feature {
@@ -452,6 +485,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         // ====================================================================
@@ -466,6 +500,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::InputSource),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
@@ -480,6 +515,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::InputSource),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -491,6 +527,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Off", "PIP", "PBP"],
@@ -505,6 +542,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
@@ -519,6 +557,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Small", "Medium", "Large"],
@@ -533,6 +572,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 4],
                 names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
@@ -547,6 +587,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
@@ -561,6 +602,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiInput),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[1],
                 names: &["50/50"],
@@ -578,6 +620,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -589,6 +632,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -600,6 +644,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -611,6 +656,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         // ====================================================================
@@ -625,6 +671,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 5 },
         },
         Feature {
@@ -636,6 +683,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[5, 10, 15, 20, 25, 30],
                 names: &["5s", "10s", "15s", "20s", "25s", "30s"],
@@ -653,6 +701,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
@@ -667,6 +716,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
@@ -681,6 +731,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
@@ -695,6 +746,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::KvmRouting),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
@@ -712,6 +764,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DP", "Type-C"],
@@ -726,6 +779,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
         },
         // ====================================================================
@@ -740,6 +794,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -751,6 +806,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 11 },
         },
         Feature {
@@ -762,6 +818,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 11 },
         },
         Feature {
@@ -773,6 +830,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 11],
                 names: &["Off", "On", "Custom"],
@@ -790,6 +848,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: true, // Mark read-only to prevent accidental access
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
         },
         Feature {
@@ -801,6 +860,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Slow", "Normal", "Fast"],
@@ -815,6 +875,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiLogoDetection),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -826,6 +887,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::MultiLogoDetection),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1],
                 names: &["Level 1", "Level 2"],
@@ -840,6 +902,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::LogoProtection),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 1000, 1001, 1002],
                 names: &["Off", "On", "Low", "Medium", "High"],
@@ -854,6 +917,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::BoundaryProtection),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 1000, 1001, 1002],
                 names: &["Off", "On", "Low", "Medium", "High"],
@@ -868,6 +932,7 @@ pub fn create_features() -> Vec<Feature> {
             group: Some(FeatureGroupId::TaskbarProtection),
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         // ====================================================================
@@ -882,6 +947,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2],
                 names: &["Mode0", "Mode1", "Mode2"],
@@ -896,6 +962,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[
                     0, 1000, 1001, 2000, 2001, 3000, 3001, 3002, 3003, 3004, 3005, 3006,
@@ -915,6 +982,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[1],
                 names: &["Value1"],
@@ -929,6 +997,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 1, 2, 3],
                 names: &["Value0", "Value1", "Value2", "Value3"],
@@ -943,6 +1012,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
         },
         Feature {
@@ -954,6 +1024,7 @@ pub fn create_features() -> Vec<Feature> {
             group: None,
             read_only: false,
             locked_when: LockCondition::Never,
+            encoding: WireEncoding::Decimal,
             spec: ValueSpec::Enum {
                 values: &[0, 5, 11],
                 names: &["Mode0", "Mode5", "Mode11"],
