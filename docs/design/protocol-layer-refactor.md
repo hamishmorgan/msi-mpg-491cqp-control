@@ -81,7 +81,10 @@ pub enum WireEncoding {
 }
 
 impl WireEncoding {
-    pub fn encode(&self, value: &ProtocolValue) -> Result<Vec<u8>, EncodeError>;
+    /// Encode value into buffer, return bytes written. Avoids allocation.
+    pub fn encode(&self, value: &ProtocolValue, buf: &mut [u8]) -> Result<usize, EncodeError>;
+    
+    /// Decode from bytes
     pub fn decode(&self, bytes: &[u8]) -> Result<ProtocolValue, DecodeError>;
 }
 ```
