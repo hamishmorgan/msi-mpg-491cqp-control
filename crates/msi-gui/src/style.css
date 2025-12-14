@@ -125,20 +125,20 @@ body {
 }
 
 /* Header reload button - larger version */
-.header-right .reload-btn.header-reload {
+.header-right .icon-btn.header-reload {
     padding: 8px;
     border-radius: 6px;
 }
 
-.header-right .reload-btn.header-reload svg {
+.header-right .icon-btn.header-reload svg {
     stroke: var(--accent-500);
 }
 
-.header-right .reload-btn.header-reload:hover:not(:disabled) {
+.header-right .icon-btn.header-reload:hover:not(:disabled) {
     background: var(--accent-50);
 }
 
-.header-right .reload-btn.header-reload:hover:not(:disabled) svg {
+.header-right .icon-btn.header-reload:hover:not(:disabled) svg {
     stroke: var(--accent-600);
 }
 
@@ -702,55 +702,8 @@ body {
     margin-right: 4px;
 }
 
-/* Reload button */
-.reload-btn {
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 4px;
-    border-radius: 4px;
-    transition: background 0.15s;
-    line-height: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.reload-btn svg {
-    stroke: var(--cool-600);
-    transition: stroke 0.15s;
-}
-
-.reload-btn:hover:not(:disabled) {
-    background: var(--accent-50);
-}
-
-.reload-btn:hover:not(:disabled) svg {
-    stroke: var(--accent-500);
-}
-
-.reload-btn:disabled {
-    cursor: default;
-    opacity: 0.7;
-}
-
-/* Spinning animation for loading state */
-.reload-btn.loading svg {
-    stroke: var(--accent-500);
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    from {
-        transform: rotate(0deg);
-    }
-    to {
-        transform: rotate(360deg);
-    }
-}
-
-/* Reset to default button */
-.reset-btn {
+/* Icon button - small icon-only buttons (reload, reset, etc.) */
+.icon-btn {
     background: none;
     border: none;
     cursor: pointer;
@@ -763,26 +716,42 @@ body {
     justify-content: center;
 }
 
-.reset-btn svg {
+.icon-btn svg {
     stroke: var(--cool-500);
     transition: stroke 0.15s;
 }
 
-.reset-btn:hover:not(:disabled) {
+.icon-btn:hover:not(:disabled) {
     background: var(--accent-50);
 }
 
-.reset-btn:hover:not(:disabled) svg {
+.icon-btn:hover:not(:disabled) svg {
     stroke: var(--accent-500);
 }
 
-.reset-btn:disabled {
+.icon-btn:disabled {
     cursor: default;
 }
 
-.reset-btn.disabled {
+/* Visual disabled state (grayed out) */
+.icon-btn.disabled {
     cursor: default;
     opacity: 0.3;
+}
+
+/* Spinning animation for loading state */
+.icon-btn.loading svg {
+    stroke: var(--accent-500);
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* Button Group - connected buttons for enum selections */
