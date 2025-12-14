@@ -329,6 +329,7 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 **Goal**: Create protocol-layer types for wire encoding, without changing existing code yet.
 
 **New files**:
+- `protocol/feature_code.rs` - FeatureCode struct (moved from features/)
 - `protocol/value.rs` - ProtocolValue enum, ByteBuffer, ChecksummedString
 - `protocol/wire_encoding.rs` - WireEncoding enum with encode/decode
 - `protocol/error.rs` - EncodeError, DecodeError (extend existing error.rs)
