@@ -253,7 +253,7 @@ pub struct Feature {
 
 impl Feature {
     /// Convert a feature-level value to protocol-level representation
-    pub fn to_protocol_value(&self, value: &FeatureValue) -> Result<ProtocolValue, Error> {
+    pub fn to_protocol_value(&self, value: &FeatureValue) -> Result<ProtocolValue, features::Error> {
         match value {
             FeatureValue::Percentage(p) => Ok(ProtocolValue::Integer(p.value())),
             FeatureValue::Bounded(b) => Ok(ProtocolValue::Integer(b.value())),
@@ -275,8 +275,8 @@ let response = self.device.send_command(&command)?;
 let parsed = Response::parse(response.payload())?;
 
 // After: uses MsiProtocol
-let pv = feature.to_protocol_value(value);
-self.protocol.set(feature.code, &pv, feature.encoding)?;
+let pv = feature.to_protocol_value(value)?;
+self.protocol.set(feature.code, pv, feature.encoding)?;
 ```
 
 ## Implementation Phases
@@ -361,7 +361,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 
 12. **Error types**: Each module defines its own error enum. `protocol::Error` wraps `device::Error`, `EncodeError`, `DecodeError`. Higher layers (`features::Error`, `monitor::Error`) aggregate lower-layer errors.
 
-13. **Response parsing**: After refactor, `Response::parse` extracts value portion as `&[u8]`. `MsiProtocol::get` passes this to `WireEncoding::decode()`.
+13. **Response parsing**: `Response` enum (`Value`, `Ack`, `Error`, `NotSupported`) stays in protocol layer. `MsiProtocol::get` internally handles Response parsing: returns decoded value on `Value`, maps `Error`/`NotSupported` to `protocol::Error`, ignores `Ack`.
 
 14. **No external dependencies**: Uses custom `ByteBuffer` type for fixed-size string storage.
 
