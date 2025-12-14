@@ -34,6 +34,7 @@ fn main() {
 fn App() -> Element {
     let mut state = use_signal(AppState::default);
     let debouncer = use_signal(Debouncer::new);
+    let mut hue_accent = use_signal(|| 250u16); // Default blue hue
 
     // Create the catalog once for the lifetime of the app
     let catalog = use_hook(Catalog::new);
@@ -66,18 +67,25 @@ fn App() -> Element {
         })
         .unwrap_or_default();
 
+    let current_hue = *hue_accent.read();
+    let app_style = format!("--hue-accent: {}", current_hue);
+
     rsx! {
         style { {include_str!("style.css")} }
 
-        div { class: "app",
+        div { class: "app", style: "{app_style}",
             Header {
                 monitor_info: current_state.monitor_info.clone(),
                 is_refreshing: current_state.is_refreshing,
+                hue_accent: current_hue,
                 on_refresh: {
                     let cmd_tx = cmd_tx.read().clone();
                     move |_| {
                         queue_all_features(&mut state.write(), &cmd_tx);
                     }
+                },
+                on_hue_change: move |hue: u16| {
+                    hue_accent.set(hue);
                 },
             }
 
