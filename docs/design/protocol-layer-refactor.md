@@ -104,25 +104,40 @@ impl WireEncoding {
 /// Maximum payload size (HID report minus report ID)
 pub const MAX_VALUE_LEN: usize = 64;
 
+/// Fixed-size byte buffer with length
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ByteBuffer {
+    data: [u8; MAX_VALUE_LEN],
+    len: usize,
+}
+
+impl ByteBuffer {
+    pub fn as_bytes(&self) -> &[u8];
+    pub fn as_str(&self) -> Result<&str, Utf8Error>;  // View as UTF-8 if valid
+}
+
 /// Decoded protocol value - structural, no semantic interpretation
-/// Uses fixed-size types to avoid heap allocation.
-#[derive(Debug, Clone, PartialEq)]
+/// Uses fixed-size types to avoid heap allocation. No external dependencies.
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum ProtocolValue {
     Integer(u16),
-    String(ArrayString<MAX_VALUE_LEN>),
+    String(ByteBuffer),
     ChecksummedString(ChecksummedString),
     Triple([u16; 3]),  // Always 3 elements (RGB, etc.)
-    Raw([u8; MAX_VALUE_LEN], usize),  // Buffer + length
+    Raw(ByteBuffer),
 }
 
 /// String with trailing checksum byte (structural representation)
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChecksummedString {
-    pub content: ArrayString<MAX_VALUE_LEN>,
-    pub checksum: u8,  // The byte that was on the wire
+    content: ByteBuffer,
+    checksum: u8,  // The byte that was on the wire
 }
 
 impl ChecksummedString {
+    pub fn content(&self) -> &ByteBuffer;
+    pub fn as_str(&self) -> Result<&str, Utf8Error>;
+    pub fn checksum(&self) -> u8;
     pub fn expected_checksum(&self) -> u8;
     pub fn is_valid(&self) -> bool;
 }
@@ -273,7 +288,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 
 13. **Response parsing**: After refactor, `Response::parse` returns raw value bytes. `MsiProtocol::get` decodes using the provided `WireEncoding`.
 
-14. **arrayvec dependency**: `ArrayString<64>` requires `arrayvec` crate. Add to Cargo.toml.
+14. **No external dependencies**: Uses custom `ByteBuffer` type for fixed-size string storage.
 
 ### Unresolved
 
