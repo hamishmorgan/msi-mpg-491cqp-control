@@ -150,25 +150,6 @@ impl<const N: usize> Default for Report<N> {
     }
 }
 
-impl<const N: usize> AsRef<[u8]> for Report<N> {
-    /// Returns the full wire format (report ID + payload)
-    fn as_ref(&self) -> &[u8] {
-        self.as_bytes()
-    }
-}
-
-impl<const N: usize> std::ops::Deref for Report<N> {
-    type Target = [u8; N];
-
-    /// Derefs to the payload (not the wire format)
-    ///
-    /// This allows convenient access to payload bytes via slice methods.
-    /// Use `as_bytes()` if you need the full wire format including report ID.
-    fn deref(&self) -> &Self::Target {
-        &self.payload
-    }
-}
-
 impl<const N: usize> std::ops::Index<usize> for Report<N> {
     type Output = u8;
 
@@ -351,24 +332,6 @@ mod tests {
         assert_eq!(v.len(), TEST_PAYLOAD_SIZE + 1);
         assert_eq!(v[0], 0x01); // Report ID
         assert_eq!(v[1], 0x42); // First payload byte
-    }
-
-    #[test]
-    fn test_report_as_ref_returns_wire_format() {
-        let r: TestReport = Report::builder().report_id(0x01).write_byte(0xAB).build();
-        let slice: &[u8] = r.as_ref();
-
-        assert_eq!(slice.len(), TEST_PAYLOAD_SIZE + 1);
-        assert_eq!(slice[0], 0x01); // Report ID
-        assert_eq!(slice[1], 0xAB); // First payload byte
-    }
-
-    #[test]
-    fn test_report_deref_returns_payload() {
-        let r: TestReport = Report::builder().write_bytes(b"hello").build();
-        // Deref returns payload, so slice methods work on payload
-        assert!(r.starts_with(b"hello"));
-        assert_eq!(r.len(), TEST_PAYLOAD_SIZE);
     }
 
     #[test]
