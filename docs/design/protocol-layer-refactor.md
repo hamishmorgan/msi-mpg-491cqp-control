@@ -94,12 +94,18 @@ pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
 /// Wire encoding strategies
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WireEncoding {
-    Decimal,           // "075" or "3001" - auto width based on value
-    Base208,           // Special encoding for version numbers
-    String,            // Plain UTF-8
-    ChecksummedString, // UTF-8 + trailing XOR checksum byte
-    Triple,            // Comma-separated decimals: "50,60,70"
-    Raw,               // Passthrough, no interpretation
+    /// Decimal: 3 digits for 0-999, 4 digits for 1000+ (protocol spec)
+    Decimal,
+    /// Special encoding for version numbers
+    Base208,
+    /// Plain UTF-8 string
+    String,
+    /// UTF-8 + trailing XOR checksum byte
+    ChecksummedString,
+    /// Comma-separated decimals: "50,60,70"
+    Triple,
+    /// Passthrough, no interpretation (opaque bytes)
+    Raw,
 }
 
 impl WireEncoding {
@@ -142,7 +148,10 @@ pub enum ProtocolValue {
     Raw(ByteBuffer),
 }
 
-/// String with trailing checksum byte (structural representation)
+/// String with trailing checksum byte (decode-only representation)
+/// 
+/// When encoding: pass ProtocolValue::String, WireEncoding::ChecksummedString computes checksum
+/// When decoding: WireEncoding::ChecksummedString returns ProtocolValue::ChecksummedString
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChecksummedString {
     content: ByteBuffer,
@@ -153,8 +162,45 @@ impl ChecksummedString {
     pub fn content(&self) -> &ByteBuffer;
     pub fn as_str(&self) -> Result<&str, Utf8Error>;
     pub fn checksum(&self) -> u8;
-    pub fn expected_checksum(&self) -> u8;
-    pub fn is_valid(&self) -> bool;
+    pub fn expected_checksum(&self) -> u8;  // XOR of content bytes
+    pub fn is_valid(&self) -> bool { self.checksum() == self.expected_checksum() }
+}
+```
+
+```rust
+// protocol/error.rs
+/// Protocol layer errors
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("device error: {0}")]
+    Device(#[from] device::Error),
+    
+    #[error("encode error: {0}")]
+    Encode(#[from] EncodeError),
+    
+    #[error("decode error: {0}")]
+    Decode(#[from] DecodeError),
+    
+    #[error("protocol error: {message}")]
+    Protocol { message: String },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum EncodeError {
+    #[error("value type mismatch: expected {expected}, got {got}")]
+    TypeMismatch { expected: &'static str, got: &'static str },
+    
+    #[error("buffer too small: need {need}, have {have}")]
+    BufferTooSmall { need: usize, have: usize },
+}
+
+#[derive(Debug, thiserror::Error)]
+pub enum DecodeError {
+    #[error("invalid format: {0}")]
+    InvalidFormat(String),
+    
+    #[error("utf8 error: {0}")]
+    Utf8(#[from] std::str::Utf8Error),
 }
 ```
 
@@ -170,14 +216,14 @@ const READ_TIMEOUT: Duration = Duration::from_millis(100);
 const WRITE_TIMEOUT: Duration = Duration::from_millis(100);
 
 impl MsiProtocol {
-    pub fn open(device_index: DeviceIndex) -> Result<Self>;
+    pub fn open(device_index: DeviceIndex) -> Result<Self, Error>;
     
-    pub fn get(&self, code: FeatureCode, encoding: WireEncoding) -> Result<ProtocolValue>;
-    pub fn set(&self, code: FeatureCode, value: &ProtocolValue, encoding: WireEncoding) -> Result<()>;
+    pub fn get(&self, code: FeatureCode, encoding: WireEncoding) -> Result<ProtocolValue, Error>;
+    pub fn set(&self, code: FeatureCode, value: ProtocolValue, encoding: WireEncoding) -> Result<(), Error>;
     
     // Raw access for unknown features
-    pub fn get_raw(&self, code: FeatureCode, buf: &mut [u8]) -> Result<usize>;
-    pub fn set_raw(&self, code: FeatureCode, value: &[u8]) -> Result<()>;
+    pub fn get_raw(&self, code: FeatureCode, buf: &mut [u8]) -> Result<usize, Error>;
+    pub fn set_raw(&self, code: FeatureCode, value: &[u8]) -> Result<(), Error>;
 }
 ```
 
@@ -203,6 +249,20 @@ pub struct Feature {
     pub encoding: WireEncoding,  // NEW: reference to protocol encoding
     pub constraint: Constraint,  // Existing validation
     // ... existing fields
+}
+
+impl Feature {
+    /// Convert a feature-level value to protocol-level representation
+    pub fn to_protocol_value(&self, value: &FeatureValue) -> Result<ProtocolValue, Error> {
+        match value {
+            FeatureValue::Percentage(p) => Ok(ProtocolValue::Integer(p.value())),
+            FeatureValue::Bounded(b) => Ok(ProtocolValue::Integer(b.value())),
+            FeatureValue::Enum(e) => Ok(ProtocolValue::Integer(e.value())),
+            FeatureValue::Boolean(b) => Ok(ProtocolValue::Integer(if *b { 1 } else { 0 })),
+            FeatureValue::Triple(t) => Ok(ProtocolValue::Triple(t.values())),
+            // etc.
+        }
+    }
 }
 ```
 
@@ -299,11 +359,17 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 
 11. **ProtocolValue size**: Enum sized to largest variant (~72 bytes for Raw). Acceptable for stack allocation in this use case.
 
-12. **Error types**: Define `protocol::Error` that wraps device errors + encode/decode errors. Coherent error hierarchy.
+12. **Error types**: Each module defines its own error enum. `protocol::Error` wraps `device::Error`, `EncodeError`, `DecodeError`. Higher layers (`features::Error`, `monitor::Error`) aggregate lower-layer errors.
 
-13. **Response parsing**: After refactor, `Response::parse` returns raw value bytes. `MsiProtocol::get` decodes using the provided `WireEncoding`.
+13. **Response parsing**: After refactor, `Response::parse` extracts value portion as `&[u8]`. `MsiProtocol::get` passes this to `WireEncoding::decode()`.
 
 14. **No external dependencies**: Uses custom `ByteBuffer` type for fixed-size string storage.
+
+15. **Decimal encoding width**: Value-based per protocol spec. Values 0-999 → 3 digits, 1000+ → 4 digits. This is protocol behavior, not feature-specific.
+
+16. **ChecksummedString asymmetry**: Encoding takes `ProtocolValue::String`, encoder computes checksum. Decoding returns `ProtocolValue::ChecksummedString` with wire checksum for validation.
+
+17. **String vs Raw**: `String` = UTF-8 text. `Raw` = opaque bytes (unknown encoding or binary). Keep separate for semantic clarity.
 
 ### Unresolved
 
