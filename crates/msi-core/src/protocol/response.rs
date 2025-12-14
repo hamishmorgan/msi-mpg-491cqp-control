@@ -49,31 +49,26 @@ pub enum Response {
 }
 
 impl Response {
-    /// Parse response from raw HID data
+    /// Parse response from MSI protocol payload
     ///
     /// # Arguments
-    /// * `data` - Raw 65-byte HID report (including report ID)
+    /// * `payload` - MSI protocol payload (without HID report ID)
     ///
     /// # Example
     /// ```
     /// # use msi_core::protocol::Response;
-    /// let mut data = [0u8; 65];
-    /// data[0] = 0x01;
-    /// data[1..12].copy_from_slice(b"5b00400070\r");
-    /// let response = Response::parse(&data).unwrap();
+    /// let payload = b"5b00400070\r\x00\x00\x00\x00";
+    /// let response = Response::parse(payload).unwrap();
     /// assert_eq!(response.value(), Some(70));
     /// ```
-    pub fn parse(data: &[u8]) -> Result<Self> {
+    pub fn parse(payload: &[u8]) -> Result<Self> {
         // Debug: log raw hex for troubleshooting
-        tracing::trace!("Raw response bytes: {:02x?}", &data[..16.min(data.len())]);
+        tracing::trace!("Payload bytes: {:02x?}", &payload[..16.min(payload.len())]);
 
         // Convert to string, using lossy conversion for non-UTF8 bytes
         // This handles responses that may contain binary data
-        let s = String::from_utf8_lossy(data);
+        let s = String::from_utf8_lossy(payload);
         let s = s.trim_matches('\0').trim();
-
-        // Skip report ID if present
-        let s = s.strip_prefix('\x01').unwrap_or(s);
 
         tracing::debug!("Parsing response: {:?}", s);
 
@@ -101,33 +96,28 @@ impl Response {
     /// Returns a `Decoded` variant with properly decoded value.
     ///
     /// # Arguments
-    /// * `data` - Raw 65-byte HID report (including report ID)
+    /// * `payload` - MSI protocol payload (without HID report ID)
     /// * `spec` - Value specification for the feature
     ///
     /// # Example
     /// ```
     /// # use msi_core::protocol::Response;
     /// # use msi_core::features::ValueSpec;
-    /// let mut data = [0u8; 65];
-    /// data[0] = 0x01;
-    /// data[1..12].copy_from_slice(b"5b00400070\r");
-    /// let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+    /// let payload = b"5b00400070\r\x00\x00\x00\x00";
+    /// let response = Response::parse_with_spec(payload, &ValueSpec::Percentage).unwrap();
     /// if let Response::Decoded { value, .. } = response {
     ///     assert_eq!(value.as_u16(), Some(70));
     /// }
     /// ```
-    pub fn parse_with_spec(data: &[u8], spec: &ValueSpec) -> Result<Self> {
-        tracing::trace!("Raw response bytes: {:02x?}", &data[..16.min(data.len())]);
+    pub fn parse_with_spec(payload: &[u8], spec: &ValueSpec) -> Result<Self> {
+        tracing::trace!("Payload bytes: {:02x?}", &payload[..16.min(payload.len())]);
 
-        // Find the actual content, skipping report ID and trailing nulls
-        let content_start = if data.first() == Some(&0x01) { 1 } else { 0 };
-        let content_end = data
+        // Find the actual content, stripping trailing nulls and carriage return
+        let content_end = payload
             .iter()
-            .skip(content_start)
             .position(|&b| b == b'\r' || b == 0)
-            .map(|p| content_start + p)
-            .unwrap_or(data.len());
-        let content = &data[content_start..content_end];
+            .unwrap_or(payload.len());
+        let content = &payload[..content_end];
 
         tracing::debug!(
             "Parsing response with spec {:?}: {:02x?}",
@@ -297,8 +287,9 @@ mod tests {
 
     #[test]
     fn test_parse_get_response() {
-        let data = b"\x015b00400070\r\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        // Payload only - no report ID prefix
+        let payload = b"5b00400070\r\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
 
         match response {
             Response::Value { feature, value } => {
@@ -311,16 +302,16 @@ mod tests {
 
     #[test]
     fn test_parse_set_ack() {
-        let data = b"\x015600+\r\x00\x00\x00\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"5600+\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
         assert_eq!(response, Response::Ack);
         assert!(response.is_ack());
     }
 
     #[test]
     fn test_parse_set_error() {
-        let data = b"\x015600-\r\x00\x00\x00\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"5600-\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
         assert_eq!(response, Response::Error);
         assert!(response.is_error());
     }
@@ -328,8 +319,8 @@ mod tests {
     #[test]
     fn test_parse_kvm_response() {
         // KVM mode response: 008>0 = 0x8E0
-        let data = b"\x015b008>0001\r\x00\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"5b008>0001\r\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
 
         match response {
             Response::Value { feature, value } => {
@@ -355,22 +346,22 @@ mod tests {
     #[test]
     fn test_parse_not_supported() {
         // 56006 = feature not supported
-        let data = b"\x0156006\r\x00\x00\x00\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"56006\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
         assert_eq!(response, Response::NotSupported);
         assert!(response.is_not_supported());
 
         // Other digit codes also mean not supported
-        let data2 = b"\x0156001\r\x00\x00\x00\x00\x00\x00\x00\x00";
-        let response2 = Response::parse(data2).unwrap();
+        let payload2 = b"56001\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let response2 = Response::parse(payload2).unwrap();
         assert_eq!(response2, Response::NotSupported);
     }
 
     #[test]
     fn test_parse_string_value() {
         // Version string response
-        let data = b"\x015b00150V59\r\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"5b00150V59\r\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
 
         match response {
             Response::StringValue { feature, value } => {
@@ -414,8 +405,8 @@ mod tests {
 
     #[test]
     fn test_parse_unknown_format() {
-        let data = b"\x01UNKNOWN\r\x00\x00\x00\x00\x00\x00\x00\x00";
-        let result = Response::parse(data);
+        let payload = b"UNKNOWN\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let result = Response::parse(payload);
         assert!(result.is_err());
         assert!(matches!(
             result.unwrap_err(),
@@ -426,51 +417,42 @@ mod tests {
     #[test]
     fn test_parse_response_too_short() {
         // "5b" + less than 5 chars
-        let data = b"\x015b004\r\x00\x00\x00\x00\x00\x00\x00\x00";
-        let result = Response::parse(data);
+        let payload = b"5b004\r\x00\x00\x00\x00\x00\x00\x00\x00";
+        let result = Response::parse(payload);
         assert!(result.is_err());
-    }
-
-    #[test]
-    fn test_parse_without_report_id() {
-        // Response without leading \x01 report ID
-        let data = b"5b00400070\r\x00\x00\x00\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
-        assert_eq!(response.value(), Some(70));
     }
 
     #[test]
     fn test_parse_multi_digit_value() {
         // Value with multiple digits (e.g., 100)
-        let data = b"\x015b00400100\r\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"5b00400100\r\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
         assert_eq!(response.value(), Some(100));
     }
 
     #[test]
     fn test_parse_zero_value() {
-        let data = b"\x015b004000\r\x00\x00\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"5b004000\r\x00\x00\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
         assert_eq!(response.value(), Some(0));
     }
 
     #[test]
     fn test_parse_max_value() {
         // Max u16 value = 65535
-        let data = b"\x015b0040065535\r\x00\x00\x00\x00";
-        let response = Response::parse(data).unwrap();
+        let payload = b"5b0040065535\r\x00\x00\x00\x00";
+        let response = Response::parse(payload).unwrap();
         assert_eq!(response.value(), Some(65535));
     }
 
     #[test]
     fn test_string_value_sanitization() {
         // Response with non-printable characters should be sanitized
-        let mut data = [0u8; 20];
-        data[0] = 0x01;
-        data[1..8].copy_from_slice(b"5b00150");
-        data[8..11].copy_from_slice(b"AB\x03"); // \x03 is non-printable
-        data[11] = b'\r';
-        let response = Response::parse(&data).unwrap();
+        let mut payload = [0u8; 20];
+        payload[0..7].copy_from_slice(b"5b00150");
+        payload[7..10].copy_from_slice(b"AB\x03"); // \x03 is non-printable
+        payload[10] = b'\r';
+        let response = Response::parse(&payload).unwrap();
 
         match response {
             Response::StringValue { value, .. } => {
@@ -506,11 +488,10 @@ mod tests {
 
     #[test]
     fn test_parse_with_spec_percentage() {
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..12].copy_from_slice(b"5b00400070\r");
+        let mut payload = [0u8; 64];
+        payload[0..11].copy_from_slice(b"5b00400070\r");
 
-        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+        let response = Response::parse_with_spec(&payload, &ValueSpec::Percentage).unwrap();
 
         match &response {
             Response::Decoded {
@@ -536,13 +517,12 @@ mod tests {
         // (0x30 - 0x30 = 0, 0x30 - 0x30 = 0, 0x9B - 0x30 = 107)
         // Base-208: 0*208*208 + 0*208 + 107 = 107
         // Feature code for UART_VERSION is 0x140 = "00140"
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..10].copy_from_slice(b"5b00140\x30\x30"); // "5b" + "00140" + two 0x30 bytes
-        data[10] = 0x9B; // Third byte of base-208: 0x9B - 0x30 = 107
-        data[11] = b'\r';
+        let mut payload = [0u8; 64];
+        payload[0..9].copy_from_slice(b"5b00140\x30\x30"); // "5b" + "00140" + two 0x30 bytes
+        payload[9] = 0x9B; // Third byte of base-208: 0x9B - 0x30 = 107
+        payload[10] = b'\r';
 
-        let response = Response::parse_with_spec(&data, &ValueSpec::Base208).unwrap();
+        let response = Response::parse_with_spec(&payload, &ValueSpec::Base208).unwrap();
 
         match &response {
             Response::Decoded {
@@ -560,11 +540,10 @@ mod tests {
 
     #[test]
     fn test_parse_with_spec_string() {
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..12].copy_from_slice(b"5b00150V59\r");
+        let mut payload = [0u8; 64];
+        payload[0..11].copy_from_slice(b"5b00150V59\r");
 
-        let response = Response::parse_with_spec(&data, &ValueSpec::String).unwrap();
+        let response = Response::parse_with_spec(&payload, &ValueSpec::String).unwrap();
 
         match &response {
             Response::Decoded { feature, value, .. } => {
@@ -579,31 +558,28 @@ mod tests {
 
     #[test]
     fn test_parse_with_spec_ack() {
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..7].copy_from_slice(b"5600+\r");
+        let mut payload = [0u8; 64];
+        payload[0..6].copy_from_slice(b"5600+\r");
 
-        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+        let response = Response::parse_with_spec(&payload, &ValueSpec::Percentage).unwrap();
         assert_eq!(response, Response::Ack);
     }
 
     #[test]
     fn test_parse_with_spec_error() {
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..7].copy_from_slice(b"5600-\r");
+        let mut payload = [0u8; 64];
+        payload[0..6].copy_from_slice(b"5600-\r");
 
-        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+        let response = Response::parse_with_spec(&payload, &ValueSpec::Percentage).unwrap();
         assert_eq!(response, Response::Error);
     }
 
     #[test]
     fn test_parse_with_spec_not_supported() {
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..7].copy_from_slice(b"56006\r");
+        let mut payload = [0u8; 64];
+        payload[0..6].copy_from_slice(b"56006\r");
 
-        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+        let response = Response::parse_with_spec(&payload, &ValueSpec::Percentage).unwrap();
         assert_eq!(response, Response::NotSupported);
     }
 
@@ -670,12 +646,11 @@ mod tests {
     #[test]
     fn test_parse_with_spec_decode_failure_fallback() {
         // Test that decode failure falls back to Raw
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
+        let mut payload = [0u8; 64];
         // Invalid percentage value (not a number)
-        data[1..14].copy_from_slice(b"5b00400XXX\r\0\0");
+        payload[0..13].copy_from_slice(b"5b00400XXX\r\0\0");
 
-        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
+        let response = Response::parse_with_spec(&payload, &ValueSpec::Percentage).unwrap();
         if let Response::Decoded { value, .. } = response {
             assert!(matches!(value, AnyValue::Raw(_)));
         } else {
@@ -684,22 +659,11 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_with_spec_no_report_id() {
-        // Test parsing without leading 0x01 report ID
-        let mut data = [0u8; 65];
-        data[0..11].copy_from_slice(b"5b00400070\r");
-
-        let response = Response::parse_with_spec(&data, &ValueSpec::Percentage).unwrap();
-        assert_eq!(response.value(), Some(70));
-    }
-
-    #[test]
     fn test_parse_with_spec_malformed() {
-        let mut data = [0u8; 65];
-        data[0] = 0x01;
-        data[1..5].copy_from_slice(b"bad\r");
+        let mut payload = [0u8; 64];
+        payload[0..4].copy_from_slice(b"bad\r");
 
-        let result = Response::parse_with_spec(&data, &ValueSpec::Percentage);
+        let result = Response::parse_with_spec(&payload, &ValueSpec::Percentage);
         assert!(result.is_err());
     }
 
