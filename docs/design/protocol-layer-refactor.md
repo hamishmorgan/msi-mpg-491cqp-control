@@ -25,6 +25,19 @@ The current codebase conflates protocol-level wire encoding with feature-level s
 - Complete feature layer refactor (deferred)
 - Public API changes to MonitorSession (internal restructuring only)
 
+## Design Principles
+
+### Allocation Strategy by Layer
+
+| Layer | Preferred Types | Acceptable |
+|-------|----------------|------------|
+| `device/` | `[u8; N]`, `&[u8]` | - |
+| `protocol/` | `[u8; N]`, `&[u8]`, fixed structs | - |
+| `features/` | Fixed arrays where practical | `String`, `Vec` for names/variants |
+| `monitor/` | Whatever's ergonomic | `String`, `Vec`, collections |
+
+Protocol layer avoids heap allocation. HID payloads are bounded (64 bytes), so fixed arrays suffice.
+
 ## Design
 
 ### Layer Architecture
@@ -112,8 +125,10 @@ pub struct ByteBuffer {
 }
 
 impl ByteBuffer {
+    pub fn new(data: &[u8]) -> Self;
     pub fn as_bytes(&self) -> &[u8];
     pub fn as_str(&self) -> Result<&str, Utf8Error>;  // View as UTF-8 if valid
+    pub fn to_string(&self) -> Result<String, Utf8Error>;  // For higher layers
 }
 
 /// Decoded protocol value - structural, no semantic interpretation
