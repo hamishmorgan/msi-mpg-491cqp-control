@@ -4,9 +4,9 @@
 :root {
     /* ===== COLOR PALETTE - Change these to theme the app ===== */
 
-    /* Hues (0-360 degrees on color wheel) */
-    --hue-primary: 5; /* Primary surfaces - 0 with no chroma = pure gray/white */
-    --hue-accent: 250; /* Blue - interactive, selected, focus (default, overridden by .app) */
+    /* Hues (0-360 degrees on color wheel) - defaults, overridden by .app */
+    --hue-primary: 70; /* Primary surfaces (inverse of accent) */
+    --hue-accent: 250; /* Blue - interactive, selected, focus */
     --hue-error: 28; /* Red - errors, destructive actions */
     --hue-success: 145; /* Green - success, confirmation */
     --hue-warning: 50; /* Orange - warnings, cautions, lock indicators */
@@ -16,28 +16,15 @@
     --hue-green: 145; /* True green for green gain */
     --hue-blue: 250; /* True blue for blue gain */
 
-    /* Chroma (saturation intensity) */
-    --chroma-none: 0; /* No color - pure gray */
+    /* Chroma (saturation intensity) - everything has some color */
+    --chroma-faint: 0.008; /* Barely perceptible tint */
     --chroma-muted: 0.015; /* Very subtle tint */
     --chroma-subtle: 0.04; /* Noticeable but soft */
     --chroma-medium: 0.12; /* Standard UI elements */
     --chroma-vivid: 0.16; /* Prominent accents */
     --chroma-bold: 0.2; /* Strong emphasis */
 
-    /* ===== STATIC COLORS - Not affected by accent hue ===== */
-
-    /* Primary scale (gray) - structural elements, surfaces */
-    --gray-50: oklch(98.5% var(--chroma-none) var(--hue-primary));
-    --gray-100: oklch(96.8% var(--chroma-none) var(--hue-primary));
-    --gray-150: oklch(95.1% var(--chroma-none) var(--hue-primary));
-    --gray-200: oklch(92.5% var(--chroma-none) var(--hue-primary));
-    --gray-300: oklch(89.3% var(--chroma-none) var(--hue-primary));
-    --gray-400: oklch(85% var(--chroma-none) var(--hue-primary));
-    --gray-500: oklch(75% var(--chroma-none) var(--hue-primary));
-    --gray-600: oklch(59.6% var(--chroma-none) var(--hue-primary));
-    --gray-700: oklch(48.3% var(--chroma-none) var(--hue-primary));
-    --gray-800: oklch(39% var(--chroma-none) var(--hue-primary));
-    --gray-900: oklch(30.4% var(--chroma-none) var(--hue-primary));
+    /* ===== STATIC COLORS - Fixed hues, not affected by theme ===== */
 
     /* Error scale (red) */
     --error-50: oklch(97% var(--chroma-muted) var(--hue-error));
@@ -55,9 +42,6 @@
     --gain-red: oklch(58% var(--chroma-bold) var(--hue-red));
     --gain-green: oklch(60% var(--chroma-vivid) var(--hue-green));
     --gain-blue: oklch(58% var(--chroma-vivid) var(--hue-blue));
-
-    /* Absolute colors */
-    --white: oklch(100% 0 0);
 }
 
 * {
@@ -70,32 +54,40 @@ body {
     font-family:
         -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
-    background: var(--gray-100);
 }
 
 .app {
     display: flex;
     flex-direction: column;
     height: 100vh;
+    background: var(--primary-100);
 
-    /* ===== DYNAMIC COLORS - Recalculated when --hue-accent changes ===== */
+    /* ===== DYNAMIC COLORS - Recalculated when hues change ===== */
 
-    /* Tinted neutrals - disabled/locked states (accent-tinted grays) */
-    --cool-100: oklch(97.6% var(--chroma-muted) var(--hue-accent));
-    --cool-200: oklch(90.4% var(--chroma-muted) var(--hue-accent));
-    --cool-300: oklch(85.9% var(--chroma-muted) var(--hue-accent));
-    --cool-400: oklch(80% var(--chroma-muted) var(--hue-accent));
-    --cool-500: oklch(61% var(--chroma-muted) var(--hue-accent));
-    --cool-600: oklch(53.2% var(--chroma-muted) var(--hue-accent));
-    --cool-700: oklch(39.1% var(--chroma-muted) var(--hue-accent));
+    /* Primary scale - structural elements, surfaces (faint primary tint) */
+    --primary-50: oklch(99% var(--chroma-faint) var(--hue-primary));
+    --primary-100: oklch(97% var(--chroma-faint) var(--hue-primary));
+    --primary-150: oklch(95% var(--chroma-faint) var(--hue-primary));
+    --primary-200: oklch(92% var(--chroma-faint) var(--hue-primary));
+    --primary-300: oklch(88% var(--chroma-muted) var(--hue-primary));
+    --primary-400: oklch(82% var(--chroma-muted) var(--hue-primary));
+    --primary-500: oklch(70% var(--chroma-muted) var(--hue-primary));
+    --primary-600: oklch(55% var(--chroma-subtle) var(--hue-primary));
+    --primary-700: oklch(45% var(--chroma-subtle) var(--hue-primary));
+    --primary-800: oklch(35% var(--chroma-subtle) var(--hue-primary));
+    --primary-900: oklch(25% var(--chroma-subtle) var(--hue-primary));
 
-    /* Accent scale - interactive elements */
-    --accent-50: oklch(96.4% var(--chroma-subtle) var(--hue-accent));
-    --accent-100: oklch(90% var(--chroma-subtle) var(--hue-accent));
-    --accent-300: oklch(80% var(--chroma-subtle) var(--hue-accent));
-    --accent-500: oklch(64.5% var(--chroma-medium) var(--hue-accent));
-    --accent-600: oklch(57% var(--chroma-medium) var(--hue-accent));
-    --accent-700: oklch(50% var(--chroma-vivid) var(--hue-accent));
+    /* Accent scale - interactive elements, focus states */
+    --accent-50: oklch(97% var(--chroma-muted) var(--hue-accent));
+    --accent-100: oklch(93% var(--chroma-subtle) var(--hue-accent));
+    --accent-200: oklch(88% var(--chroma-subtle) var(--hue-accent));
+    --accent-300: oklch(80% var(--chroma-medium) var(--hue-accent));
+    --accent-400: oklch(72% var(--chroma-medium) var(--hue-accent));
+    --accent-500: oklch(64% var(--chroma-vivid) var(--hue-accent));
+    --accent-600: oklch(55% var(--chroma-vivid) var(--hue-accent));
+    --accent-700: oklch(48% var(--chroma-bold) var(--hue-accent));
+    --accent-800: oklch(40% var(--chroma-bold) var(--hue-accent));
+    --accent-900: oklch(30% var(--chroma-bold) var(--hue-accent));
 }
 
 /* Header */
@@ -104,8 +96,8 @@ body {
     justify-content: space-between;
     align-items: center;
     padding: 16px 24px;
-    background: var(--white);
-    border-bottom: 1px solid var(--gray-200);
+    background: var(--primary-50);
+    border-bottom: 1px solid var(--primary-200);
 }
 
 .header-left h1 {
@@ -126,7 +118,7 @@ body {
 
 .header-left .monitor-info {
     font-size: 12px;
-    color: var(--gray-700);
+    color: var(--primary-700);
 }
 
 /* Header reload button - larger version */
@@ -177,8 +169,8 @@ body {
     right: 0;
     margin-top: 8px;
     padding: 12px 16px;
-    background: var(--white);
-    border: 1px solid var(--gray-200);
+    background: var(--primary-50);
+    border: 1px solid var(--primary-200);
     border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     display: flex;
@@ -191,7 +183,7 @@ body {
 .hue-picker-popover label {
     font-size: 13px;
     font-weight: 500;
-    color: var(--gray-700);
+    color: var(--primary-700);
 }
 
 .hue-slider {
@@ -215,8 +207,8 @@ body {
     -webkit-appearance: none;
     width: 16px;
     height: 16px;
-    background: var(--white);
-    border: 2px solid var(--gray-400);
+    background: var(--primary-50);
+    border: 2px solid var(--primary-400);
     border-radius: 50%;
     cursor: pointer;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
@@ -229,7 +221,7 @@ body {
 .hue-value {
     font-size: 13px;
     font-family: monospace;
-    color: var(--gray-600);
+    color: var(--primary-600);
     min-width: 36px;
 }
 
@@ -251,8 +243,8 @@ body {
 /* Sidebar */
 .sidebar {
     width: 160px;
-    background: var(--gray-50);
-    border-right: 1px solid var(--gray-200);
+    background: var(--primary-50);
+    border-right: 1px solid var(--primary-200);
     padding: 16px 12px;
     display: flex;
     flex-direction: column;
@@ -263,7 +255,7 @@ body {
     font-size: 14px;
     font-weight: 600;
     margin-bottom: 12px;
-    color: var(--gray-900);
+    color: var(--primary-900);
 }
 
 .sidebar button {
@@ -275,19 +267,19 @@ body {
     border-radius: 4px;
     cursor: pointer;
     font-size: 13px;
-    color: var(--gray-900);
+    color: var(--primary-900);
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
 .sidebar button svg {
-    stroke: var(--gray-700);
+    stroke: var(--primary-700);
     flex-shrink: 0;
 }
 
 .sidebar button:hover {
-    background: var(--gray-200);
+    background: var(--primary-200);
 }
 
 .sidebar button:hover svg {
@@ -295,7 +287,7 @@ body {
 }
 
 .sidebar button.selected {
-    background: var(--gray-300);
+    background: var(--primary-300);
     font-weight: 600;
 }
 
@@ -317,18 +309,18 @@ body {
     align-items: center;
     gap: 8px;
     padding: 12px 16px;
-    background: var(--white);
-    border-bottom: 1px solid var(--gray-200);
+    background: var(--primary-50);
+    border-bottom: 1px solid var(--primary-200);
 }
 
 .search label {
-    color: var(--gray-700);
+    color: var(--primary-700);
 }
 
 .search input[type="text"] {
     flex: 1;
     padding: 8px 12px;
-    border: 1px solid var(--gray-300);
+    border: 1px solid var(--primary-300);
     border-radius: 4px;
     font-size: 14px;
 }
@@ -340,14 +332,14 @@ body {
 
 .search button {
     padding: 8px 12px;
-    background: var(--gray-150);
-    border: 1px solid var(--gray-300);
+    background: var(--primary-150);
+    border: 1px solid var(--primary-300);
     border-radius: 4px;
     cursor: pointer;
 }
 
 .search button:hover {
-    background: var(--gray-200);
+    background: var(--primary-200);
 }
 
 /* Feature list */
@@ -372,7 +364,7 @@ body {
     color: var(--accent-500);
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    border-bottom: 1px solid var(--cool-200);
+    border-bottom: 1px solid var(--accent-200);
 }
 
 .category-heading:first-child {
@@ -387,8 +379,8 @@ body {
 
 /* Feature group container */
 .feature-group {
-    background: var(--gray-100);
-    border: 2px solid var(--gray-200);
+    background: var(--primary-100);
+    border: 2px solid var(--primary-200);
     border-radius: 8px;
     padding: 12px;
     margin-bottom: 8px;
@@ -397,13 +389,13 @@ body {
 .group-header {
     font-size: 16px;
     font-weight: 600;
-    color: var(--gray-800);
+    color: var(--primary-800);
     margin-bottom: 4px;
 }
 
 .group-description {
     font-size: 13px;
-    color: var(--gray-600);
+    color: var(--primary-600);
     margin-bottom: 8px;
 }
 
@@ -420,14 +412,14 @@ body {
     align-items: center;
     gap: 16px;
     padding: 10px 12px;
-    background: var(--white);
+    background: var(--primary-50);
     border-radius: 4px;
-    border: 1px solid var(--gray-200);
+    border: 1px solid var(--primary-200);
     margin-left: 12px;
 }
 
 .sub-feature-row:hover {
-    border-color: var(--gray-400);
+    border-color: var(--primary-400);
 }
 
 .sub-feature-info {
@@ -440,14 +432,14 @@ body {
 .sub-feature-name {
     font-size: 13px;
     font-weight: 500;
-    color: var(--cool-700);
+    color: var(--accent-700);
     display: flex;
     align-items: center;
     gap: 5px;
 }
 
 .sub-feature-name svg {
-    stroke: var(--cool-500);
+    stroke: var(--accent-500);
     flex-shrink: 0;
     width: 13px;
     height: 13px;
@@ -458,13 +450,13 @@ body {
 }
 
 .sub-feature-name.dependent {
-    color: var(--cool-600);
+    color: var(--accent-600);
     font-style: italic;
 }
 
 .sub-feature-desc {
     font-size: 11px;
-    color: var(--cool-500);
+    color: var(--accent-500);
     line-height: 1.3;
 }
 
@@ -508,16 +500,16 @@ body {
     display: block;
     width: 1px;
     height: 4px;
-    background: var(--gray-400);
+    background: var(--primary-400);
 }
 
 .sub-feature-control select {
     padding: 6px 10px;
-    border: 1px solid var(--cool-300);
+    border: 1px solid var(--accent-300);
     border-radius: 4px;
     font-size: 13px;
-    background: var(--white);
-    color: var(--gray-900);
+    background: var(--primary-50);
+    color: var(--primary-900);
     cursor: pointer;
 }
 
@@ -528,7 +520,7 @@ body {
 
 .sub-feature-control select:active {
     background: var(--accent-500);
-    color: var(--white);
+    color: var(--primary-50);
 }
 
 .sub-feature-control input[type="checkbox"] {
@@ -546,7 +538,7 @@ body {
 .sub-feature-status {
     min-width: 80px;
     font-size: 12px;
-    color: var(--cool-600);
+    color: var(--accent-600);
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -559,13 +551,13 @@ body {
     align-items: center;
     gap: 20px;
     padding: 12px 16px;
-    background: var(--white);
+    background: var(--primary-50);
     border-radius: 6px;
-    border: 1px solid var(--gray-200);
+    border: 1px solid var(--primary-200);
 }
 
 .feature-row:hover {
-    border-color: var(--gray-400);
+    border-color: var(--primary-400);
 }
 
 .feature-info {
@@ -577,14 +569,14 @@ body {
 
 .feature-name {
     font-weight: 600;
-    color: var(--gray-900);
+    color: var(--primary-900);
     display: flex;
     align-items: center;
     gap: 6px;
 }
 
 .feature-name svg {
-    stroke: var(--cool-600);
+    stroke: var(--accent-600);
     flex-shrink: 0;
     width: 14px;
     height: 14px;
@@ -646,7 +638,7 @@ body {
 
 .feature-desc {
     font-size: 11px;
-    color: var(--gray-600);
+    color: var(--primary-600);
 }
 
 .feature-control {
@@ -667,7 +659,7 @@ body {
     width: 100%;
     height: 6px;
     -webkit-appearance: none;
-    background: var(--gray-300);
+    background: var(--primary-300);
     border-radius: 3px;
 }
 
@@ -708,14 +700,14 @@ body {
     display: block;
     width: 1px;
     height: 4px;
-    background: var(--gray-400);
+    background: var(--primary-400);
 }
 
 .feature-control .slider-value {
     min-width: 40px;
     text-align: right;
     font-family: monospace;
-    color: var(--gray-700);
+    color: var(--primary-700);
 }
 
 .feature-control input[type="checkbox"] {
@@ -726,12 +718,12 @@ body {
 
 .feature-control select {
     padding: 6px 12px;
-    border: 1px solid var(--gray-300);
+    border: 1px solid var(--primary-300);
     border-radius: 4px;
     font-size: 14px;
     min-width: 150px;
-    background: var(--white);
-    color: var(--gray-900);
+    background: var(--primary-50);
+    color: var(--primary-900);
 }
 
 .feature-control select:focus {
@@ -741,7 +733,7 @@ body {
 
 .feature-control select:active {
     background: var(--accent-500);
-    color: var(--white);
+    color: var(--primary-50);
 }
 
 .feature-control .readonly-value {
@@ -752,7 +744,7 @@ body {
 .feature-status {
     min-width: 100px;
     font-size: 11px;
-    color: var(--gray-600);
+    color: var(--primary-600);
     display: flex;
     align-self: flex-start;
     align-items: flex-start;
@@ -762,7 +754,7 @@ body {
 
 /* Status indicators */
 .status-saving {
-    color: var(--cool-500);
+    color: var(--accent-500);
     font-style: italic;
 }
 
@@ -834,7 +826,7 @@ body {
 .icon-btn svg {
     width: 14px;
     height: 14px;
-    stroke: var(--cool-500);
+    stroke: var(--accent-500);
     transition: stroke 0.15s;
 }
 
@@ -878,14 +870,14 @@ body {
 }
 
 .btn-group-item {
-    background: var(--cool-100);
-    border: 1px solid var(--cool-200);
+    background: var(--accent-100);
+    border: 1px solid var(--accent-200);
     border-right-width: 0;
     padding: 5px 12px;
     cursor: pointer;
     transition: all 0.15s;
     font-size: 13px;
-    color: var(--cool-700);
+    color: var(--accent-700);
 }
 
 /* Icon-only variant (for crosshair styles, etc.) */
@@ -913,7 +905,7 @@ body {
 
 /* SVG icons in button groups */
 .btn-group-item svg {
-    stroke: var(--cool-700);
+    stroke: var(--accent-700);
     transition: stroke 0.15s;
 }
 
@@ -929,23 +921,23 @@ body {
 .btn-group-item:active:not(:disabled) {
     background: var(--accent-600);
     border-color: var(--accent-600);
-    color: var(--white);
+    color: var(--primary-50);
     z-index: 2;
 }
 
 .btn-group-item:active:not(:disabled) svg {
-    stroke: var(--white);
+    stroke: var(--primary-50);
 }
 
 .btn-group-item.selected {
     background: var(--accent-500);
     border-color: var(--accent-500);
-    color: var(--white);
+    color: var(--primary-50);
     z-index: 2;
 }
 
 .btn-group-item.selected svg {
-    stroke: var(--white);
+    stroke: var(--primary-50);
 }
 
 .btn-group-item.selected:hover:not(:disabled) {
