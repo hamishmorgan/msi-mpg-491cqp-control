@@ -90,7 +90,7 @@ pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
 ```
 
 ```rust
-// protocol/encoding.rs
+// protocol/wire_encoding.rs
 /// Wire encoding strategies
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WireEncoding {
@@ -131,6 +131,7 @@ pub struct ByteBuffer {
 }
 
 impl ByteBuffer {
+    /// Create from slice. Panics if data.len() > MAX_VALUE_LEN.
     pub fn new(data: &[u8]) -> Self;
     pub fn as_bytes(&self) -> &[u8];
     pub fn as_str(&self) -> Result<&str, Utf8Error>;  // View as UTF-8 if valid
@@ -169,6 +170,9 @@ impl ChecksummedString {
 
 ```rust
 // protocol/error.rs
+// Note: Error types may use String for diagnostics (exception to no-heap rule).
+// Errors are rare paths; clarity trumps allocation avoidance here.
+
 /// Protocol layer errors
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -181,8 +185,11 @@ pub enum Error {
     #[error("decode error: {0}")]
     Decode(#[from] DecodeError),
     
-    #[error("protocol error: {message}")]
-    Protocol { message: String },
+    #[error("unsupported feature")]
+    NotSupported,
+    
+    #[error("monitor returned error")]
+    MonitorError,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -196,8 +203,14 @@ pub enum EncodeError {
 
 #[derive(Debug, thiserror::Error)]
 pub enum DecodeError {
-    #[error("invalid format: {0}")]
-    InvalidFormat(String),
+    #[error("invalid decimal")]
+    InvalidDecimal,
+    
+    #[error("invalid base208")]
+    InvalidBase208,
+    
+    #[error("invalid triple format")]
+    InvalidTriple,
     
     #[error("utf8 error: {0}")]
     Utf8(#[from] std::str::Utf8Error),
@@ -286,8 +299,9 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 **Goal**: Create protocol-layer types for wire encoding, without changing existing code yet.
 
 **New files**:
-- `protocol/value.rs` - ProtocolValue enum, ChecksummedString struct
-- `protocol/encoding.rs` - WireEncoding enum with encode/decode
+- `protocol/value.rs` - ProtocolValue enum, ByteBuffer, ChecksummedString
+- `protocol/wire_encoding.rs` - WireEncoding enum with encode/decode
+- `protocol/error.rs` - EncodeError, DecodeError (extend existing error.rs)
 
 **Encoding logic to move**:
 - Decimal encode: from `BoundedValue::to_wire()` - the `if value > 999 { 4-digit } else { 3-digit }` logic
@@ -383,15 +397,16 @@ device/                         ← HID abstraction
 protocol/                       ← Encoding + wire format + I/O
     ├── encoding/               ← bcd_ascii, base208 (moved from top-level)
     ├── feature_code.rs
-    ├── wire_encoding.rs
-    ├── value.rs
-    └── msi.rs
+    ├── wire_encoding.rs        ← WireEncoding enum
+    ├── value.rs                ← ProtocolValue, ByteBuffer, ChecksummedString
+    ├── error.rs                ← Error, EncodeError, DecodeError
+    └── msi.rs                  ← MsiProtocol struct
     ↓
 features/                       ← Feature definitions, codes, constraints
     ↓
-monitor/                        ← High-level API (MonitorSession)
+catalog/                        ← Device-specific feature catalogs (uses features)
     ↓
-catalog/                        ← Device-specific feature catalogs
+monitor/                        ← High-level API (MonitorSession, uses catalog)
 ```
 
 Clean layering - encoding is part of protocol, not a separate foundation layer.
