@@ -55,7 +55,7 @@ The current codebase conflates protocol-level wire encoding with feature-level s
 ```rust
 // protocol/feature_code.rs
 /// 20-bit feature code, wire-encoded as 5 ASCII hex-like characters.
-/// No named constants here - those live in features/codes.rs
+/// Just the struct and encoding logic - named constants live in features/codes.rs
 #[derive(Copy, Clone, PartialEq, Eq, Hash)]
 pub struct FeatureCode(u32);
 
@@ -65,6 +65,15 @@ impl FeatureCode {
     pub fn encode(self) -> [u8; 5];  // "00400"
     pub fn decode(bytes: &[u8]) -> Result<Self, DecodeError>;
 }
+
+// features/codes.rs
+// Named constants as module-level consts (can't add associated consts from another module)
+pub use crate::protocol::FeatureCode;
+
+pub const BRIGHTNESS: FeatureCode = FeatureCode::new(0x400);
+pub const CONTRAST: FeatureCode = FeatureCode::new(0x410);
+pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
+// ... etc
 ```
 
 ```rust
@@ -145,11 +154,16 @@ impl MsiProtocol {
 ### Features Layer (minimal changes for now)
 
 ```rust
-// features/codes.rs - Named constants move here
+// features/codes.rs - Re-exports struct, defines named constants
 pub use crate::protocol::FeatureCode;
+
 pub const BRIGHTNESS: FeatureCode = FeatureCode::new(0x400);
+pub const CONTRAST: FeatureCode = FeatureCode::new(0x410);
 pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
 // ...
+
+// Usage changes from FeatureCode::BRIGHTNESS to codes::BRIGHTNESS
+// Or: use msi_core::features::codes::*; then just BRIGHTNESS
 ```
 
 ```rust
@@ -194,7 +208,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 - String: trivial UTF-8 passthrough
 - Raw: trivial passthrough
 
-**FeatureCode stays in features** (per decision above). Protocol imports it.
+**FeatureCode moves to protocol**. Features re-exports and adds named constants.
 
 **Tests**: Create new tests for WireEncoding. Old tests remain until Phase 3+.
 
@@ -245,13 +259,11 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 
 9. **Existing encoding/ module**: The `encoding/` module already exists with `bcd_ascii` and `base208`. These are low-level primitives. `WireEncoding` in protocol will *use* these for implementation. No changes needed to `encoding/`.
 
-10. **FeatureCode location revisited**: After deeper analysis, keeping `FeatureCode` in `features/code.rs` is pragmatic:
-    - Moving it to protocol and splitting constants creates API churn
-    - Protocol importing one type from features is acceptable
-    - The constants (BRIGHTNESS, etc.) are semantically features-layer
-    - Alternative would require `features::codes::BRIGHTNESS` instead of `FeatureCode::BRIGHTNESS`
-    
-    **Decision**: Keep `FeatureCode` in features. Protocol imports it. This is a minor layering impurity but significantly simpler.
+10. **FeatureCode location**: Move struct to protocol for clean layering:
+    - `protocol/feature_code.rs` - struct with encode/decode
+    - `features/codes.rs` - re-exports struct, defines named constants
+    - API changes from `FeatureCode::BRIGHTNESS` to `codes::BRIGHTNESS`
+    - Clean dependency flow: features → protocol (no reverse import)
 
 ### Unresolved
 
@@ -264,16 +276,16 @@ encoding/           ← Low-level primitives (bcd_ascii, base208)
     ↑
 device/             ← HID abstraction (unchanged)
     ↑
-protocol/           ← Wire encoding, MsiProtocol
-    ↑       ↑
-    │    features/code (FeatureCode import - minor layering impurity)
+protocol/           ← FeatureCode, WireEncoding, MsiProtocol
     ↑
-features/           ← Feature definitions, constraints, interpretation
+features/           ← Feature definitions, codes constants, constraints
     ↑
 monitor/            ← High-level API (MonitorSession)
     ↑
 catalog/            ← Device-specific feature catalogs
 ```
+
+Clean layering - no reverse dependencies.
 
 ## Risks
 
