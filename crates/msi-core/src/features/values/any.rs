@@ -1,6 +1,8 @@
 //! Type-erased value wrapper
 
-use super::{BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple, WireCodec};
+#[allow(deprecated)]
+use super::WireCodec;
+use super::{BoundedValue, ChecksummedString, EnumValue, RawBytes, Triple};
 
 /// Type-erased value for dynamic dispatch at API boundaries.
 ///
@@ -30,6 +32,7 @@ pub enum AnyValue {
 
 impl AnyValue {
     /// Get the simple text representation (delegates to inner type)
+    #[allow(deprecated)]
     pub fn as_text(&self) -> String {
         match self {
             Self::Percentage(v) => format!("{}%", v.value()),
@@ -44,6 +47,7 @@ impl AnyValue {
     }
 
     /// Get numeric representation if applicable
+    #[allow(deprecated)]
     pub fn as_number(&self) -> Option<i64> {
         match self {
             Self::Percentage(v) | Self::Bounded(v) => v.as_number(),
@@ -110,6 +114,7 @@ impl AnyValue {
     }
 
     /// Encode to wire bytes
+    #[allow(deprecated)]
     pub fn to_wire(&self) -> Vec<u8> {
         match self {
             Self::Percentage(v) | Self::Bounded(v) => v.to_wire(),

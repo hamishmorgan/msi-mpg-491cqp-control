@@ -1,6 +1,8 @@
 //! Enumerated value type with named values
 
-use super::{DecodeError, WireCodec};
+use super::DecodeError;
+#[allow(deprecated)]
+use super::WireCodec;
 
 /// An enumerated value with named options.
 ///
@@ -95,6 +97,7 @@ impl EnumValue {
     }
 }
 
+#[allow(deprecated)]
 impl WireCodec for EnumValue {
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
         // Without enum context, treat as arbitrary value

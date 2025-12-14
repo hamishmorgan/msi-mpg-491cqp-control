@@ -5,7 +5,9 @@ use crate::controls::control_metadata_from_constraint;
 use crate::polling::{Debouncer, process_refresh_queue};
 use crate::state::{AppState, IoCommand};
 use dioxus::prelude::*;
-use msi_core::features::values::{AnyValue, WireCodec};
+use msi_core::features::values::AnyValue;
+#[allow(deprecated)]
+use msi_core::features::values::WireCodec;
 use msi_core::features::{Category, Feature};
 use std::collections::HashSet;
 use std::sync::mpsc::Sender;
@@ -241,6 +243,7 @@ fn render_regular_feature(
 }
 
 /// Format an AnyValue for display using the rendering module
+#[allow(deprecated)]
 fn format_any_value(value: &AnyValue, feature: &Feature) -> String {
     use crate::rendering;
 

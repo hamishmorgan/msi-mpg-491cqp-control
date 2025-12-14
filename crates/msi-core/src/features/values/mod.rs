@@ -30,6 +30,25 @@ pub use triple::Triple;
 ///
 /// NOTE: No Display impl required here - rendering is layer-specific.
 /// Core provides `as_text()` for basic output; GUI/CLI handle rich formatting.
+///
+/// # Deprecation Notice
+///
+/// This trait is deprecated and will be removed in a future version.
+/// Wire encoding is now handled by [`crate::protocol::WireEncoding`] in the protocol layer,
+/// with [`crate::protocol::ProtocolValue`] as the wire-level value type.
+///
+/// For new code, use:
+/// - [`crate::protocol::WireEncoding::encode`] and [`crate::protocol::WireEncoding::decode`]
+///   for wire encoding/decoding
+/// - [`crate::protocol::MsiProtocol::get`] and [`crate::protocol::MsiProtocol::set`]
+///   for typed device I/O with automatic encoding
+///
+/// The semantic value types (`BoundedValue`, `EnumValue`, etc.) remain useful for
+/// validation and UI purposes, but should not implement wire encoding directly.
+#[deprecated(
+    since = "0.2.0",
+    note = "Use protocol::WireEncoding and protocol::ProtocolValue instead"
+)]
 pub trait WireCodec: Clone + Send + Sync + std::fmt::Debug {
     /// Decode from wire bytes
     fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError>
@@ -59,6 +78,7 @@ pub trait WireCodec: Clone + Send + Sync + std::fmt::Debug {
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod tests {
     use super::*;
 
