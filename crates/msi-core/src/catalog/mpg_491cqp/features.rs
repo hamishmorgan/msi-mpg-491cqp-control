@@ -26,6 +26,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(1), // On
         },
         Feature {
             code: FeatureCode::SERIAL_NUMBER,
@@ -38,6 +39,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::String,
             spec: ValueSpec::String,
+            default_value: None, // Read-only string
         },
         Feature {
             code: FeatureCode::SERIAL_NUMBER_CHK,
@@ -50,6 +52,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::ChecksummedString,
             spec: ValueSpec::ChecksummedString,
+            default_value: None, // Read-only string
         },
         Feature {
             code: FeatureCode::UART_VERSION,
@@ -62,6 +65,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Base208,
             spec: ValueSpec::Base208,
+            default_value: None, // Read-only
         },
         Feature {
             code: FeatureCode::FW_VERSION,
@@ -74,6 +78,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
+            default_value: None, // Read-only
         },
         Feature {
             code: FeatureCode::CUR_MODE,
@@ -86,6 +91,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
+            default_value: None, // Read-only
         },
         Feature {
             code: FeatureCode::DISPLAY_CONTROLLER_ID,
@@ -98,6 +104,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::String,
             spec: ValueSpec::String,
+            default_value: None, // Read-only string
         },
         Feature {
             code: FeatureCode::FREESYNC_STATUS,
@@ -110,6 +117,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
+            default_value: None, // Read-only
         },
         Feature {
             code: FeatureCode::HDR_STATUS,
@@ -122,6 +130,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
+            default_value: None, // Read-only
         },
         // ====================================================================
         // Display Settings
@@ -137,6 +146,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: Some(70),
         },
         Feature {
             code: FeatureCode::CONTRAST,
@@ -153,6 +163,7 @@ pub fn create_features() -> Vec<Feature> {
             },
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: Some(70),
         },
         Feature {
             code: FeatureCode::SHARPNESS,
@@ -165,6 +176,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 5 },
+            default_value: Some(0),
         },
         Feature {
             code: FeatureCode::COLOR_TEMPERATURE,
@@ -184,6 +196,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["Cool", "Normal", "Warm", "Customization"],
             },
+            default_value: Some(1), // Normal
         },
         Feature {
             code: FeatureCode::COLOR_R,
@@ -200,6 +213,7 @@ pub fn create_features() -> Vec<Feature> {
             },
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: Some(50),
         },
         Feature {
             code: FeatureCode::COLOR_G,
@@ -216,6 +230,7 @@ pub fn create_features() -> Vec<Feature> {
             },
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: Some(50),
         },
         Feature {
             code: FeatureCode::COLOR_B,
@@ -232,6 +247,7 @@ pub fn create_features() -> Vec<Feature> {
             },
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: Some(50),
         },
         // ====================================================================
         // Gaming Features
@@ -250,6 +266,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3, 4, 5],
                 names: &["User", "FPS", "Racing", "RTS", "RPG", "Premium Color"],
             },
+            default_value: Some(5), // User mode (mapped from factory default GAME_MODE=5)
         },
         Feature {
             code: FeatureCode::BLACK_EQUALIZER,
@@ -262,6 +279,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 20 },
+            default_value: Some(9),
         },
         Feature {
             code: FeatureCode::RESPONSE_TIME,
@@ -277,6 +295,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Normal", "Fast", "Fastest"],
             },
+            default_value: Some(0), // Normal
         },
         Feature {
             code: FeatureCode::MOTION_BLUR_FREE,
@@ -289,6 +308,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::HDCR,
@@ -301,6 +321,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::FPS_COUNTER,
@@ -313,6 +334,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(1), // On
         },
         Feature {
             code: FeatureCode::FPS_COUNTER_POSITION,
@@ -328,6 +350,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
             },
+            default_value: Some(0), // Top-Left
         },
         Feature {
             code: FeatureCode::GAME_TIMER,
@@ -350,6 +373,7 @@ pub fn create_features() -> Vec<Feature> {
                     "Center",
                 ],
             },
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::CROSSHAIR,
@@ -367,6 +391,7 @@ pub fn create_features() -> Vec<Feature> {
                     "Off", "Style 1", "Style 2", "Style 3", "Style 4", "Style 5", "Style 6",
                 ],
             },
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::CROSSHAIR_COLOR,
@@ -382,6 +407,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["White", "Red", "Auto"],
             },
+            default_value: Some(0), // White
         },
         Feature {
             code: FeatureCode::ADAPTIVE_SYNC,
@@ -394,6 +420,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::ASPECT_RATIO,
@@ -409,6 +436,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3, 6],
                 names: &["Auto", "4:3", "16:9", "1:1", "32:9"],
             },
+            default_value: Some(0), // Auto
         },
         Feature {
             code: FeatureCode::AI_VISION,
@@ -424,6 +452,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3, 4],
                 names: &["Off", "Normal", "Strong", "Strongest", "AI"],
             },
+            default_value: Some(0), // Off
         },
         // ====================================================================
         // Professional Color & Display
@@ -451,6 +480,7 @@ pub fn create_features() -> Vec<Feature> {
                     "Eco",
                 ],
             },
+            default_value: Some(0), // User
         },
         Feature {
             code: FeatureCode::EYE_CARE,
@@ -463,6 +493,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::CONTRAST_ENHANCE,
@@ -475,6 +506,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 4 },
+            default_value: None, // Unknown default (IMAGE_ENHANCEMENT=7 doesn't map to 0-4 range)
         },
         Feature {
             code: FeatureCode::DISPLAY_HDR,
@@ -487,6 +519,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         // ====================================================================
         // Video Input Features
@@ -505,6 +538,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
+            default_value: Some(0), // HDMI1
         },
         Feature {
             code: FeatureCode::AUTO_SCAN,
@@ -517,6 +551,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(1), // On
         },
         Feature {
             code: FeatureCode::PIP_PBP_MODE,
@@ -532,6 +567,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Off", "PIP", "PBP"],
             },
+            default_value: Some(2), // PBP (factory default PIP_MODE=2)
         },
         Feature {
             code: FeatureCode::PIP_SOURCE,
@@ -547,6 +583,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
+            default_value: Some(0), // HDMI1
         },
         Feature {
             code: FeatureCode::PIP_SIZE,
@@ -562,6 +599,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Small", "Medium", "Large"],
             },
+            default_value: None, // Factory default 20 doesn't map to enum
         },
         Feature {
             code: FeatureCode::PIP_LOCATION,
@@ -577,6 +615,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 4],
                 names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
             },
+            default_value: Some(0), // Top-Left
         },
         Feature {
             code: FeatureCode::PBP_SOURCE_ASSIGNMENT,
@@ -592,6 +631,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
             },
+            default_value: Some(0), // HDMI1
         },
         Feature {
             code: FeatureCode::PBP_SPLIT,
@@ -607,6 +647,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[1],
                 names: &["50/50"],
             },
+            default_value: Some(1), // 50/50
         },
         // ====================================================================
         // Power & Connectivity
@@ -622,6 +663,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::DEEP_SLEEP,
@@ -634,6 +676,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::HDMI_CEC,
@@ -646,6 +689,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::HDMI_21_FEATURES,
@@ -658,6 +702,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(1), // On (factory default HDMI_21_FEATURES=3, treating as on)
         },
         // ====================================================================
         // OSD Settings
@@ -673,6 +718,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 5 },
+            default_value: Some(3),
         },
         Feature {
             code: FeatureCode::OSD_TIMEOUT,
@@ -688,6 +734,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[5, 10, 15, 20, 25, 30],
                 names: &["5s", "10s", "15s", "20s", "25s", "30s"],
             },
+            default_value: Some(20), // 20 seconds
         },
         // ====================================================================
         // KVM Features
@@ -706,6 +753,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            default_value: Some(0), // Auto
         },
         Feature {
             code: FeatureCode::HDMI1_KVM,
@@ -721,6 +769,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::HDMI2_KVM,
@@ -736,6 +785,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::DP_KVM,
@@ -751,6 +801,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Auto", "Upstream", "Type-C"],
             },
+            default_value: None, // Unknown default
         },
         // ====================================================================
         // Audio Features
@@ -769,6 +820,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["HDMI1", "HDMI2", "DP", "Type-C"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::AUDIO_VOLUME,
@@ -781,6 +833,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: None, // Unknown default
         },
         // ====================================================================
         // RGB/LED Features
@@ -796,6 +849,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::MYSTIC_LIGHT_MODE,
@@ -808,6 +862,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 11 },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::RGB_BRIGHTNESS,
@@ -820,6 +875,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Bounded { min: 0, max: 11 },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::LOCAL_DIMMING,
@@ -835,6 +891,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 11],
                 names: &["Off", "On", "Custom"],
             },
+            default_value: None, // Unknown default
         },
         // ====================================================================
         // OLED Protection Features
@@ -850,6 +907,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Raw,
             spec: ValueSpec::Raw,
+            default_value: None, // Read-only
         },
         Feature {
             code: FeatureCode::PIXEL_SHIFT,
@@ -865,6 +923,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Slow", "Normal", "Fast"],
             },
+            default_value: Some(1), // Normal
         },
         Feature {
             code: FeatureCode::MULTI_LOGO_DETECTION,
@@ -877,6 +936,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::MULTI_LOGO_REDUCING_LEVEL,
@@ -892,6 +952,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1],
                 names: &["Level 1", "Level 2"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::LOGO_DETECTION,
@@ -907,6 +968,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 1000, 1001, 1002],
                 names: &["Off", "On", "Low", "Medium", "High"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::BOUNDARY_DETECTION,
@@ -922,6 +984,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 1000, 1001, 1002],
                 names: &["Off", "On", "Low", "Medium", "High"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::TASKBAR_DETECTION,
@@ -934,6 +997,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: None, // Unknown default
         },
         // ====================================================================
         // Additional validated features from Windows capture
@@ -952,6 +1016,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2],
                 names: &["Mode0", "Mode1", "Mode2"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::ALARM_CLOCK,
@@ -972,6 +1037,7 @@ pub fn create_features() -> Vec<Feature> {
                     "Timer3-2", "Timer3-3", "Timer3-4", "Timer3-5", "Timer3-6",
                 ],
             },
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::UNKNOWN_66,
@@ -987,6 +1053,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[1],
                 names: &["Value1"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::UNKNOWN_6E,
@@ -1002,6 +1069,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 1, 2, 3],
                 names: &["Value0", "Value1", "Value2", "Value3"],
             },
+            default_value: None, // Unknown default
         },
         Feature {
             code: FeatureCode::TYPEC_PD_CHARGE,
@@ -1014,6 +1082,7 @@ pub fn create_features() -> Vec<Feature> {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: Some(0), // Off
         },
         Feature {
             code: FeatureCode::UNKNOWN_93,
@@ -1029,6 +1098,7 @@ pub fn create_features() -> Vec<Feature> {
                 values: &[0, 5, 11],
                 names: &["Mode0", "Mode5", "Mode11"],
             },
+            default_value: None, // Unknown default
         },
     ]
 }

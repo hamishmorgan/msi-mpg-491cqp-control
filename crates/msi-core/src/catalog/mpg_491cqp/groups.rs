@@ -32,6 +32,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["Cool", "Normal", "Warm", "Customization"],
                     },
                     enabled_when: EnableCondition::Always,
+                    default_value: Some(1), // Normal
                 },
                 SubFeature {
                     name: "red",
@@ -44,6 +45,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         sub_feature_name: "preset",
                         value: 3,
                     },
+                    default_value: Some(50),
                 },
                 SubFeature {
                     name: "green",
@@ -56,6 +58,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         sub_feature_name: "preset",
                         value: 3,
                     },
+                    default_value: Some(50),
                 },
                 SubFeature {
                     name: "blue",
@@ -68,6 +71,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         sub_feature_name: "preset",
                         value: 3,
                     },
+                    default_value: Some(50),
                 },
             ],
         },
@@ -92,6 +96,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
                     },
                     enabled_when: EnableCondition::Always,
+                    default_value: Some(0), // HDMI1
                 },
                 SubFeature {
                     name: "auto_detect",
@@ -101,6 +106,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                     value_offset: 0,
                     spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
+                    default_value: Some(1), // On
                 },
             ],
         },
@@ -122,6 +128,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                     value_offset: 0,
                     spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
+                    default_value: Some(1), // On
                 },
                 SubFeature {
                     name: "position",
@@ -134,6 +141,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["Top-Left", "Top-Right", "Bottom-Left", "Bottom-Right"],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
+                    default_value: Some(0), // Top-Left
                 },
             ],
         },
@@ -158,6 +166,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["Off", "On"],
                     },
                     enabled_when: EnableCondition::Always,
+                    default_value: Some(0), // Off
                 },
                 SubFeature {
                     name: "position",
@@ -176,6 +185,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         ],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
+                    default_value: Some(0), // Top-Left
                 },
             ],
         },
@@ -197,6 +207,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                     value_offset: 0,
                     spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
+                    default_value: Some(0), // Off
                 },
                 SubFeature {
                     name: "style",
@@ -211,6 +222,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         ],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
+                    default_value: Some(1), // Style 1
                 },
                 SubFeature {
                     name: "color",
@@ -223,6 +235,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["White", "Red", "Auto"],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
+                    default_value: Some(0), // White
                 },
             ],
         },
@@ -247,6 +260,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["Off", "PIP", "PBP"],
                     },
                     enabled_when: EnableCondition::Always,
+                    default_value: Some(0), // Off
                 },
                 SubFeature {
                     name: "main_source",
@@ -259,6 +273,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
                     },
                     enabled_when: EnableCondition::Always,
+                    default_value: None, // Depends on connected inputs
                 },
                 SubFeature {
                     name: "secondary_source",
@@ -271,6 +286,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["HDMI1", "HDMI2", "DisplayPort", "Type-C"],
                     },
                     enabled_when: EnableCondition::Always,
+                    default_value: None, // Depends on connected inputs
                 },
                 SubFeature {
                     name: "pip_size",
@@ -286,6 +302,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         sub_feature_name: "mode",
                         value: 1,
                     },
+                    default_value: Some(1), // Medium
                 },
                 SubFeature {
                     name: "pip_position",
@@ -301,6 +318,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         sub_feature_name: "mode",
                         value: 1,
                     },
+                    default_value: Some(0), // Top-Left
                 },
                 SubFeature {
                     name: "pbp_split",
@@ -316,6 +334,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         sub_feature_name: "mode",
                         value: 2,
                     },
+                    default_value: Some(0), // 50:50
                 },
             ],
         },
@@ -348,6 +367,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                     value_offset: 0,
                     spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
+                    default_value: None, // Unknown factory default
                 },
                 SubFeature {
                     name: "reducing_level",
@@ -360,6 +380,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["Level 1", "Level 2"],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
+                    default_value: None, // Unknown factory default
                 },
             ],
         },
@@ -381,6 +402,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                     value_offset: 0,
                     spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
+                    default_value: None, // Unknown factory default
                 },
                 SubFeature {
                     name: "sensitivity",
@@ -393,6 +415,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["Low", "Medium", "High"],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
+                    default_value: None, // Unknown factory default
                 },
             ],
         },
@@ -414,6 +437,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                     value_offset: 0,
                     spec: ValueSpec::Boolean,
                     enabled_when: EnableCondition::Always,
+                    default_value: None, // Unknown factory default
                 },
                 SubFeature {
                     name: "sensitivity",
@@ -426,6 +450,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                         names: &["Low", "Medium", "High"],
                     },
                     enabled_when: EnableCondition::WhenGroupEnabled,
+                    default_value: None, // Unknown factory default
                 },
             ],
         },
@@ -446,6 +471,7 @@ pub fn create_groups() -> Vec<FeatureGroup> {
                 value_offset: 0,
                 spec: ValueSpec::Boolean,
                 enabled_when: EnableCondition::Always,
+                default_value: None, // Unknown factory default
             }],
         },
     ]

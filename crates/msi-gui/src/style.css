@@ -749,6 +749,42 @@ body {
     }
 }
 
+/* Reset to default button */
+.reset-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background 0.15s, opacity 0.15s;
+    line-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.reset-btn svg {
+    stroke: var(--cool-500);
+    transition: stroke 0.15s;
+}
+
+.reset-btn:hover:not(:disabled) {
+    background: var(--accent-50);
+}
+
+.reset-btn:hover:not(:disabled) svg {
+    stroke: var(--accent-500);
+}
+
+.reset-btn:disabled {
+    cursor: default;
+}
+
+.reset-btn.disabled {
+    cursor: default;
+    opacity: 0.3;
+}
+
 /* Button Group - connected buttons for enum selections */
 .btn-group {
     display: inline-flex;

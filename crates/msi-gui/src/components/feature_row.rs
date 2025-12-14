@@ -1,7 +1,7 @@
 //! Feature row component for displaying and editing a single feature
 
 use crate::controls::ControlType;
-use crate::icons::RefreshCw;
+use crate::icons::{RefreshCw, RotateCcw};
 use dioxus::prelude::*;
 
 use super::feature_icons::feature_icon;
@@ -24,15 +24,25 @@ pub fn FeatureRow(
     is_loading: bool,
     error_message: Option<String>,
     formatted_value: String,
+    /// Factory default value (None if unknown or read-only)
+    default_value: Option<u16>,
     on_change: EventHandler<(String, u16)>,
     /// Called when the user clicks the reload button
     on_refresh: EventHandler<String>,
+    /// Called when the user clicks the reset button
+    on_reset: EventHandler<(String, u16)>,
 ) -> Element {
     let current = value.unwrap_or(0);
     let name = feature_name.clone();
     let name2 = feature_name.clone();
     let name3 = feature_name.clone();
     let name_for_refresh = feature_name.clone();
+    let name_for_reset = feature_name.clone();
+
+    // Determine if reset button should be enabled
+    // Disabled if: no default value, currently at default, loading, or read-only
+    let is_at_default = default_value.map(|d| d == current).unwrap_or(true);
+    let can_reset = default_value.is_some() && !is_at_default && !read_only;
 
     // Feature is disabled if read-only, locked, or loading
     let is_locked = lock_reason.is_some();
@@ -166,10 +176,36 @@ pub fn FeatureRow(
                 }
             }
 
-            // Status and reload button
+            // Status and action buttons
             div { class: "feature-status",
                 if let Some(err) = error_message {
                     span { class: "status-error", title: "{err}", "Error" }
+                }
+
+                // Reset to default button - only shown when default is known and value differs
+                if default_value.is_some() {
+                    {
+                        let default_val = default_value.unwrap();
+                        rsx! {
+                            button {
+                                class: if can_reset { "reset-btn" } else { "reset-btn disabled" },
+                                disabled: !can_reset || is_loading,
+                                title: if can_reset {
+                                    format!("Reset to default ({})", default_val)
+                                } else if is_at_default {
+                                    "Already at default".to_string()
+                                } else {
+                                    "Reset unavailable".to_string()
+                                },
+                                onclick: move |_| {
+                                    if can_reset && !is_loading {
+                                        on_reset.call((name_for_reset.clone(), default_val));
+                                    }
+                                },
+                                RotateCcw { size: 14, stroke_width: 2 }
+                            }
+                        }
+                    }
                 }
 
                 // Reload button - always visible, disabled and spinning when loading
