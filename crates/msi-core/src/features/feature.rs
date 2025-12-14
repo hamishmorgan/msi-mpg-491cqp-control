@@ -30,6 +30,8 @@ pub struct Feature {
     /// This defines the value's semantic type (percentage, enum, etc.) and constraints.
     /// Wire encoding is now handled by the `encoding` field.
     pub spec: ValueSpec,
+    /// Factory default value for this feature (None for read-only or unknown defaults)
+    pub default_value: Option<u16>,
 }
 
 impl Feature {
@@ -87,6 +89,7 @@ mod tests {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: Some(70),
         }
     }
 
@@ -102,6 +105,7 @@ mod tests {
             locked_when: LockCondition::Never,
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Boolean,
+            default_value: None,
         }
     }
 
@@ -149,6 +153,7 @@ mod tests {
             },
             encoding: WireEncoding::Decimal,
             spec: ValueSpec::Percentage,
+            default_value: Some(70),
         };
 
         // Not locked when eco_mode != 1

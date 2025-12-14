@@ -34,6 +34,8 @@ pub struct SubFeature {
     pub spec: ValueSpec,
     /// When this sub-feature should be enabled in the UI
     pub enabled_when: EnableCondition,
+    /// Factory default value (None if unknown)
+    pub default_value: Option<u16>,
 }
 
 /// Feature group definition

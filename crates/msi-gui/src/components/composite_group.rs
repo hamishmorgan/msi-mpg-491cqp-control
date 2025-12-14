@@ -55,6 +55,7 @@ pub fn CompositeFeatureGroup(
                         let sub_desc = sub_feature.description.to_string();
                         let enabled_when = sub_feature.enabled_when.clone();
                         let meta = control_metadata_from_spec(&sub_feature.spec);
+                        let sub_default = sub_feature.default_value;
 
                         // Determine if this sub-feature should be disabled based on EnableCondition
                         let is_disabled = compute_disabled_state(&enabled_when, &sub_features, &sub_feature_values);
@@ -92,17 +93,20 @@ pub fn CompositeFeatureGroup(
                                 is_loading: is_loading,
                                 error_message: error_msg,
                                 formatted_value: sub_feature.spec.format_value(value.unwrap_or(0)),
+                                default_value: sub_default,
                                 on_change: {
                                     let mut state = state;
                                     let mut debouncer = debouncer;
                                     let cmd_tx = cmd_tx;
+                                    let sf_for_change = sf.clone();
+                                    let enabled_when_for_change = enabled_when_clone.clone();
                                     move |(name, value): (String, u16)| {
                                         tracing::debug!("Sub-feature onChange: {} = {} (UI value)", name, value);
 
                                         // Encode the value with offset for the parent feature
-                                        let encoded_value = encode_sub_feature_value(&sf, value, &enabled_when_clone);
+                                        let encoded_value = encode_sub_feature_value(&sf_for_change, value, &enabled_when_for_change);
 
-                                        tracing::debug!("Encoded value for {}: {} (UI value: {}, offset: {})", name, encoded_value, value, sf.value_offset);
+                                        tracing::debug!("Encoded value for {}: {} (UI value: {}, offset: {})", name, encoded_value, value, sf_for_change.value_offset);
 
                                         // Queue the encoded value in debouncer (to send to HID)
                                         {
@@ -133,6 +137,34 @@ pub fn CompositeFeatureGroup(
                                             app_state.is_refreshing = true;
                                             process_refresh_queue(&mut app_state, &cmd_tx.read());
                                         }
+                                    }
+                                },
+                                on_reset: {
+                                    let mut state = state;
+                                    let mut debouncer = debouncer;
+                                    let cmd_tx = cmd_tx;
+                                    move |(name, value): (String, u16)| {
+                                        tracing::debug!("Reset sub-feature to default: {} = {}", name, value);
+
+                                        // Encode the value with offset for the parent feature
+                                        let encoded_value = encode_sub_feature_value(&sf, value, &enabled_when_clone);
+
+                                        // Queue the encoded value in debouncer (to send to HID)
+                                        {
+                                            let mut db = debouncer.write();
+                                            if !db.has_cmd_tx() {
+                                                db.set_cmd_tx(cmd_tx.read().clone());
+                                            }
+                                            db.queue(name.clone(), encoded_value);
+                                        }
+
+                                        // Store the UI value as AnyValue::Bounded
+                                        state.write().feature_values.insert(
+                                            name,
+                                            Some(AnyValue::Bounded(
+                                                msi_core::features::values::BoundedValue::new_clamped(value, 0, 100),
+                                            )),
+                                        );
                                     }
                                 },
                             }
@@ -206,6 +238,7 @@ mod tests {
             value_offset: offset,
             spec,
             enabled_when: EnableCondition::Always,
+            default_value: None,
         }
     }
 

@@ -158,6 +158,7 @@ fn render_regular_feature(
     let fdisplay = feature.display_name.to_string();
     let fdesc = feature.description.to_string();
     let freadonly = feature.read_only;
+    let fdefault = feature.default_value;
     let ferror = current_state.feature_errors.get(feature.name).cloned();
     let floading = current_state.is_loading(feature.name);
 
@@ -207,6 +208,7 @@ fn render_regular_feature(
             is_loading: floading,
             error_message: ferror,
             formatted_value: formatted,
+            default_value: fdefault,
             on_change: move |(name, value): (String, u16)| {
                 tracing::debug!("Regular feature onChange: {} = {}", name, value);
 
@@ -235,6 +237,26 @@ fn render_regular_feature(
                     app_state.is_refreshing = true;
                     process_refresh_queue(&mut app_state, &cmd_tx.read());
                 }
+            },
+            on_reset: move |(name, value): (String, u16)| {
+                tracing::debug!("Reset feature to default: {} = {}", name, value);
+
+                // Queue the reset through debouncer (same as on_change)
+                {
+                    let mut db = debouncer.write();
+                    if !db.has_cmd_tx() {
+                        db.set_cmd_tx(cmd_tx.read().clone());
+                    }
+                    db.queue(name.clone(), value);
+                }
+
+                // Update local state immediately for responsive UI
+                state.write().feature_values.insert(
+                    name,
+                    Some(AnyValue::Bounded(msi_core::features::values::BoundedValue::new_clamped(
+                        value, 0, 100,
+                    ))),
+                );
             },
         }
     }

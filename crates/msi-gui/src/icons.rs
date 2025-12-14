@@ -685,6 +685,26 @@ pub fn RefreshCw(props: IconProps) -> Element {
 }
 
 #[component]
+pub fn RotateCcw(props: IconProps) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            class: props.class,
+            width: props.size,
+            height: props.size,
+            view_box: "0 0 24 24",
+            fill: "{props.fill}",
+            stroke: "{props.color}",
+            stroke_width: props.stroke_width,
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            path { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }
+            path { d: "M3 3v5h5" }
+        }
+    }
+}
+
+#[component]
 pub fn Scan(props: IconProps) -> Element {
     rsx! {
         svg {
