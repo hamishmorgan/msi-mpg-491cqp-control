@@ -113,7 +113,7 @@ pub enum WireEncoding {
     Decimal,
     /// Special encoding for version numbers
     Base208,
-    /// Plain UTF-8 string
+    /// Printable UTF-8 string
     String,
     /// UTF-8/ASCII bytes + trailing checksum byte (sum of bytes mod 256)
     ChecksummedString,
@@ -244,25 +244,48 @@ pub struct MsiProtocol {
     device: Arc<Mutex<HidDevice>>,
 }
 
-// Timeouts are protocol-level policy. Provide good defaults, but allow overrides
-// for scanning/hardware tests where latency trade-offs matter.
+// Timeouts are protocol-level policy. Provide defaults, but allow per-operation
+// overrides because some features respond slower/faster than others.
+//
+// The timeout applies to waiting for a response (read timeout).
 const DEFAULT_READ_TIMEOUT: Duration = Duration::from_millis(1000);
-const DEFAULT_WRITE_TIMEOUT: Duration = Duration::from_millis(1000);
 
 impl MsiProtocol {
     pub fn open(device_index: DeviceIndex) -> Result<Self, Error>;
-    pub fn open_with_timeouts(
-        device_index: DeviceIndex,
-        read_timeout: Duration,
-        write_timeout: Duration,
-    ) -> Result<Self, Error>;
     
     pub fn get(&self, code: FeatureCode, encoding: WireEncoding) -> Result<ProtocolValue, Error>;
+    pub fn get_with_timeout(
+        &self,
+        code: FeatureCode,
+        encoding: WireEncoding,
+        timeout: Duration,
+    ) -> Result<ProtocolValue, Error>;
+
     pub fn set(&self, code: FeatureCode, value: ProtocolValue, encoding: WireEncoding) -> Result<(), Error>;
+    pub fn set_with_timeout(
+        &self,
+        code: FeatureCode,
+        value: ProtocolValue,
+        encoding: WireEncoding,
+        timeout: Duration,
+    ) -> Result<(), Error>;
     
     // Raw access for unknown features
     pub fn get_raw(&self, code: FeatureCode, buf: &mut [u8]) -> Result<usize, Error>;
+    pub fn get_raw_with_timeout(
+        &self,
+        code: FeatureCode,
+        buf: &mut [u8],
+        timeout: Duration,
+    ) -> Result<usize, Error>;
+
     pub fn set_raw(&self, code: FeatureCode, value: &[u8]) -> Result<(), Error>;
+    pub fn set_raw_with_timeout(
+        &self,
+        code: FeatureCode,
+        value: &[u8],
+        timeout: Duration,
+    ) -> Result<(), Error>;
 }
 ```
 
@@ -373,7 +396,7 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 - Base208 encode/decode: uses `protocol::encoding::base208`
 - ChecksummedString: from `ChecksummedString` in `features/values/checksummed.rs`
 - Triple: from `Triple` in `features/values/triple.rs`
-- String: trivial UTF-8 passthrough
+- String: strict printable UTF-8
 - Raw: trivial passthrough
 
 **FeatureCode moves to protocol**. Features re-exports and adds named constants.
@@ -395,7 +418,7 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 2. Simplify orchestration logic
 3. Keep feature interpretation in MonitorSession
 
-### Phase 4: Feature Layer Cleanup (Deferred)
+### Phase 4: Feature Layer Cleanup
 
 1. Split ValueSpec into WireEncoding ref + Constraint + ValueKind
 2. Update Feature definitions
@@ -408,7 +431,7 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 
 1. **Thread safety**: MsiProtocol owns `Arc<Mutex<HidDevice>>`, same pattern as current code.
 
-2. **Timeout handling**: Protocol defines defaults, but exposes an override API for scanning/hardware tests (e.g. `open_with_timeouts` or per-call overrides). Timeouts are still protocol-level policy; callers shouldn't rebuild framing logic just to change timeouts.
+2. **Timeout handling**: Protocol defines defaults, but exposes per-operation timeout overrides (e.g. `get_with_timeout` / `set_with_timeout`, plus raw variants). Timeouts are still protocol-level policy; callers shouldn't rebuild framing logic just to change timeouts.
 
 3. **Encoding mismatches**: `WireEncoding::encode()` returns `Result<usize, EncodeError>` (bytes written). Attempting to encode wrong value type returns error.
 
@@ -418,24 +441,28 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 
 6. **Base208 decode output**: Decodes to `ProtocolValue::Integer(u16)` on success. Base208 is just a wire encoding for integers - the fact that it represents a "version" is feature-layer semantics. Same as Decimal: different wire format, same decoded type. Invalid base208 bytes return `DecodeError` (strict); higher layers can decide to fall back to `Raw`.
 
-7. **Existing tests**: Tests move with their code:
-   - Encoding/decoding tests → protocol layer (test WireEncoding)
-   - ValueSpec tests → split between protocol (encoding) and features (validation)
-   - AnyValue tests → stay in features layer
+7. **String decoding policy**: `WireEncoding::String` is **strict printable UTF-8**. If bytes are not valid UTF-8 or contain non-printable characters, return `DecodeError`. Use `WireEncoding::Raw` (or `get_raw`) for non-textual/binary payloads.
 
-8. **Current AnyValue vs ProtocolValue**: They're different abstraction levels:
-   - `ProtocolValue`: structural (Integer, String, Triple, Raw)
-   - `AnyValue`: semantic (Percentage, Enum with name, Boolean, Version)
+8. **Fallback behaviour**: The protocol layer stays strict-by-default and does not implement a “best-effort decode then fall back to Raw” helper. If a UI wants a best-effort view, it can call raw methods and render appropriately.
 
-   Keep both. Rename AnyValue → FeatureValue for clarity. Flow:
+9. **ByteBuffer ergonomics**: `ByteBuffer::try_new` returns an error on oversize input (no truncation, no panic).
 
-   ```text
-   Wire bytes → WireEncoding.decode() → ProtocolValue → Feature.interpret() → FeatureValue
-   ```
+10. **Existing tests**: Tests move with their code:
 
-9. **Existing encoding/ module**: Move `encoding/` into `protocol/encoding/`. These are MSI protocol-specific encodings (bcd_ascii, base208), not generic utilities. `WireEncoding` uses them for implementation.
+    - Encoding/decoding tests → protocol layer (test WireEncoding)
+    - ValueSpec tests → split between protocol (encoding) and features (validation)
+    - AnyValue tests → stay in features layer
 
-10. **FeatureCode location**: Move struct to protocol for clean layering:
+11. **Current AnyValue vs ProtocolValue**: They're different abstraction levels:
+
+    - `ProtocolValue`: structural (Integer, String, Triple, Raw)
+    - `AnyValue`: semantic (Percentage, Enum with name, Boolean, Version)
+
+    Keep both. Rename AnyValue → FeatureValue for clarity. Flow: `Wire bytes → WireEncoding.decode() → ProtocolValue → Feature.interpret() → FeatureValue`
+
+12. **Existing encoding/ module**: Move `encoding/` into `protocol/encoding/`. These are MSI protocol-specific encodings (bcd_ascii, base208), not generic utilities. `WireEncoding` uses them for implementation.
+
+13. **FeatureCode location**: Move struct to protocol for clean layering:
     - `protocol/feature_code.rs` - struct with encode/decode
     - `features/codes.rs` - re-exports struct, defines known constants under `codes::Code::*`
     - API changes from `FeatureCode::BRIGHTNESS` to `codes::Code::BRIGHTNESS`
@@ -455,26 +482,11 @@ self.protocol.set(feature.code, pv, feature.encoding)?;
 
 6. **ChecksummedString asymmetry**: Encoding takes `ProtocolValue::String`, encoder computes checksum. Decoding returns `ProtocolValue::ChecksummedString` with wire checksum for validation.
 
-7. **String vs Raw**: `String` = UTF-8 text. `Raw` = opaque bytes (unknown encoding or binary). Keep separate for semantic clarity.
+7. **String vs Raw**: `String` = printable UTF-8 text. `Raw` = opaque bytes (unknown encoding or binary). Keep separate for semantic clarity.
 
 ### Unresolved
 
-1. **String decoding policy**: `WireEncoding::String` is currently described as UTF-8. In practice, some responses may include non-UTF8 bytes (e.g., binary prefixes) and higher layers may want ASCII-printable filtering. Decide:
-   - strict UTF-8 only (invalid → `DecodeError::Utf8`), or
-   - bytes-first at protocol (`ByteBuffer`) with a separate “render/sanitise” layer, or
-   - an explicit additional wire encoding variant for “printable ASCII filter”.
-
-2. **Fallback location and consistency**: When strict protocol decode fails, which layer performs “fallback to Raw” (monitor vs features), and how should that be surfaced in the API (typed error + raw bytes, or separate “best-effort” methods)?
-
-3. **Timeout API shape**: Should timeouts be set:
-   - at construction (`open_with_timeouts`), or
-   - per call (`get_with_timeout` / `set_with_timeout`), or
-   - both (defaults + per-call override)?
-
-4. **ByteBuffer ergonomics**: Confirm whether `ByteBuffer::try_new` should:
-   - error on oversize input (recommended), or
-   - truncate (risk: silent data loss), or
-   - keep a panic-y constructor for internal invariants only.
+None currently identified (expect to discover more during implementation).
 
 ## Module Dependencies (After Refactor)
 
