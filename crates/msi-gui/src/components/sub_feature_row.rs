@@ -197,43 +197,45 @@ pub fn SubFeatureRow(
                     span { class: "status-error", title: "{err}", "Error" }
                 }
 
-                // Reset to default button - only shown when default is known
-                if default_value.is_some() {
-                    {
-                        let default_val = default_value.unwrap();
-                        rsx! {
-                            button {
-                                class: if can_reset { "icon-btn" } else { "icon-btn disabled" },
-                                disabled: !can_reset || is_loading,
-                                title: if can_reset {
-                                    format!("Reset to default ({})", default_val)
-                                } else if is_at_default {
-                                    "Already at default".to_string()
-                                } else {
-                                    "Reset unavailable".to_string()
-                                },
-                                onclick: move |_| {
-                                    if can_reset && !is_loading {
-                                        on_reset.call((name_for_reset.clone(), default_val));
-                                    }
-                                },
-                                RotateCcw { size: 14, stroke_width: 2 }
+                div { class: "icon-btn-group",
+                    // Reset to default button - only shown when default is known
+                    if default_value.is_some() {
+                        {
+                            let default_val = default_value.unwrap();
+                            rsx! {
+                                button {
+                                    class: if can_reset { "icon-btn" } else { "icon-btn disabled" },
+                                    disabled: !can_reset || is_loading,
+                                    title: if can_reset {
+                                        format!("Reset to default ({})", default_val)
+                                    } else if is_at_default {
+                                        "Already at default".to_string()
+                                    } else {
+                                        "Reset unavailable".to_string()
+                                    },
+                                    onclick: move |_| {
+                                        if can_reset && !is_loading {
+                                            on_reset.call((name_for_reset.clone(), default_val));
+                                        }
+                                    },
+                                    RotateCcw { stroke_width: 2 }
+                                }
                             }
                         }
                     }
-                }
 
-                // Reload button - always visible, disabled and spinning when loading
-                button {
-                    class: "{reload_class}",
-                    disabled: is_loading,
-                    title: if is_loading { "Loading..." } else { "Refresh value" },
-                    onclick: move |_| {
-                        if !is_loading {
-                            on_refresh.call(name_for_refresh.clone());
-                        }
-                    },
-                    RefreshCw { size: 14, stroke_width: 2 }
+                    // Reload button - always visible, disabled and spinning when loading
+                    button {
+                        class: "{reload_class}",
+                        disabled: is_loading,
+                        title: if is_loading { "Loading..." } else { "Refresh value" },
+                        onclick: move |_| {
+                            if !is_loading {
+                                on_refresh.call(name_for_refresh.clone());
+                            }
+                        },
+                        RefreshCw { stroke_width: 2 }
+                    }
                 }
             }
         }

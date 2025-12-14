@@ -5,71 +5,71 @@
     /* ===== COLOR PALETTE - Change these to theme the app ===== */
 
     /* Hues (0-360 degrees on color wheel) */
-    --hue-primary: 0;        /* Primary surfaces - 0 with no chroma = pure gray/white */
-    --hue-accent: 250;       /* Blue - interactive, selected, focus */
-    --hue-error: 28;         /* Red - errors, destructive actions */
-    --hue-success: 145;      /* Green - success, confirmation */
-    --hue-warning: 50;       /* Orange - warnings, cautions, lock indicators */
+    --hue-primary: 0; /* Primary surfaces - 0 with no chroma = pure gray/white */
+    --hue-accent: 250; /* Blue - interactive, selected, focus */
+    --hue-error: 28; /* Red - errors, destructive actions */
+    --hue-success: 145; /* Green - success, confirmation */
+    --hue-warning: 50; /* Orange - warnings, cautions, lock indicators */
 
     /* RGB channel hues (for color gain controls) */
-    --hue-red: 25;           /* True red for red gain */
-    --hue-green: 145;        /* True green for green gain */
-    --hue-blue: 250;         /* True blue for blue gain */
+    --hue-red: 25; /* True red for red gain */
+    --hue-green: 145; /* True green for green gain */
+    --hue-blue: 250; /* True blue for blue gain */
 
     /* Chroma (saturation intensity) */
-    --chroma-none: 0;        /* No color - pure gray */
-    --chroma-muted: 0.015;   /* Very subtle tint */
-    --chroma-subtle: 0.04;   /* Noticeable but soft */
-    --chroma-medium: 0.12;   /* Standard UI elements */
-    --chroma-vivid: 0.16;    /* Prominent accents */
-    --chroma-bold: 0.20;     /* Strong emphasis */
+    --chroma-none: 0; /* No color - pure gray */
+    --chroma-muted: 0.015; /* Very subtle tint */
+    --chroma-subtle: 0.04; /* Noticeable but soft */
+    --chroma-medium: 0.12; /* Standard UI elements */
+    --chroma-vivid: 0.16; /* Prominent accents */
+    --chroma-bold: 0.2; /* Strong emphasis */
 
     /* ===== DERIVED COLORS - Generated from palette ===== */
 
     /* Primary scale (gray) - structural elements, surfaces */
-    --gray-50:  oklch(98.5% var(--chroma-none) var(--hue-primary));
+    --gray-50: oklch(98.5% var(--chroma-none) var(--hue-primary));
     --gray-100: oklch(96.8% var(--chroma-none) var(--hue-primary));
     --gray-150: oklch(95.1% var(--chroma-none) var(--hue-primary));
     --gray-200: oklch(92.5% var(--chroma-none) var(--hue-primary));
     --gray-300: oklch(89.3% var(--chroma-none) var(--hue-primary));
-    --gray-400: oklch(85.0% var(--chroma-none) var(--hue-primary));
-    --gray-500: oklch(75.0% var(--chroma-none) var(--hue-primary));
+    --gray-400: oklch(85% var(--chroma-none) var(--hue-primary));
+    --gray-500: oklch(75% var(--chroma-none) var(--hue-primary));
     --gray-600: oklch(59.6% var(--chroma-none) var(--hue-primary));
     --gray-700: oklch(48.3% var(--chroma-none) var(--hue-primary));
-    --gray-800: oklch(39.0% var(--chroma-none) var(--hue-primary));
+    --gray-800: oklch(39% var(--chroma-none) var(--hue-primary));
     --gray-900: oklch(30.4% var(--chroma-none) var(--hue-primary));
 
     /* Tinted neutrals - disabled/locked states (accent-tinted grays) */
     --cool-100: oklch(97.6% var(--chroma-muted) var(--hue-accent));
     --cool-200: oklch(90.4% var(--chroma-muted) var(--hue-accent));
     --cool-300: oklch(85.9% var(--chroma-muted) var(--hue-accent));
-    --cool-500: oklch(61.0% var(--chroma-muted) var(--hue-accent));
+    --cool-500: oklch(61% var(--chroma-muted) var(--hue-accent));
     --cool-600: oklch(53.2% var(--chroma-muted) var(--hue-accent));
     --cool-700: oklch(39.1% var(--chroma-muted) var(--hue-accent));
 
     /* Accent scale - interactive elements */
-    --accent-50:  oklch(96.4% var(--chroma-subtle) var(--hue-accent));
-    --accent-100: oklch(90.0% var(--chroma-subtle) var(--hue-accent));
+    --accent-50: oklch(96.4% var(--chroma-subtle) var(--hue-accent));
+    --accent-100: oklch(90% var(--chroma-subtle) var(--hue-accent));
     --accent-500: oklch(64.5% var(--chroma-medium) var(--hue-accent));
-    --accent-600: oklch(57.0% var(--chroma-medium) var(--hue-accent));
-    --accent-700: oklch(50.0% var(--chroma-vivid) var(--hue-accent));
+    --accent-600: oklch(57% var(--chroma-medium) var(--hue-accent));
+    --accent-700: oklch(50% var(--chroma-vivid) var(--hue-accent));
 
     /* Error scale (red) */
-    --error-50:  oklch(97.0% var(--chroma-muted) var(--hue-error));
-    --error-100: oklch(91.0% var(--chroma-subtle) var(--hue-error));
-    --error-500: oklch(58.0% var(--chroma-bold) var(--hue-error));
-    --error-600: oklch(50.0% var(--chroma-bold) var(--hue-error));
+    --error-50: oklch(97% var(--chroma-muted) var(--hue-error));
+    --error-100: oklch(91% var(--chroma-subtle) var(--hue-error));
+    --error-500: oklch(58% var(--chroma-bold) var(--hue-error));
+    --error-600: oklch(50% var(--chroma-bold) var(--hue-error));
 
     /* Success (green) */
-    --success-500: oklch(60.0% var(--chroma-vivid) var(--hue-success));
+    --success-500: oklch(60% var(--chroma-vivid) var(--hue-success));
 
     /* Warning (orange) */
-    --warning-500: oklch(61.0% var(--chroma-vivid) var(--hue-warning));
+    --warning-500: oklch(61% var(--chroma-vivid) var(--hue-warning));
 
     /* RGB gain colors (color channel controls) */
-    --gain-red: oklch(58.0% var(--chroma-bold) var(--hue-red));
-    --gain-green: oklch(60.0% var(--chroma-vivid) var(--hue-green));
-    --gain-blue: oklch(58.0% var(--chroma-vivid) var(--hue-blue));
+    --gain-red: oklch(58% var(--chroma-bold) var(--hue-red));
+    --gain-green: oklch(60% var(--chroma-vivid) var(--hue-green));
+    --gain-blue: oklch(58% var(--chroma-vivid) var(--hue-blue));
 
     /* Absolute colors */
     --white: oklch(100% 0 0);
@@ -82,7 +82,8 @@
 }
 
 body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family:
+        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
     background: var(--gray-100);
 }
@@ -702,14 +703,29 @@ body {
     margin-right: 4px;
 }
 
+/* Icon button group - groups icon buttons together, hidden until row hover */
+.icon-btn-group {
+    display: inline-flex;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.15s;
+}
+
+.feature-row:hover .icon-btn-group,
+.sub-feature-row:hover .icon-btn-group {
+    opacity: 1;
+}
+
 /* Icon button - small icon-only buttons (reload, reset, etc.) */
 .icon-btn {
     background: none;
     border: none;
     cursor: pointer;
-    padding: 4px;
+    padding: 2px;
     border-radius: 4px;
-    transition: background 0.15s, opacity 0.15s;
+    transition:
+        background 0.15s,
+        opacity 0.15s;
     line-height: 0;
     display: flex;
     align-items: center;
@@ -717,6 +733,8 @@ body {
 }
 
 .icon-btn svg {
+    width: 14px;
+    height: 14px;
     stroke: var(--cool-500);
     transition: stroke 0.15s;
 }
