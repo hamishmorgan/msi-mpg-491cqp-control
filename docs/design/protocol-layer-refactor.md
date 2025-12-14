@@ -76,7 +76,7 @@ pub enum WireEncoding {
     Base208,           // Special encoding for version numbers
     String,            // Plain UTF-8
     ChecksummedString, // UTF-8 + trailing XOR checksum byte
-    Tuple,             // Comma-separated decimals: "50,60,70"
+    Triple,            // Comma-separated decimals: "50,60,70"
     Raw,               // Passthrough, no interpretation
 }
 
@@ -91,20 +91,19 @@ impl WireEncoding {
 
 ```rust
 // protocol/value.rs
-use arrayvec::ArrayVec;
 
 /// Maximum payload size (HID report minus report ID)
 pub const MAX_VALUE_LEN: usize = 64;
 
 /// Decoded protocol value - structural, no semantic interpretation
-/// Uses stack-allocated types to avoid heap allocation.
+/// Uses fixed-size types to avoid heap allocation.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProtocolValue {
     Integer(u16),
     String(ArrayString<MAX_VALUE_LEN>),
     ChecksummedString(ChecksummedString),
-    Tuple(ArrayVec<u16, 4>),  // Stack-allocated, max 4 elements
-    Raw(ArrayVec<u8, MAX_VALUE_LEN>),
+    Triple([u16; 3]),  // Always 3 elements (RGB, etc.)
+    Raw([u8; MAX_VALUE_LEN], usize),  // Buffer + length
 }
 
 /// String with trailing checksum byte (structural representation)
@@ -191,7 +190,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 - Decimal decode: from `BoundedValue::from_wire_ranged()`
 - Base208 encode/decode: uses existing `encoding::base208` module
 - ChecksummedString: from `ChecksummedString` in `features/values/checksummed.rs`
-- Tuple: from `Triple` in `features/values/triple.rs`
+- Triple: from `Triple` in `features/values/triple.rs`
 - String: trivial UTF-8 passthrough
 - Raw: trivial passthrough
 
@@ -226,7 +225,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 
 4. **FeatureCode constants location**: Protocol exports `FeatureCode` struct. Features re-exports and adds named constants. This is correct dependency direction.
 
-5. **Tuple element count**: `Tuple(Vec<u16>)` - protocol parses whatever it finds (count commas). Feature layer validates expected count.
+5. **Triple**: Always 3 comma-separated values. Fixed `[u16; 3]` array.
 
 6. **Base208 decode output**: Decodes to `ProtocolValue::Integer(u16)`. Base208 is just a wire encoding for integers - the fact that it represents a "version" is feature-layer semantics. Same as Decimal: different wire format, same decoded type.
 
@@ -236,7 +235,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
    - AnyValue tests → stay in features layer
 
 8. **Current AnyValue vs ProtocolValue**: They're different abstraction levels:
-   - `ProtocolValue`: structural (Integer, String, Tuple, Raw)
+   - `ProtocolValue`: structural (Integer, String, Triple, Raw)
    - `AnyValue`: semantic (Percentage, Enum with name, Boolean, Version)
    
    Keep both. Rename AnyValue → FeatureValue for clarity. Flow:
