@@ -202,7 +202,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 **Encoding logic to move**:
 - Decimal encode: from `BoundedValue::to_wire()` - the `if value > 999 { 4-digit } else { 3-digit }` logic
 - Decimal decode: from `BoundedValue::from_wire_ranged()`
-- Base208 encode/decode: uses existing `encoding::base208` module
+- Base208 encode/decode: uses `protocol::encoding::base208`
 - ChecksummedString: from `ChecksummedString` in `features/values/checksummed.rs`
 - Triple: from `Triple` in `features/values/triple.rs`
 - String: trivial UTF-8 passthrough
@@ -257,7 +257,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
    Wire bytes → WireEncoding.decode() → ProtocolValue → Feature.interpret() → FeatureValue
    ```
 
-9. **Existing encoding/ module**: The `encoding/` module already exists with `bcd_ascii` and `base208`. These are low-level primitives. `WireEncoding` in protocol will *use* these for implementation. No changes needed to `encoding/`.
+9. **Existing encoding/ module**: Move `encoding/` into `protocol/encoding/`. These are MSI protocol-specific encodings (bcd_ascii, base208), not generic utilities. `WireEncoding` uses them for implementation.
 
 10. **FeatureCode location**: Move struct to protocol for clean layering:
     - `protocol/feature_code.rs` - struct with encode/decode
@@ -272,20 +272,23 @@ None currently identified.
 ## Module Dependencies (After Refactor)
 
 ```
-encoding/       device/         ← Foundation layers (no internal deps)
-    ↑              ↑
-    └──────┬───────┘
-           ↓
-       protocol/                ← Uses encoding + device
-           ↓
-       features/                ← Feature definitions, codes, constraints
-           ↓
-       monitor/                 ← High-level API (MonitorSession)
-           ↓
-       catalog/                 ← Device-specific feature catalogs
+device/                         ← HID abstraction
+    ↓
+protocol/                       ← Encoding + wire format + I/O
+    ├── encoding/               ← bcd_ascii, base208 (moved from top-level)
+    ├── feature_code.rs
+    ├── wire_encoding.rs
+    ├── value.rs
+    └── msi.rs
+    ↓
+features/                       ← Feature definitions, codes, constraints
+    ↓
+monitor/                        ← High-level API (MonitorSession)
+    ↓
+catalog/                        ← Device-specific feature catalogs
 ```
 
-Clean layering - no reverse dependencies.
+Clean layering - encoding is part of protocol, not a separate foundation layer.
 
 ## Risks
 
