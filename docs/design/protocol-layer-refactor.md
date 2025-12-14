@@ -91,20 +91,26 @@ impl WireEncoding {
 
 ```rust
 // protocol/value.rs
+use arrayvec::ArrayVec;
+
+/// Maximum payload size (HID report minus report ID)
+pub const MAX_VALUE_LEN: usize = 64;
+
 /// Decoded protocol value - structural, no semantic interpretation
+/// Uses stack-allocated types to avoid heap allocation.
 #[derive(Debug, Clone, PartialEq)]
 pub enum ProtocolValue {
     Integer(u16),
-    String(String),
+    String(ArrayString<MAX_VALUE_LEN>),
     ChecksummedString(ChecksummedString),
-    Tuple(Vec<u16>),  // Variable length - protocol doesn't assume count
-    Raw(Vec<u8>),
+    Tuple(ArrayVec<u16, 4>),  // Stack-allocated, max 4 elements
+    Raw(ArrayVec<u8, MAX_VALUE_LEN>),
 }
 
 /// String with trailing checksum byte (structural representation)
 #[derive(Debug, Clone, PartialEq)]
 pub struct ChecksummedString {
-    pub content: String,
+    pub content: ArrayString<MAX_VALUE_LEN>,
     pub checksum: u8,  // The byte that was on the wire
 }
 
