@@ -170,8 +170,6 @@ impl ChecksummedString {
 
 ```rust
 // protocol/error.rs
-// Note: Error types may use String for diagnostics (exception to no-heap rule).
-// Errors are rare paths; clarity trumps allocation avoidance here.
 
 /// Protocol layer errors
 #[derive(Debug, thiserror::Error)]
@@ -256,6 +254,18 @@ pub const KVM_MODE: FeatureCode = FeatureCode::new(0x8E0);
 ```
 
 ```rust
+// features/value.rs (renamed from any.rs)
+/// Semantic feature value - renamed from AnyValue for clarity
+pub enum FeatureValue {
+    Percentage(BoundedValue),
+    Bounded(BoundedValue),
+    Enum(EnumValue),
+    Boolean(bool),
+    Triple(Triple),
+    String(String),  // Heap allocation OK at feature layer
+    // etc.
+}
+
 // features/feature.rs - Add encoding reference
 pub struct Feature {
     pub code: FeatureCode,
@@ -276,6 +286,26 @@ impl Feature {
             // etc.
         }
     }
+    
+    /// Interpret protocol value as semantic feature value
+    pub fn interpret(&self, pv: ProtocolValue) -> Result<FeatureValue, features::Error> {
+        // Uses self.constraint to validate and interpret
+        // e.g., Integer(75) + Percentage constraint → FeatureValue::Percentage(75)
+        todo!()
+    }
+}
+
+// features/error.rs
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("protocol error: {0}")]
+    Protocol(#[from] protocol::Error),
+    
+    #[error("validation error: {0}")]
+    Validation(String),
+    
+    #[error("type mismatch")]
+    TypeMismatch,
 }
 ```
 
