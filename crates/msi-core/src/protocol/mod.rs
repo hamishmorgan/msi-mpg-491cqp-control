@@ -16,6 +16,7 @@ pub mod command;
 pub mod encoding;
 mod error;
 mod feature_code;
+mod msi;
 pub mod response;
 pub mod value;
 pub mod wire_encoding;
@@ -27,6 +28,7 @@ pub use command::{
 pub use encoding::EncodingError;
 pub use error::{DecodeError, EncodeError, ProtocolError};
 pub use feature_code::FeatureCode;
+pub use msi::{DEFAULT_TIMEOUT, MsiProtocol};
 pub use response::Response;
 pub use value::{BufferError, ByteBuffer, ChecksummedString, MAX_PAYLOAD_LEN, ProtocolValue};
 pub use wire_encoding::WireEncoding;
