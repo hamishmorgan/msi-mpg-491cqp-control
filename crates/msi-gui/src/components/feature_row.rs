@@ -94,31 +94,9 @@ pub fn FeatureRow(
                     {
                         let is_discrete = max_val <= 20;
                         let datalist_id = format!("ticks-{}", feature_name);
-                        // Calculate positions as percentages for the delta indicator
-                        let range = (max_val - min_val) as f64;
-                        let current_pct = if range > 0.0 {
-                            ((current - min_val) as f64 / range) * 100.0
-                        } else {
-                            0.0
-                        };
-                        let default_pct = default_value.map(|d| {
-                            if range > 0.0 {
-                                ((d - min_val) as f64 / range) * 100.0
-                            } else {
-                                0.0
-                            }
-                        });
-                        let style = match default_pct {
-                            Some(def_pct) => format!(
-                                "--current-pos: {}%; --default-pos: {}%",
-                                current_pct, def_pct
-                            ),
-                            None => String::new(),
-                        };
                         rsx! {
                             div {
                                 class: "slider-container",
-                                style: style,
                                 input {
                                     r#type: "range",
                                     min: "{min_val}",
@@ -164,13 +142,7 @@ pub fn FeatureRow(
                                 let name_clone = name3.clone();
                                 let val = enum_values[idx];
                                 let is_selected = val == current;
-                                let is_default = default_value == Some(val);
-                                let class = match (is_selected, is_default) {
-                                    (true, true) => "btn-group-item selected is-default",
-                                    (true, false) => "btn-group-item selected",
-                                    (false, true) => "btn-group-item is-default",
-                                    (false, false) => "btn-group-item",
-                                };
+                                let class = if is_selected { "btn-group-item selected" } else { "btn-group-item" };
                                 rsx! {
                                     button {
                                         class: class,
@@ -198,17 +170,11 @@ pub fn FeatureRow(
                         for (idx, opt_name) in enum_names.iter().enumerate() {
                             {
                                 let val = enum_values[idx];
-                                let is_default = default_value == Some(val);
-                                let label = if is_default {
-                                    format!("{} (default)", opt_name)
-                                } else {
-                                    opt_name.clone()
-                                };
                                 rsx! {
                                     option {
                                         value: "{idx}",
-                                        selected: enum_values[idx] == current,
-                                        {label}
+                                        selected: val == current,
+                                        {opt_name.clone()}
                                     }
                                 }
                             }
