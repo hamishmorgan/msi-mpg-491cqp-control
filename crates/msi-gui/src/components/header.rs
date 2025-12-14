@@ -9,7 +9,7 @@ use dioxus::prelude::*;
 pub fn Header(
     monitor_info: Option<String>,
     is_refreshing: bool,
-    hue_accent: u16,
+    hue_primary: u16,
     on_refresh: EventHandler<()>,
     on_hue_change: EventHandler<u16>,
 ) -> Element {
@@ -32,7 +32,7 @@ pub fn Header(
             }
             div { class: "header-right",
                 HuePicker {
-                    hue: hue_accent,
+                    hue: hue_primary,
                     on_change: on_hue_change,
                 }
 

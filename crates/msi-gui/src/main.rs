@@ -34,7 +34,7 @@ fn main() {
 fn App() -> Element {
     let mut state = use_signal(AppState::default);
     let debouncer = use_signal(Debouncer::new);
-    let mut hue_accent = use_signal(|| 250u16); // Default blue hue
+    let mut hue_primary = use_signal(|| 70u16); // Default primary hue (accent will be 250 blue)
 
     // Create the catalog once for the lifetime of the app
     let catalog = use_hook(Catalog::new);
@@ -67,11 +67,11 @@ fn App() -> Element {
         })
         .unwrap_or_default();
 
-    let accent_hue = *hue_accent.read();
-    let primary_hue = (accent_hue + 180) % 360; // Inverse on color wheel
+    let primary_hue = *hue_primary.read();
+    let accent_hue = (primary_hue + 180) % 360; // Inverse on color wheel
     let app_style = format!(
-        "--hue-accent: {}; --hue-primary: {}",
-        accent_hue, primary_hue
+        "--hue-primary: {}; --hue-accent: {}",
+        primary_hue, accent_hue
     );
 
     rsx! {
@@ -81,7 +81,7 @@ fn App() -> Element {
             Header {
                 monitor_info: current_state.monitor_info.clone(),
                 is_refreshing: current_state.is_refreshing,
-                hue_accent: accent_hue,
+                hue_primary: primary_hue,
                 on_refresh: {
                     let cmd_tx = cmd_tx.read().clone();
                     move |_| {
@@ -89,7 +89,7 @@ fn App() -> Element {
                     }
                 },
                 on_hue_change: move |hue: u16| {
-                    hue_accent.set(hue);
+                    hue_primary.set(hue);
                 },
             }
 

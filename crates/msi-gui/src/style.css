@@ -168,31 +168,24 @@ body {
     top: 100%;
     right: 0;
     margin-top: 8px;
-    padding: 12px 16px;
+    padding: 16px;
     background: var(--primary-50);
     border: 1px solid var(--primary-200);
-    border-radius: 8px;
+    border-radius: 12px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
     display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     z-index: 100;
-    white-space: nowrap;
 }
 
-.hue-picker-popover label {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--primary-700);
-}
-
-.hue-slider {
-    width: 180px;
-    height: 8px;
-    -webkit-appearance: none;
-    border-radius: 4px;
-    background: linear-gradient(
-        to right,
+.hue-wheel {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: conic-gradient(
+        from 90deg,
         oklch(65% 0.15 0),
         oklch(65% 0.15 60),
         oklch(65% 0.15 120),
@@ -201,28 +194,46 @@ body {
         oklch(65% 0.15 300),
         oklch(65% 0.15 360)
     );
+    position: relative;
+    cursor: crosshair;
 }
 
-.hue-slider::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 16px;
-    height: 16px;
-    background: var(--primary-50);
-    border: 2px solid var(--primary-400);
+.hue-indicator {
+    position: absolute;
+    width: 14px;
+    height: 14px;
     border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 
-.hue-slider::-webkit-slider-thumb:hover {
-    border-color: var(--accent-500);
+.hue-indicator.primary {
+    background: var(--primary-50);
+    border: 3px solid oklch(55% var(--chroma-medium) var(--hue-primary));
+    z-index: 2;
 }
 
-.hue-value {
-    font-size: 13px;
+.hue-indicator.accent {
+    background: var(--primary-50);
+    border: 3px solid var(--accent-600);
+    opacity: 0.7;
+    z-index: 1;
+}
+
+.hue-labels {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
     font-family: monospace;
-    color: var(--primary-600);
-    min-width: 36px;
+}
+
+.hue-label.accent {
+    color: var(--accent-600);
+}
+
+.hue-label.primary {
+    color: oklch(55% var(--chroma-medium) var(--hue-primary));
 }
 
 /* Error */
