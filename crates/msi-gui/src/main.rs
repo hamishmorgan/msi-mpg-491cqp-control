@@ -67,8 +67,12 @@ fn App() -> Element {
         })
         .unwrap_or_default();
 
-    let current_hue = *hue_accent.read();
-    let app_style = format!("--hue-accent: {}", current_hue);
+    let accent_hue = *hue_accent.read();
+    let primary_hue = (accent_hue + 180) % 360; // Inverse on color wheel
+    let app_style = format!(
+        "--hue-accent: {}; --hue-primary: {}",
+        accent_hue, primary_hue
+    );
 
     rsx! {
         style { {include_str!("style.css")} }
@@ -77,7 +81,7 @@ fn App() -> Element {
             Header {
                 monitor_info: current_state.monitor_info.clone(),
                 is_refreshing: current_state.is_refreshing,
-                hue_accent: current_hue,
+                hue_accent: accent_hue,
                 on_refresh: {
                     let cmd_tx = cmd_tx.read().clone();
                     move |_| {
