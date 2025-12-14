@@ -26,35 +26,36 @@
 
     /* ===== LIGHTNESS SCALE - Light mode defaults ===== */
     /* Primary scale lightness (structural elements, surfaces) */
-    --l-primary-50: 99%;
-    --l-primary-100: 97%;
-    --l-primary-150: 95%;
-    --l-primary-200: 92%;
-    --l-primary-300: 88%;
-    --l-primary-400: 82%;
-    --l-primary-500: 70%;
-    --l-primary-600: 55%;
-    --l-primary-700: 45%;
-    --l-primary-800: 35%;
-    --l-primary-900: 25%;
+    /* Backgrounds pulled toward middle, foregrounds stay strong */
+    --l-primary-50: 91%;
+    --l-primary-100: 87%;
+    --l-primary-150: 83%;
+    --l-primary-200: 78%;
+    --l-primary-300: 72%;
+    --l-primary-400: 64%;
+    --l-primary-500: 55%;
+    --l-primary-600: 46%;
+    --l-primary-700: 37%;
+    --l-primary-800: 28%;
+    --l-primary-900: 18%;
 
     /* Accent scale lightness (interactive elements) */
-    --l-accent-50: 97%;
-    --l-accent-100: 93%;
-    --l-accent-200: 88%;
-    --l-accent-300: 80%;
-    --l-accent-400: 72%;
-    --l-accent-500: 64%;
-    --l-accent-600: 55%;
-    --l-accent-700: 48%;
-    --l-accent-800: 40%;
-    --l-accent-900: 30%;
+    --l-accent-50: 88%;
+    --l-accent-100: 82%;
+    --l-accent-200: 75%;
+    --l-accent-300: 67%;
+    --l-accent-400: 59%;
+    --l-accent-500: 52%;
+    --l-accent-600: 45%;
+    --l-accent-700: 38%;
+    --l-accent-800: 31%;
+    --l-accent-900: 24%;
 
     /* Semantic lightness (for status colors) */
-    --l-status-bg: 97%;
-    --l-status-border: 91%;
-    --l-status-fg: 50%;
-    --l-status-muted: 58%;
+    --l-status-bg: 87%;
+    --l-status-border: 78%;
+    --l-status-fg: 42%;
+    --l-status-muted: 52%;
 }
 
 * {
@@ -79,42 +80,96 @@ body {
     /* ===== DYNAMIC COLORS - Recalculated when hues/lightness change ===== */
 
     /* Primary scale - structural elements, surfaces (faint primary tint) */
-    --primary-50: oklch(var(--l-primary-50) var(--chroma-faint) var(--hue-primary));
-    --primary-100: oklch(var(--l-primary-100) var(--chroma-faint) var(--hue-primary));
-    --primary-150: oklch(var(--l-primary-150) var(--chroma-faint) var(--hue-primary));
-    --primary-200: oklch(var(--l-primary-200) var(--chroma-faint) var(--hue-primary));
-    --primary-300: oklch(var(--l-primary-300) var(--chroma-muted) var(--hue-primary));
-    --primary-400: oklch(var(--l-primary-400) var(--chroma-muted) var(--hue-primary));
-    --primary-500: oklch(var(--l-primary-500) var(--chroma-muted) var(--hue-primary));
-    --primary-600: oklch(var(--l-primary-600) var(--chroma-subtle) var(--hue-primary));
-    --primary-700: oklch(var(--l-primary-700) var(--chroma-subtle) var(--hue-primary));
-    --primary-800: oklch(var(--l-primary-800) var(--chroma-subtle) var(--hue-primary));
-    --primary-900: oklch(var(--l-primary-900) var(--chroma-subtle) var(--hue-primary));
+    --primary-50: oklch(
+        var(--l-primary-50) var(--chroma-faint) var(--hue-primary)
+    );
+    --primary-100: oklch(
+        var(--l-primary-100) var(--chroma-faint) var(--hue-primary)
+    );
+    --primary-150: oklch(
+        var(--l-primary-150) var(--chroma-faint) var(--hue-primary)
+    );
+    --primary-200: oklch(
+        var(--l-primary-200) var(--chroma-faint) var(--hue-primary)
+    );
+    --primary-300: oklch(
+        var(--l-primary-300) var(--chroma-muted) var(--hue-primary)
+    );
+    --primary-400: oklch(
+        var(--l-primary-400) var(--chroma-muted) var(--hue-primary)
+    );
+    --primary-500: oklch(
+        var(--l-primary-500) var(--chroma-muted) var(--hue-primary)
+    );
+    --primary-600: oklch(
+        var(--l-primary-600) var(--chroma-subtle) var(--hue-primary)
+    );
+    --primary-700: oklch(
+        var(--l-primary-700) var(--chroma-subtle) var(--hue-primary)
+    );
+    --primary-800: oklch(
+        var(--l-primary-800) var(--chroma-subtle) var(--hue-primary)
+    );
+    --primary-900: oklch(
+        var(--l-primary-900) var(--chroma-subtle) var(--hue-primary)
+    );
 
     /* Accent scale - interactive elements, focus states */
-    --accent-50: oklch(var(--l-accent-50) var(--chroma-muted) var(--hue-accent));
-    --accent-100: oklch(var(--l-accent-100) var(--chroma-subtle) var(--hue-accent));
-    --accent-200: oklch(var(--l-accent-200) var(--chroma-subtle) var(--hue-accent));
-    --accent-300: oklch(var(--l-accent-300) var(--chroma-medium) var(--hue-accent));
-    --accent-400: oklch(var(--l-accent-400) var(--chroma-medium) var(--hue-accent));
-    --accent-500: oklch(var(--l-accent-500) var(--chroma-vivid) var(--hue-accent));
-    --accent-600: oklch(var(--l-accent-600) var(--chroma-vivid) var(--hue-accent));
-    --accent-700: oklch(var(--l-accent-700) var(--chroma-bold) var(--hue-accent));
-    --accent-800: oklch(var(--l-accent-800) var(--chroma-bold) var(--hue-accent));
-    --accent-900: oklch(var(--l-accent-900) var(--chroma-bold) var(--hue-accent));
+    --accent-50: oklch(
+        var(--l-accent-50) var(--chroma-muted) var(--hue-accent)
+    );
+    --accent-100: oklch(
+        var(--l-accent-100) var(--chroma-subtle) var(--hue-accent)
+    );
+    --accent-200: oklch(
+        var(--l-accent-200) var(--chroma-subtle) var(--hue-accent)
+    );
+    --accent-300: oklch(
+        var(--l-accent-300) var(--chroma-medium) var(--hue-accent)
+    );
+    --accent-400: oklch(
+        var(--l-accent-400) var(--chroma-medium) var(--hue-accent)
+    );
+    --accent-500: oklch(
+        var(--l-accent-500) var(--chroma-vivid) var(--hue-accent)
+    );
+    --accent-600: oklch(
+        var(--l-accent-600) var(--chroma-vivid) var(--hue-accent)
+    );
+    --accent-700: oklch(
+        var(--l-accent-700) var(--chroma-bold) var(--hue-accent)
+    );
+    --accent-800: oklch(
+        var(--l-accent-800) var(--chroma-bold) var(--hue-accent)
+    );
+    --accent-900: oklch(
+        var(--l-accent-900) var(--chroma-bold) var(--hue-accent)
+    );
 
     /* Status colors - recalculated with lightness changes */
     --error-50: oklch(var(--l-status-bg) var(--chroma-muted) var(--hue-error));
-    --error-100: oklch(var(--l-status-border) var(--chroma-subtle) var(--hue-error));
-    --error-500: oklch(var(--l-status-muted) var(--chroma-bold) var(--hue-error));
+    --error-100: oklch(
+        var(--l-status-border) var(--chroma-subtle) var(--hue-error)
+    );
+    --error-500: oklch(
+        var(--l-status-muted) var(--chroma-bold) var(--hue-error)
+    );
     --error-600: oklch(var(--l-status-fg) var(--chroma-bold) var(--hue-error));
-    --success-500: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-success));
-    --warning-500: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-warning));
+    --success-500: oklch(
+        var(--l-status-muted) var(--chroma-vivid) var(--hue-success)
+    );
+    --warning-500: oklch(
+        var(--l-status-muted) var(--chroma-vivid) var(--hue-warning)
+    );
 
     /* RGB gain colors */
     --gain-red: oklch(var(--l-status-muted) var(--chroma-bold) var(--hue-red));
-    --gain-green: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-green));
-    --gain-blue: oklch(var(--l-status-muted) var(--chroma-vivid) var(--hue-blue));
+    --gain-green: oklch(
+        var(--l-status-muted) var(--chroma-vivid) var(--hue-green)
+    );
+    --gain-blue: oklch(
+        var(--l-status-muted) var(--chroma-vivid) var(--hue-blue)
+    );
 }
 
 /* ===== DARK MODE - Inverted lightness scale ===== */
@@ -122,35 +177,36 @@ body {
     color-scheme: dark;
 
     /* Primary scale lightness - inverted for dark backgrounds */
-    --l-primary-50: 12%;
-    --l-primary-100: 15%;
-    --l-primary-150: 18%;
-    --l-primary-200: 22%;
-    --l-primary-300: 28%;
-    --l-primary-400: 35%;
-    --l-primary-500: 50%;
-    --l-primary-600: 65%;
-    --l-primary-700: 75%;
-    --l-primary-800: 85%;
-    --l-primary-900: 95%;
+    /* Backgrounds pulled toward middle, foregrounds stay strong */
+    --l-primary-50: 24%;
+    --l-primary-100: 28%;
+    --l-primary-150: 33%;
+    --l-primary-200: 38%;
+    --l-primary-300: 44%;
+    --l-primary-400: 52%;
+    --l-primary-500: 60%;
+    --l-primary-600: 68%;
+    --l-primary-700: 76%;
+    --l-primary-800: 84%;
+    --l-primary-900: 92%;
 
     /* Accent scale lightness - adjusted for dark mode contrast */
-    --l-accent-50: 15%;
-    --l-accent-100: 20%;
-    --l-accent-200: 25%;
-    --l-accent-300: 35%;
-    --l-accent-400: 45%;
-    --l-accent-500: 60%;
-    --l-accent-600: 70%;
-    --l-accent-700: 78%;
-    --l-accent-800: 85%;
-    --l-accent-900: 92%;
+    --l-accent-50: 26%;
+    --l-accent-100: 32%;
+    --l-accent-200: 39%;
+    --l-accent-300: 47%;
+    --l-accent-400: 55%;
+    --l-accent-500: 62%;
+    --l-accent-600: 69%;
+    --l-accent-700: 76%;
+    --l-accent-800: 83%;
+    --l-accent-900: 90%;
 
     /* Status lightness - adjusted for dark backgrounds */
-    --l-status-bg: 18%;
-    --l-status-border: 25%;
-    --l-status-fg: 70%;
-    --l-status-muted: 60%;
+    --l-status-bg: 28%;
+    --l-status-border: 38%;
+    --l-status-fg: 74%;
+    --l-status-muted: 64%;
 }
 
 /* Dark mode shadow adjustments - stronger shadows for visibility */
