@@ -118,6 +118,10 @@ pub struct MsiProtocol {
     device: Arc<Mutex<HidDevice>>,
 }
 
+// Timeouts are protocol constants, not configurable
+const READ_TIMEOUT: Duration = Duration::from_millis(100);
+const WRITE_TIMEOUT: Duration = Duration::from_millis(100);
+
 impl MsiProtocol {
     pub fn open(device_index: DeviceIndex) -> Result<Self>;
     
@@ -207,7 +211,7 @@ self.protocol.set(feature.code, &pv, feature.encoding)?;
 
 1. **Thread safety**: MsiProtocol owns `Arc<Mutex<HidDevice>>`, same pattern as current code.
 
-2. **Timeout handling**: MsiProtocol takes timeout in constructor, stores as field. Methods use configured timeout.
+2. **Timeout handling**: Protocol defines appropriate timeouts internally as constants. Callers don't need to specify - it's a protocol concern, not an application concern.
 
 3. **Encoding mismatches**: `WireEncoding::encode()` returns `Result<Vec<u8>, EncodeError>`. Attempting to encode wrong value type returns error.
 
