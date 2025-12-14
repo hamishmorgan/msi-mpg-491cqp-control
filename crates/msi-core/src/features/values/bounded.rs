@@ -1,8 +1,6 @@
 //! Bounded integer value type with arbitrary range
 
 use super::DecodeError;
-#[allow(deprecated)]
-use super::WireCodec;
 
 /// An integer value with explicit min/max bounds.
 ///
@@ -61,6 +59,11 @@ impl BoundedValue {
         self.max
     }
 
+    /// Get a text representation of this value
+    pub fn as_text(&self) -> String {
+        self.value.to_string()
+    }
+
     /// Decode from wire bytes with specific bounds
     pub fn from_wire_ranged(bytes: &[u8], min: u16, max: u16) -> Result<Self, DecodeError> {
         let s = std::str::from_utf8(bytes)?.trim_matches(['\0', '\r', ' ']);
@@ -76,42 +79,6 @@ impl BoundedValue {
             });
         }
         Ok(Self { value: v, min, max })
-    }
-}
-
-#[allow(deprecated)]
-impl WireCodec for BoundedValue {
-    fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
-        // Without range context, accept any u16
-        Self::from_wire_ranged(bytes, 0, u16::MAX)
-    }
-
-    fn to_wire(&self) -> Vec<u8> {
-        if self.value > 999 {
-            format!("{:04}", self.value).into_bytes()
-        } else {
-            format!("{:03}", self.value).into_bytes()
-        }
-    }
-
-    fn as_text(&self) -> String {
-        self.value.to_string()
-    }
-
-    fn as_number(&self) -> Option<i64> {
-        Some(self.value as i64)
-    }
-
-    fn from_number(n: i64) -> Option<Self> {
-        if n >= 0 && n <= u16::MAX as i64 {
-            Some(Self {
-                value: n as u16,
-                min: 0,
-                max: u16::MAX,
-            })
-        } else {
-            None
-        }
     }
 }
 
@@ -155,34 +122,6 @@ mod tests {
         assert!(BoundedValue::from_wire_ranged(b"abc", 0, 100).is_err());
     }
 
-    #[test]
-    fn to_wire_3_digit() {
-        let v = BoundedValue::new(75, 0, 100).unwrap();
-        assert_eq!(v.to_wire(), b"075");
-    }
-
-    #[test]
-    fn to_wire_4_digit() {
-        let v = BoundedValue::new(3001, 0, 9999).unwrap();
-        assert_eq!(v.to_wire(), b"3001");
-    }
-
-    #[test]
-    fn as_text() {
-        let v = BoundedValue::new(75, 0, 100).unwrap();
-        assert_eq!(v.as_text(), "75");
-    }
-
-    #[test]
-    fn roundtrip() {
-        for val in [0, 50, 100, 500, 1000, 9999] {
-            let v = BoundedValue::new_clamped(val, 0, 9999);
-            let wire = v.to_wire();
-            let decoded = BoundedValue::from_wire_ranged(&wire, 0, 9999).unwrap();
-            assert_eq!(v.value(), decoded.value());
-        }
-    }
-
     // Additional tests for full coverage
 
     #[test]
@@ -220,35 +159,6 @@ mod tests {
     fn from_wire_with_spaces() {
         let v = BoundedValue::from_wire_ranged(b" 050 ", 0, 100).unwrap();
         assert_eq!(v.value(), 50);
-    }
-
-    #[test]
-    fn wire_codec_from_wire() {
-        let v = BoundedValue::from_wire(b"042").unwrap();
-        assert_eq!(v.value(), 42);
-        // Uses 0..u16::MAX range
-    }
-
-    #[test]
-    fn wire_codec_as_number() {
-        let v = BoundedValue::new(75, 0, 100).unwrap();
-        assert_eq!(v.as_number(), Some(75));
-    }
-
-    #[test]
-    fn wire_codec_from_number_valid() {
-        let v = BoundedValue::from_number(42).unwrap();
-        assert_eq!(v.value(), 42);
-    }
-
-    #[test]
-    fn wire_codec_from_number_negative() {
-        assert!(BoundedValue::from_number(-1).is_none());
-    }
-
-    #[test]
-    fn wire_codec_from_number_too_large() {
-        assert!(BoundedValue::from_number(i64::MAX).is_none());
     }
 
     #[test]

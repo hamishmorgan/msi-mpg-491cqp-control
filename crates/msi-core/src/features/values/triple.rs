@@ -1,8 +1,6 @@
 //! Triple value type for RGB-style composite values
 
 use super::DecodeError;
-#[allow(deprecated)]
-use super::WireCodec;
 
 /// Three related values, typically for RGB color adjustments.
 ///
@@ -59,6 +57,11 @@ impl Triple {
         (self.min, self.max)
     }
 
+    /// Get a text representation of this value
+    pub fn as_text(&self) -> String {
+        format!("{}, {}, {}", self.a, self.b, self.c)
+    }
+
     /// Decode from wire bytes with specific bounds
     pub fn from_wire_bounded(bytes: &[u8], min: u16, max: u16) -> Result<Self, DecodeError> {
         let s = std::str::from_utf8(bytes)?.trim_matches(['\0', '\r', ' ']);
@@ -89,23 +92,6 @@ impl Triple {
     }
 }
 
-#[allow(deprecated)]
-impl WireCodec for Triple {
-    fn from_wire(bytes: &[u8]) -> Result<Self, DecodeError> {
-        Self::from_wire_bounded(bytes, 0, 100)
-    }
-
-    fn to_wire(&self) -> Vec<u8> {
-        format!("{},{},{}", self.a, self.b, self.c).into_bytes()
-    }
-
-    fn as_text(&self) -> String {
-        format!("{}, {}, {}", self.a, self.b, self.c)
-    }
-
-    // No single numeric representation for triples
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,44 +116,22 @@ mod tests {
     }
 
     #[test]
-    fn from_wire() {
-        let t = Triple::from_wire(b"50,50,50").unwrap();
+    fn from_wire_bounded() {
+        let t = Triple::from_wire_bounded(b"50,50,50", 0, 100).unwrap();
         assert_eq!(t.components(), (50, 50, 50));
     }
 
     #[test]
-    fn from_wire_with_whitespace() {
-        let t = Triple::from_wire(b"50, 50, 50\r").unwrap();
+    fn from_wire_bounded_with_whitespace() {
+        let t = Triple::from_wire_bounded(b"50, 50, 50\r", 0, 100).unwrap();
         assert_eq!(t.components(), (50, 50, 50));
     }
 
     #[test]
-    fn from_wire_invalid() {
-        assert!(Triple::from_wire(b"50,50").is_err()); // Too few
-        assert!(Triple::from_wire(b"50,50,50,50").is_err()); // Too many
-        assert!(Triple::from_wire(b"abc").is_err()); // Not numeric
-    }
-
-    #[test]
-    fn to_wire() {
-        let t = Triple::new_default(10, 20, 30).unwrap();
-        assert_eq!(t.to_wire(), b"10,20,30");
-    }
-
-    #[test]
-    fn as_text() {
-        let t = Triple::new_default(10, 20, 30).unwrap();
-        assert_eq!(t.as_text(), "10, 20, 30");
-    }
-
-    #[test]
-    fn roundtrip() {
-        for (a, b, c) in [(0, 0, 0), (50, 50, 50), (100, 100, 100), (10, 20, 30)] {
-            let t = Triple::new_default(a, b, c).unwrap();
-            let wire = t.to_wire();
-            let decoded = Triple::from_wire(&wire).unwrap();
-            assert_eq!(t.components(), decoded.components());
-        }
+    fn from_wire_bounded_invalid() {
+        assert!(Triple::from_wire_bounded(b"50,50", 0, 100).is_err()); // Too few
+        assert!(Triple::from_wire_bounded(b"50,50,50,50", 0, 100).is_err()); // Too many
+        assert!(Triple::from_wire_bounded(b"abc", 0, 100).is_err()); // Not numeric
     }
 
     #[test]
