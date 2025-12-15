@@ -592,6 +592,8 @@ body {
     line-height: 1.3;
 }
 
+/* Shared control container styles */
+.feature-control,
 .sub-feature-control {
     flex: 1;
     display: flex;
@@ -607,39 +609,10 @@ body {
     width: 100%;
 }
 
-.sub-feature-control select {
-    padding: 6px 28px 6px 10px;
-    border: 1px solid var(--accent-300);
-    border-radius: 4px;
-    font-size: 13px;
-    background-color: var(--primary-50);
-    color: var(--primary-900);
-    cursor: pointer;
-    appearance: none;
-    -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 6px center;
-    background-size: 14px;
-}
-
-.sub-feature-control select:focus {
-    outline: none;
-    border-color: var(--accent-500);
-}
-
-.sub-feature-control select option {
-    background: var(--primary-50);
-    color: var(--primary-900);
-}
-
-.sub-feature-control select:active {
-    background-color: var(--accent-500);
-    color: var(--primary-50);
-}
-
 .sub-feature-control select:disabled,
-.sub-feature-control input:disabled {
+.sub-feature-control input:disabled,
+.feature-control select:disabled,
+.feature-control input:disabled {
     opacity: 0.5;
     cursor: not-allowed;
 }
@@ -726,13 +699,6 @@ body {
 .feature-desc {
     font-size: 11px;
     color: var(--primary-600);
-}
-
-.feature-control {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    gap: 12px;
 }
 
 /* Slider container */
@@ -827,33 +793,50 @@ body {
     border-color: var(--accent-500);
 }
 
-.feature-control select {
-    padding: 6px 32px 6px 12px;
-    border: 1px solid var(--primary-300);
+/* Shared select styles */
+.feature-control select,
+.sub-feature-control select {
     border-radius: 4px;
-    font-size: 14px;
-    min-width: 150px;
     background-color: var(--primary-50);
     color: var(--primary-900);
+    cursor: pointer;
     appearance: none;
     -webkit-appearance: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
     background-repeat: no-repeat;
+}
+
+.feature-control select {
+    padding: 6px 32px 6px 12px;
+    border: 1px solid var(--primary-300);
+    font-size: 14px;
+    min-width: 150px;
     background-position: right 8px center;
     background-size: 16px;
 }
 
-.feature-control select:focus {
+.sub-feature-control select {
+    padding: 6px 28px 6px 10px;
+    border: 1px solid var(--accent-300);
+    font-size: 13px;
+    background-position: right 6px center;
+    background-size: 14px;
+}
+
+.feature-control select:focus,
+.sub-feature-control select:focus {
     outline: none;
     border-color: var(--accent-500);
 }
 
-.feature-control select option {
+.feature-control select option,
+.sub-feature-control select option {
     background: var(--primary-50);
     color: var(--primary-900);
 }
 
-.feature-control select:active {
+.feature-control select:active,
+.sub-feature-control select:active {
     background-color: var(--accent-500);
     color: var(--primary-50);
 }
