@@ -1003,8 +1003,13 @@ body {
 }
 
 /* Icons on locked panels use primary color (not interactive) */
-.feature-row.locked .icon-btn svg {
+.feature-row.locked .icon-btn svg,
+.feature-row.locked .icon-btn:hover svg {
     stroke: var(--primary-500);
+}
+
+.feature-row.locked .icon-btn:hover {
+    background: none;
 }
 
 .lock-reason {
