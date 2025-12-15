@@ -1073,6 +1073,10 @@ body {
     opacity: 0.3;
 }
 
+.icon-btn.disabled svg {
+    stroke: var(--primary-500);
+}
+
 /* Spinning animation for loading state */
 .icon-btn.loading svg {
     stroke: var(--accent-500);
