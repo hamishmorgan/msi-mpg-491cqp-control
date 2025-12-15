@@ -10,9 +10,12 @@ pub fn SearchBar(
     on_clear: EventHandler<()>,
 ) -> Element {
     rsx! {
-        div { class: "search",
-            label { "Search:" }
+        div {
+            class: "search",
+            role: "search",
+            label { r#for: "feature-search", "Search:" }
             input {
+                id: "feature-search",
                 r#type: "text",
                 placeholder: "Filter features...",
                 value: "{search_query}",
@@ -21,6 +24,7 @@ pub fn SearchBar(
                 },
             }
             button {
+                aria_label: "Clear search",
                 onclick: move |_| {
                     on_clear.call(());
                 },

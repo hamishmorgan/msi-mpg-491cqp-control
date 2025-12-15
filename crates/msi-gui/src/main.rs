@@ -101,7 +101,12 @@ fn App() -> Element {
             }
 
             if let Some(error) = &current_state.error_message {
-                div { class: "error", {error.clone()} }
+                div {
+                    class: "error",
+                    role: "alert",
+                    aria_live: "polite",
+                    {error.clone()}
+                }
             }
 
             div { class: "main",
