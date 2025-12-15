@@ -76,6 +76,16 @@ body {
     background: var(--primary-100);
     color-scheme: light;
 
+    /* Shadows - automatically adapt to light/dark mode */
+    --shadow-sm: light-dark(
+        0 1px 3px rgba(0, 0, 0, 0.3),
+        0 1px 4px rgba(0, 0, 0, 0.5)
+    );
+    --shadow-md: light-dark(
+        0 4px 12px rgba(0, 0, 0, 0.1),
+        0 4px 16px rgba(0, 0, 0, 0.4)
+    );
+
     /* ===== DYNAMIC COLORS - Recalculated when hues/lightness change ===== */
 
     /* Primary scale - structural elements, surfaces (faint primary tint) */
@@ -208,15 +218,6 @@ body {
     --l-status-muted: 64%;
 }
 
-/* Dark mode shadow adjustments - stronger shadows for visibility */
-.app.dark .hue-picker-popover {
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-
-.app.dark .hue-indicator {
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-}
-
 /* Header */
 .header {
     display: flex;
@@ -297,7 +298,7 @@ body {
     background: var(--primary-50);
     border: 1px solid var(--primary-200);
     border-radius: 12px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    box-shadow: var(--shadow-md);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -329,7 +330,7 @@ body {
     border-radius: 50%;
     transform: translate(-50%, -50%);
     pointer-events: none;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--shadow-sm);
 }
 
 .hue-indicator.primary {
