@@ -50,6 +50,13 @@ pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
             }
 
             if *show_popover.read() {
+                // Invisible backdrop to close popover when clicking outside
+                div {
+                    class: "hue-picker-backdrop",
+                    onclick: move |_| {
+                        show_popover.set(false);
+                    },
+                }
                 div { class: "hue-picker-popover",
                     div {
                         class: "hue-wheel",
