@@ -46,7 +46,7 @@ pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
                 onclick: move |_| {
                     show_popover.set(!show_popover());
                 },
-                Palette { size: 18, stroke_width: 2 }
+                Palette {}
             }
 
             if *show_popover.read() {
