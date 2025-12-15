@@ -25,7 +25,7 @@ pub fn Header(
         header { class: "header",
             div { class: "header-left",
                 h1 { class: "app-title",
-                    MonitorCog { size: 28, stroke_width: 2 }
+                    MonitorCog {}
                     span { "MSI Monitor Control" }
                 }
                 p { class: "monitor-info",
@@ -45,9 +45,9 @@ pub fn Header(
                         on_dark_mode_toggle.call(());
                     },
                     if is_dark {
-                        Sun { size: 18, stroke_width: 2 }
+                        Sun {}
                     } else {
-                        Moon { size: 18, stroke_width: 2 }
+                        Moon {}
                     }
                 }
 
@@ -60,7 +60,7 @@ pub fn Header(
                             on_refresh.call(());
                         }
                     },
-                    RefreshCw { size: 20, stroke_width: 2 }
+                    RefreshCw {}
                 }
             }
         }

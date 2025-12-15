@@ -227,7 +227,7 @@ pub fn SubFeatureRow(
                                             on_reset.call((name_for_reset.clone(), default_val));
                                         }
                                     },
-                                    RotateCcw { stroke_width: 2 }
+                                    RotateCcw {}
                                 }
                             }
                         }
@@ -243,7 +243,7 @@ pub fn SubFeatureRow(
                                 on_refresh.call(name_for_refresh.clone());
                             }
                         },
-                        RefreshCw { stroke_width: 2 }
+                        RefreshCw {}
                     }
                 }
             }
