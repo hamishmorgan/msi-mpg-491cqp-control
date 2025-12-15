@@ -1018,8 +1018,7 @@ body {
 }
 
 .feature-row:hover .icon-btn-group,
-.sub-feature-row:hover .icon-btn-group,
-.feature-row.locked .icon-btn-group {
+.sub-feature-row:hover .icon-btn-group {
     opacity: 1;
 }
 
