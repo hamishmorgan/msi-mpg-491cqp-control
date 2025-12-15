@@ -4,8 +4,10 @@ use crate::controls::ControlType;
 use crate::icons::{RefreshCw, RotateCcw};
 use dioxus::prelude::*;
 
+use super::control_renderer::ControlRenderer;
 use super::crosshair_icons::{CrosshairStyleIcon, crosshair_style_name};
 use super::feature_icons::feature_icon;
+use super::get_color_accent;
 
 /// Check if this sub-feature should render crosshair style icons
 fn is_crosshair_style(name: &str) -> bool {
@@ -37,9 +39,7 @@ pub fn SubFeatureRow(
     on_reset: EventHandler<(String, u16)>,
 ) -> Element {
     let current = value.unwrap_or(0);
-    let name = sub_feature_name.clone();
-    let name2 = sub_feature_name.clone();
-    let name3 = sub_feature_name.clone();
+    let name_for_crosshair = sub_feature_name.clone();
     let name_for_refresh = sub_feature_name.clone();
     let name_for_reset = sub_feature_name.clone();
 
@@ -59,16 +59,12 @@ pub fn SubFeatureRow(
     let use_crosshair_icons = is_crosshair_style(&sub_feature_name);
 
     // Color accent class for RGB gain sub-features
-    let accent_class = if sub_feature_name.ends_with("_red") {
-        " accent-red"
-    } else if sub_feature_name.ends_with("_green") {
-        " accent-green"
-    } else if sub_feature_name.ends_with("_blue") {
-        " accent-blue"
+    let accent = get_color_accent(&sub_feature_name);
+    let row_class = if accent.is_empty() {
+        "sub-feature-row".to_string()
     } else {
-        ""
+        format!("sub-feature-row {}", accent)
     };
-    let row_class = format!("sub-feature-row{}", accent_class);
 
     rsx! {
         div { class: "{row_class}",
@@ -89,7 +85,7 @@ pub fn SubFeatureRow(
                     div { class: "btn-group",
                         for style_val in enum_values.iter().copied() {
                             {
-                                let name_clone = name.clone();
+                                let name_clone = name_for_crosshair.clone();
                                 let is_selected = style_val == current;
                                 let style_name = crosshair_style_name(style_val);
                                 rsx! {
@@ -106,97 +102,19 @@ pub fn SubFeatureRow(
                             }
                         }
                     }
-                } else if control_type == ControlType::Slider {
-                    // For discrete integer ranges (≤20 steps), show tick marks
-                    {
-                        let is_discrete = max_val <= 20;
-                        let datalist_id = format!("ticks-{}", sub_feature_name);
-                        rsx! {
-                            div {
-                                class: "slider-container",
-                                input {
-                                    r#type: "range",
-                                    min: "{min_val}",
-                                    max: "{max_val}",
-                                    step: "1",
-                                    value: "{current}",
-                                    disabled: is_disabled,
-                                    list: if is_discrete { datalist_id.clone() } else { String::new() },
-                                    class: if is_discrete { "discrete" } else { "" },
-                                    oninput: move |evt| {
-                                        if let Ok(val) = evt.value().parse::<u16>() {
-                                            on_change.call((name.clone(), val));
-                                        }
-                                    }
-                                }
-                                // Tick marks for discrete values
-                                if is_discrete {
-                                    datalist { id: "{datalist_id}",
-                                        for tick in min_val..=max_val {
-                                            option { value: "{tick}" }
-                                        }
-                                    }
-                                }
-                            }
-                            span { class: "range-value", "{formatted_value}" }
-                        }
-                    }
-                } else if control_type == ControlType::Combobox && enum_values.len() <= 5 {
-                    // Short enum list - use button group
-                    div { class: "btn-group",
-                        for (idx, opt_name) in enum_names.iter().enumerate() {
-                            {
-                                let name_clone = name2.clone();
-                                let val = enum_values[idx];
-                                let is_selected = val == current;
-                                let class = if is_selected { "btn-group-item selected" } else { "btn-group-item" };
-                                rsx! {
-                                    button {
-                                        class: class,
-                                        disabled: is_disabled,
-                                        onclick: move |_| {
-                                            on_change.call((name_clone.clone(), val));
-                                        },
-                                        {opt_name.clone()}
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else if control_type == ControlType::Combobox {
-                    // Longer enum list - use dropdown
-                    select {
-                        disabled: is_disabled,
-                        onchange: move |evt| {
-                            if let Ok(val) = evt.value().parse::<u16>() {
-                                on_change.call((name2.clone(), val));
-                            }
-                        },
-                        for (idx, opt_name) in enum_names.iter().enumerate() {
-                            {
-                                let val = enum_values[idx];
-                                rsx! {
-                                    option {
-                                        value: "{val}",
-                                        selected: val == current,
-                                        {opt_name.clone()}
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else if control_type == ControlType::Checkbox {
-                    input {
-                        r#type: "checkbox",
-                        checked: current != 0,
-                        disabled: is_disabled,
-                        onchange: move |evt| {
-                            let val = if evt.checked() { 1 } else { 0 };
-                            on_change.call((name3.clone(), val));
-                        }
-                    }
                 } else {
-                    span { {format!("{}", current)} }
+                    ControlRenderer {
+                        control_type: control_type,
+                        min_val: min_val,
+                        max_val: max_val,
+                        enum_values: enum_values.clone(),
+                        enum_names: enum_names.clone(),
+                        value: value,
+                        is_disabled: is_disabled,
+                        feature_name: sub_feature_name.clone(),
+                        formatted_value: formatted_value.clone(),
+                        on_change: on_change,
+                    }
                 }
             }
 
