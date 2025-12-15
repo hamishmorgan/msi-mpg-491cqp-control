@@ -4,7 +4,9 @@ use crate::controls::ControlType;
 use crate::icons::{Lock, RefreshCw, RotateCcw};
 use dioxus::prelude::*;
 
+use super::control_renderer::ControlRenderer;
 use super::feature_icons::feature_icon;
+use super::get_color_accent;
 
 /// A row displaying a single feature with its control
 #[component]
@@ -33,9 +35,6 @@ pub fn FeatureRow(
     on_reset: EventHandler<(String, u16)>,
 ) -> Element {
     let current = value.unwrap_or(0);
-    let name = feature_name.clone();
-    let name2 = feature_name.clone();
-    let name3 = feature_name.clone();
     let name_for_refresh = feature_name.clone();
     let name_for_reset = feature_name.clone();
 
@@ -53,13 +52,9 @@ pub fn FeatureRow(
     if is_locked {
         row_classes.push("locked");
     }
-    // Add color accent class for RGB gain features
-    if feature_name == "color_red" || feature_name.ends_with("_red") {
-        row_classes.push("accent-red");
-    } else if feature_name == "color_green" || feature_name.ends_with("_green") {
-        row_classes.push("accent-green");
-    } else if feature_name == "color_blue" || feature_name.ends_with("_blue") {
-        row_classes.push("accent-blue");
+    let accent = get_color_accent(&feature_name);
+    if !accent.is_empty() {
+        row_classes.push(accent);
     }
     let row_class = row_classes.join(" ");
 
@@ -89,99 +84,19 @@ pub fn FeatureRow(
             div { class: "feature-control",
                 if read_only {
                     span { class: "readonly-value", {formatted_value.clone()} }
-                } else if control_type == ControlType::Slider {
-                    // For discrete integer ranges (≤20 steps), show tick marks
-                    {
-                        let is_discrete = max_val <= 20;
-                        let datalist_id = format!("ticks-{}", feature_name);
-                        rsx! {
-                            div {
-                                class: "slider-container",
-                                input {
-                                    r#type: "range",
-                                    min: "{min_val}",
-                                    max: "{max_val}",
-                                    step: "1",
-                                    value: "{current}",
-                                    disabled: is_disabled,
-                                    list: if is_discrete { datalist_id.clone() } else { String::new() },
-                                    class: if is_discrete { "discrete" } else { "" },
-                                    oninput: move |evt| {
-                                        if let Ok(v) = evt.value().parse::<u16>() {
-                                            on_change.call((name.clone(), v));
-                                        }
-                                    },
-                                }
-                                // Tick marks for discrete values
-                                if is_discrete {
-                                    datalist { id: "{datalist_id}",
-                                        for tick in min_val..=max_val {
-                                            option { value: "{tick}" }
-                                        }
-                                    }
-                                }
-                            }
-                            span { class: "slider-value", {format!("{}", current)} }
-                        }
-                    }
-                } else if control_type == ControlType::Checkbox {
-                    input {
-                        r#type: "checkbox",
-                        checked: current != 0,
-                        disabled: is_disabled,
-                        onchange: move |evt| {
-                            let v = if evt.checked() { 1 } else { 0 };
-                            on_change.call((name2.clone(), v));
-                        },
-                    }
-                } else if control_type == ControlType::Combobox && enum_values.len() <= 5 {
-                    // Short enum list - use button group
-                    div { class: "btn-group",
-                        for (idx, opt_name) in enum_names.iter().enumerate() {
-                            {
-                                let name_clone = name3.clone();
-                                let val = enum_values[idx];
-                                let is_selected = val == current;
-                                let class = if is_selected { "btn-group-item selected" } else { "btn-group-item" };
-                                rsx! {
-                                    button {
-                                        class: class,
-                                        disabled: is_disabled,
-                                        onclick: move |_| {
-                                            on_change.call((name_clone.clone(), val));
-                                        },
-                                        {opt_name.clone()}
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else if control_type == ControlType::Combobox {
-                    // Longer enum list - use dropdown
-                    select {
-                        disabled: is_disabled,
-                        onchange: move |evt| {
-                            if let Ok(idx) = evt.value().parse::<usize>()
-                                && idx < enum_values.len()
-                            {
-                                on_change.call((name3.clone(), enum_values[idx]));
-                            }
-                        },
-                        for (idx, opt_name) in enum_names.iter().enumerate() {
-                            {
-                                let val = enum_values[idx];
-                                rsx! {
-                                    option {
-                                        value: "{idx}",
-                                        selected: val == current,
-                                        {opt_name.clone()}
-                                    }
-                                }
-                            }
-                        }
-                    }
                 } else {
-                    span { {format!("{}", current)} }
+                    ControlRenderer {
+                        control_type: control_type,
+                        min_val: min_val,
+                        max_val: max_val,
+                        enum_values: enum_values.clone(),
+                        enum_names: enum_names.clone(),
+                        value: value,
+                        is_disabled: is_disabled,
+                        feature_name: feature_name.clone(),
+                        formatted_value: formatted_value.clone(),
+                        on_change: on_change,
+                    }
                 }
             }
 
