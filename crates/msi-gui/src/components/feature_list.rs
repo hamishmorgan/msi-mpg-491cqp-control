@@ -113,7 +113,7 @@ fn render_flat_list(
 /// Render a category subheading
 fn render_category_heading(category: Category) -> Element {
     rsx! {
-        div { class: "category-heading",
+        h3 { class: "category-heading",
             {category_icon(category)}
             span { {category.as_str()} }
         }

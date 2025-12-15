@@ -129,17 +129,19 @@ pub fn SubFeatureRow(
                     if default_value.is_some() {
                         {
                             let default_val = default_value.unwrap();
+                            let reset_label = if can_reset {
+                                format!("Reset to default ({})", default_val)
+                            } else if is_at_default {
+                                "Already at default".to_string()
+                            } else {
+                                "Reset unavailable".to_string()
+                            };
                             rsx! {
                                 button {
                                     class: if can_reset { "icon-btn" } else { "icon-btn disabled" },
                                     disabled: !can_reset || is_loading,
-                                    title: if can_reset {
-                                        format!("Reset to default ({})", default_val)
-                                    } else if is_at_default {
-                                        "Already at default".to_string()
-                                    } else {
-                                        "Reset unavailable".to_string()
-                                    },
+                                    aria_label: "{reset_label}",
+                                    title: "{reset_label}",
                                     onclick: move |_| {
                                         if can_reset && !is_loading {
                                             on_reset.call((name_for_reset.clone(), default_val));
@@ -152,16 +154,23 @@ pub fn SubFeatureRow(
                     }
 
                     // Reload button - always visible, disabled and spinning when loading
-                    button {
-                        class: "{reload_class}",
-                        disabled: is_loading,
-                        title: if is_loading { "Loading..." } else { "Refresh value" },
-                        onclick: move |_| {
-                            if !is_loading {
-                                on_refresh.call(name_for_refresh.clone());
+                    {
+                        let refresh_label = if is_loading { "Loading..." } else { "Refresh value" };
+                        rsx! {
+                            button {
+                                class: "{reload_class}",
+                                disabled: is_loading,
+                                aria_label: "{refresh_label}",
+                                aria_busy: is_loading,
+                                title: "{refresh_label}",
+                                onclick: move |_| {
+                                    if !is_loading {
+                                        on_refresh.call(name_for_refresh.clone());
+                                    }
+                                },
+                                RefreshCw {}
                             }
-                        },
-                        RefreshCw {}
+                        }
                     }
                 }
             }

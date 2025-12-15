@@ -14,11 +14,17 @@ pub fn Sidebar(
 ) -> Element {
     let categories = Category::all();
 
+    let all_selected = selected_category.is_none();
+
     rsx! {
-        aside { class: "sidebar",
+        aside {
+            class: "sidebar",
+            role: "navigation",
+            aria_label: "Feature categories",
             h3 { "Categories" }
             button {
-                class: if selected_category.is_none() { "selected" } else { "" },
+                class: if all_selected { "selected" } else { "" },
+                aria_current: if all_selected { "page" } else { "false" },
                 onclick: move |_| {
                     on_select.call(None);
                 },
@@ -26,13 +32,19 @@ pub fn Sidebar(
                 span { "All Features" }
             }
             for category in categories {
-                button {
-                    class: if selected_category == Some(*category) { "selected" } else { "" },
-                    onclick: move |_| {
-                        on_select.call(Some(*category));
-                    },
-                    {category_icon(*category)}
-                    span { {category.as_str()} }
+                {
+                    let is_selected = selected_category == Some(*category);
+                    rsx! {
+                        button {
+                            class: if is_selected { "selected" } else { "" },
+                            aria_current: if is_selected { "page" } else { "false" },
+                            onclick: move |_| {
+                                on_select.call(Some(*category));
+                            },
+                            {category_icon(*category)}
+                            span { {category.as_str()} }
+                        }
+                    }
                 }
             }
         }

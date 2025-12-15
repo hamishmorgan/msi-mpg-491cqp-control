@@ -43,6 +43,7 @@ pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
         div { class: "hue-picker-container",
             button {
                 class: "icon-btn hue-picker-toggle",
+                aria_label: "Change theme color",
                 title: "Change theme color",
                 onmounted: move |evt| {
                     toggle_button.set(Some(evt.data()));
@@ -57,11 +58,16 @@ pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
                 // Invisible backdrop to close popover when clicking outside
                 div {
                     class: "hue-picker-backdrop",
+                    aria_hidden: "true",
                     onclick: move |_| {
                         show_popover.set(false);
                     },
                 }
-                div { class: "hue-picker-popover",
+                div {
+                    class: "hue-picker-popover",
+                    role: "dialog",
+                    aria_modal: "true",
+                    aria_label: "Theme color picker",
                     div {
                         class: "hue-wheel",
                         tabindex: 0,

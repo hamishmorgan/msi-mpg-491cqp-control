@@ -48,8 +48,15 @@ pub fn ControlRenderer(
             name_slider,
             on_change,
         ),
-        ControlType::Checkbox => render_checkbox(current, is_disabled, name_checkbox, on_change),
+        ControlType::Checkbox => render_checkbox(
+            &feature_name,
+            current,
+            is_disabled,
+            name_checkbox,
+            on_change,
+        ),
         ControlType::Combobox if enum_values.len() <= 5 => render_button_group(
+            &feature_name,
             &enum_values,
             &enum_names,
             current,
@@ -58,6 +65,7 @@ pub fn ControlRenderer(
             on_change,
         ),
         ControlType::Combobox => render_dropdown(
+            &feature_name,
             &enum_values,
             &enum_names,
             current,
@@ -88,6 +96,8 @@ fn render_slider(
     let datalist_id = format!("ticks-{}", feature_name);
     let formatted = formatted_value.to_string();
 
+    let aria_label = format!("Adjust {}", feature_name.replace('_', " "));
+
     rsx! {
         div { class: "slider-container",
             input {
@@ -99,6 +109,10 @@ fn render_slider(
                 disabled: is_disabled,
                 list: if is_discrete { datalist_id.clone() } else { String::new() },
                 class: if is_discrete { "discrete" } else { "" },
+                aria_label: "{aria_label}",
+                aria_valuemin: min_val as i64,
+                aria_valuemax: max_val as i64,
+                aria_valuenow: current as i64,
                 oninput: move |evt| {
                     if let Ok(v) = evt.value().parse::<u16>() {
                         on_change.call((name_for_event.clone(), v));
@@ -119,16 +133,20 @@ fn render_slider(
 
 /// Render a checkbox control
 fn render_checkbox(
+    feature_name: &str,
     current: u16,
     is_disabled: bool,
     name_for_event: String,
     on_change: EventHandler<(String, u16)>,
 ) -> Element {
+    let aria_label = format!("Enable {}", feature_name.replace('_', " "));
+
     rsx! {
         input {
             r#type: "checkbox",
             checked: current != 0,
             disabled: is_disabled,
+            aria_label: "{aria_label}",
             onchange: move |evt| {
                 let v = if evt.checked() { 1 } else { 0 };
                 on_change.call((name_for_event.clone(), v));
@@ -138,7 +156,9 @@ fn render_checkbox(
 }
 
 /// Render a button group for short enum lists (≤5 options)
+#[allow(clippy::too_many_arguments)]
 fn render_button_group(
+    feature_name: &str,
     enum_values: &[u16],
     enum_names: &[String],
     current: u16,
@@ -146,8 +166,13 @@ fn render_button_group(
     name_for_event: String,
     on_change: EventHandler<(String, u16)>,
 ) -> Element {
+    let aria_label = format!("Select {}", feature_name.replace('_', " "));
+
     rsx! {
-        div { class: "btn-group",
+        div {
+            class: "btn-group",
+            role: "group",
+            aria_label: "{aria_label}",
             for (idx, opt_name) in enum_names.iter().enumerate() {
                 {
                     let name_clone = name_for_event.clone();
@@ -158,6 +183,7 @@ fn render_button_group(
                         button {
                             class: class,
                             disabled: is_disabled,
+                            aria_pressed: is_selected,
                             onclick: move |_| {
                                 on_change.call((name_clone.clone(), val));
                             },
@@ -171,7 +197,9 @@ fn render_button_group(
 }
 
 /// Render a dropdown for longer enum lists (>5 options)
+#[allow(clippy::too_many_arguments)]
 fn render_dropdown(
+    feature_name: &str,
     enum_values: &[u16],
     enum_names: &[String],
     current: u16,
@@ -181,10 +209,12 @@ fn render_dropdown(
 ) -> Element {
     // Clone enum_values for use in the event handler
     let values_for_handler = enum_values.to_vec();
+    let aria_label = format!("Select {}", feature_name.replace('_', " "));
 
     rsx! {
         select {
             disabled: is_disabled,
+            aria_label: "{aria_label}",
             onchange: move |evt| {
                 // Parse as index and look up actual enum value
                 // This handles non-sequential enum values correctly
