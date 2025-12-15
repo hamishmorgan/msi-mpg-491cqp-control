@@ -343,6 +343,11 @@ body {
     cursor: crosshair;
 }
 
+.hue-wheel:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: 4px;
+}
+
 .hue-indicator {
     position: absolute;
     width: 14px;
@@ -453,6 +458,11 @@ body {
     stroke: var(--accent-500);
 }
 
+.sidebar button:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: -2px;
+}
+
 /* Content */
 .content {
     flex: 1;
@@ -485,9 +495,9 @@ body {
     color: var(--primary-900);
 }
 
-.search input[type="text"]:focus {
-    outline: none;
-    border-color: var(--accent-500);
+.search input[type="text"]:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: -2px;
 }
 
 .search button {
@@ -502,6 +512,11 @@ body {
 .search button:hover {
     background: var(--primary-200);
     color: var(--primary-900);
+}
+
+.search button:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: -2px;
 }
 
 /* Feature list */
@@ -751,6 +766,12 @@ body {
     cursor: pointer;
 }
 
+.feature-control input[type="range"]:focus-visible,
+.sub-feature-control input[type="range"]:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: 2px;
+}
+
 /* Discrete slider tick marks (via datalist) */
 .feature-control input[type="range"].discrete,
 .sub-feature-control input[type="range"].discrete {
@@ -819,6 +840,12 @@ body {
     border-color: var(--accent-500);
 }
 
+.feature-control input[type="checkbox"]:focus-visible,
+.sub-feature-control input[type="checkbox"]:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: 2px;
+}
+
 /* Shared select styles */
 .feature-control select,
 .sub-feature-control select {
@@ -849,10 +876,10 @@ body {
     background-size: 14px;
 }
 
-.feature-control select:focus,
-.sub-feature-control select:focus {
-    outline: none;
-    border-color: var(--accent-500);
+.feature-control select:focus-visible,
+.sub-feature-control select:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: -2px;
 }
 
 .feature-control select option,
@@ -933,16 +960,17 @@ body {
     margin-top: 2px;
 }
 
-/* Icon button group - groups icon buttons together, hidden until row hover */
+/* Icon button group - groups icon buttons together, faint until row hover */
 .icon-btn-group {
     display: inline-flex;
     align-items: center;
-    opacity: 0;
+    opacity: 0.3;
     transition: opacity var(--transition-fast);
 }
 
 .feature-row:hover .icon-btn-group,
-.sub-feature-row:hover .icon-btn-group {
+.sub-feature-row:hover .icon-btn-group,
+.icon-btn-group:focus-within {
     opacity: 1;
 }
 
@@ -971,6 +999,11 @@ body {
 
 .icon-btn:hover:not(:disabled) {
     background: var(--accent-50);
+}
+
+.icon-btn:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: 0;
 }
 
 .icon-btn:disabled {
@@ -1091,4 +1124,10 @@ body {
 .btn-group-item:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+.btn-group-item:focus-visible {
+    outline: 2px solid var(--accent-500);
+    outline-offset: -2px;
+    z-index: 3;
 }

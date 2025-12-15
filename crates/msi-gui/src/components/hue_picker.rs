@@ -8,6 +8,7 @@ use dioxus::prelude::*;
 pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
     let mut show_popover = use_signal(|| false);
     let mut is_dragging = use_signal(|| false);
+    let mut toggle_button: Signal<Option<std::rc::Rc<MountedData>>> = use_signal(|| None);
 
     let wheel_radius = 60.0; // Half of wheel size
     let ring_radius = 48.0; // Where the indicators sit on the ring
@@ -43,6 +44,9 @@ pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
             button {
                 class: "icon-btn hue-picker-toggle",
                 title: "Change theme color",
+                onmounted: move |evt| {
+                    toggle_button.set(Some(evt.data()));
+                },
                 onclick: move |_| {
                     show_popover.set(!show_popover());
                 },
@@ -60,6 +64,15 @@ pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
                 div { class: "hue-picker-popover",
                     div {
                         class: "hue-wheel",
+                        tabindex: 0,
+                        role: "slider",
+                        aria_label: "Primary hue",
+                        aria_valuemin: 0,
+                        aria_valuemax: 359,
+                        aria_valuenow: hue as i64,
+                        onmounted: move |evt| {
+                            _ = evt.set_focus(true);
+                        },
                         onmousedown: move |evt| {
                             is_dragging.set(true);
                             handle_wheel_interaction(&evt);
@@ -74,6 +87,27 @@ pub fn HuePicker(hue: u16, on_change: EventHandler<u16>) -> Element {
                         },
                         onmouseleave: move |_| {
                             is_dragging.set(false);
+                        },
+                        onkeydown: move |evt| {
+                            match evt.key() {
+                                Key::Escape | Key::Enter => {
+                                    show_popover.set(false);
+                                    if let Some(ref btn) = *toggle_button.read() {
+                                        _ = btn.set_focus(true);
+                                    }
+                                }
+                                Key::ArrowRight | Key::ArrowUp => {
+                                    let new_hue = (hue + 5) % 360;
+                                    on_change.call(new_hue);
+                                }
+                                Key::ArrowLeft | Key::ArrowDown => {
+                                    let new_hue = (hue + 355) % 360; // -5 mod 360
+                                    on_change.call(new_hue);
+                                }
+                                Key::Home => on_change.call(0),
+                                Key::End => on_change.call(359),
+                                _ => {}
+                            }
                         },
                         // Primary indicator (user-controlled)
                         div {
