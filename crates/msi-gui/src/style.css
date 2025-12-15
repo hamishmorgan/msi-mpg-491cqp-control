@@ -232,6 +232,7 @@ body {
     font-size: 20px;
     font-weight: 600;
     margin-bottom: 4px;
+    color: var(--primary-900);
 }
 
 .header-left h1.app-title {
