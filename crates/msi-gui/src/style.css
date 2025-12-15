@@ -230,14 +230,14 @@ body {
 .header-left h1 {
     font-size: 1.25rem;
     font-weight: 600;
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
     color: var(--primary-900);
 }
 
 .header-left h1.app-title {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 0.625rem;
 }
 
 .header-left h1.app-title svg {
@@ -389,13 +389,13 @@ body {
 .sidebar h3 {
     font-size: 0.875rem;
     font-weight: 600;
-    margin-bottom: 12px;
+    margin-bottom: 0.75rem;
     color: var(--primary-900);
 }
 
 .sidebar button {
     width: 100%;
-    padding: 8px 12px;
+    padding: 0.5rem 0.75rem;
     text-align: left;
     background: transparent;
     border: none;
@@ -405,7 +405,7 @@ body {
     color: var(--primary-900);
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 0.5rem;
 }
 
 .sidebar button svg {
@@ -456,7 +456,7 @@ body {
 
 .search input[type="text"] {
     flex: 1;
-    padding: 8px 12px;
+    padding: 0.5rem 0.75rem;
     border: 1px solid var(--primary-300);
     border-radius: 4px;
     font-size: 0.875rem;
@@ -470,7 +470,7 @@ body {
 }
 
 .search button {
-    padding: 8px 12px;
+    padding: 0.5rem 0.75rem;
     background: var(--primary-150);
     border: 1px solid var(--primary-300);
     border-radius: 4px;
@@ -497,7 +497,7 @@ body {
 .category-heading {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 0.5rem;
     padding: 12px 4px 6px 4px;
     margin-top: 8px;
     font-size: 0.875rem;
@@ -531,13 +531,13 @@ body {
     font-size: 1rem;
     font-weight: 600;
     color: var(--primary-800);
-    margin-bottom: 4px;
+    margin-bottom: 0.25rem;
 }
 
 .group-description {
     font-size: 0.8125rem;
     color: var(--primary-600);
-    margin-bottom: 8px;
+    margin-bottom: 0.5rem;
 }
 
 .sub-features {
@@ -576,7 +576,7 @@ body {
     color: var(--primary-900);
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 0.3125rem;
 }
 
 .sub-feature-name svg {
@@ -659,7 +659,7 @@ body {
     color: var(--primary-900);
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 0.375rem;
 }
 
 .feature-name svg {
@@ -991,7 +991,7 @@ body {
     background: var(--accent-100);
     border: 1px solid var(--accent-200);
     border-right-width: 0;
-    padding: 5px 12px;
+    padding: 0.3125rem 0.75rem;
     cursor: pointer;
     transition: all 0.15s;
     font-size: 0.8125rem;
@@ -1000,7 +1000,7 @@ body {
 
 /* Icon-only variant (for crosshair styles, etc.) */
 .btn-group-item.btn-icon {
-    padding: 6px 8px;
+    padding: 0.375rem 0.5rem;
     line-height: 0;
     display: flex;
     align-items: center;
