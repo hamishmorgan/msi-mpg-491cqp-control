@@ -295,11 +295,21 @@ body {
     background: var(--accent-50);
 }
 
+.hue-picker-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 99;
+}
+
 .hue-picker-popover {
     position: absolute;
     top: 100%;
     right: 0;
     margin-top: 8px;
+    z-index: 100;
     padding: 16px;
     background: var(--primary-50);
     border: 1px solid var(--primary-200);
