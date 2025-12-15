@@ -999,7 +999,12 @@ body {
 }
 
 .lock-indicator svg {
-    stroke: var(--warning-500);
+    stroke: var(--primary-500);
+}
+
+/* Icons on locked panels use primary color (not interactive) */
+.feature-row.locked .icon-btn svg {
+    stroke: var(--primary-500);
 }
 
 .lock-reason {
