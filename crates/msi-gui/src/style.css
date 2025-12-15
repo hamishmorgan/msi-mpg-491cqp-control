@@ -250,49 +250,29 @@ body {
     color: var(--primary-700);
 }
 
-/* Header reload button - larger version */
-.header-right .icon-btn.header-reload {
-    padding: 8px;
-    border-radius: 6px;
-}
-
-.header-right .icon-btn.header-reload svg {
-    stroke: var(--accent-500);
-}
-
-.header-right .icon-btn.header-reload:hover:not(:disabled) {
-    background: var(--accent-50);
-}
-
-.header-right .icon-btn.header-reload:hover:not(:disabled) svg {
-    stroke: var(--accent-600);
-}
-
-/* Hue picker */
+/* Header buttons - shared styles */
 .header-right {
     display: flex;
     align-items: center;
     gap: 8px;
 }
 
-.hue-picker-container {
-    position: relative;
-}
-
-.hue-picker-toggle,
-.theme-toggle {
+.header-right .icon-btn {
     padding: 8px;
     border-radius: 6px;
 }
 
-.hue-picker-toggle svg,
-.theme-toggle svg {
+.header-right .icon-btn svg {
     stroke: var(--accent-500);
 }
 
-.hue-picker-toggle:hover,
-.theme-toggle:hover {
+.header-right .icon-btn:hover:not(:disabled) {
     background: var(--accent-50);
+}
+
+/* Hue picker */
+.hue-picker-container {
+    position: relative;
 }
 
 .hue-picker-backdrop {
@@ -319,7 +299,6 @@ body {
     flex-direction: column;
     align-items: center;
     gap: 8px;
-    z-index: 100;
 }
 
 .hue-wheel {
@@ -602,10 +581,6 @@ body {
     height: 13px;
 }
 
-.sub-feature-row:hover .sub-feature-name svg {
-    stroke: var(--accent-500);
-}
-
 .sub-feature-name.dependent {
     color: var(--primary-700);
     font-style: italic;
@@ -630,34 +605,6 @@ body {
 
 .sub-feature-control input[type="range"] {
     width: 100%;
-}
-
-/* Discrete sub-feature slider tick marks */
-.sub-feature-control input[type="range"].discrete {
-    margin-bottom: 8px;
-}
-
-.sub-feature-control datalist {
-    display: flex;
-    justify-content: space-between;
-    margin-top: -6px;
-    padding: 0 7px;
-}
-
-.sub-feature-control datalist option {
-    display: flex;
-    justify-content: center;
-    width: 2px;
-    font-size: 0;
-    padding: 0;
-}
-
-.sub-feature-control datalist option::before {
-    content: "";
-    display: block;
-    width: 1px;
-    height: 4px;
-    background: var(--primary-400);
 }
 
 .sub-feature-control select {
@@ -689,31 +636,6 @@ body {
 .sub-feature-control select:active {
     background-color: var(--accent-500);
     color: var(--primary-50);
-}
-
-.sub-feature-control input[type="checkbox"] {
-    width: 18px;
-    height: 18px;
-    cursor: pointer;
-    accent-color: var(--accent-500);
-    appearance: none;
-    -webkit-appearance: none;
-    background: var(--primary-50);
-    border: 2px solid var(--primary-400);
-    border-radius: 4px;
-}
-
-.sub-feature-control input[type="checkbox"]:checked {
-    background: var(--accent-500);
-    border-color: var(--accent-500);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
-    background-size: 12px;
-    background-position: center;
-    background-repeat: no-repeat;
-}
-
-.sub-feature-control input[type="checkbox"]:hover:not(:disabled) {
-    border-color: var(--accent-500);
 }
 
 .sub-feature-control select:disabled,
@@ -774,52 +696,30 @@ body {
 }
 
 /* RGB Gain feature color accents */
-.feature-row.accent-red .feature-name svg {
-    stroke: var(--gain-red);
-}
-
-.feature-row.accent-red input[type="range"] {
-    accent-color: var(--gain-red);
-}
-
-.feature-row.accent-green .feature-name svg {
-    stroke: var(--gain-green);
-}
-
-.feature-row.accent-green input[type="range"] {
-    accent-color: var(--gain-green);
-}
-
-.feature-row.accent-blue .feature-name svg {
-    stroke: var(--gain-blue);
-}
-
-.feature-row.accent-blue input[type="range"] {
-    accent-color: var(--gain-blue);
-}
-
-/* Sub-feature RGB color accents */
+.feature-row.accent-red .feature-name svg,
 .sub-feature-row.accent-red .sub-feature-name svg {
     stroke: var(--gain-red);
 }
 
-.sub-feature-row.accent-red input[type="range"] {
+.accent-red input[type="range"] {
     accent-color: var(--gain-red);
 }
 
+.feature-row.accent-green .feature-name svg,
 .sub-feature-row.accent-green .sub-feature-name svg {
     stroke: var(--gain-green);
 }
 
-.sub-feature-row.accent-green input[type="range"] {
+.accent-green input[type="range"] {
     accent-color: var(--gain-green);
 }
 
+.feature-row.accent-blue .feature-name svg,
 .sub-feature-row.accent-blue .sub-feature-name svg {
     stroke: var(--gain-blue);
 }
 
-.sub-feature-row.accent-blue input[type="range"] {
+.accent-blue input[type="range"] {
     accent-color: var(--gain-blue);
 }
 
@@ -860,20 +760,21 @@ body {
 }
 
 /* Discrete slider tick marks (via datalist) */
-.feature-control input[type="range"].discrete {
-    /* Make room for tick marks below */
+.feature-control input[type="range"].discrete,
+.sub-feature-control input[type="range"].discrete {
     margin-bottom: 8px;
 }
 
-/* Datalist tick styling - browser support varies */
-.feature-control datalist {
+.feature-control datalist,
+.sub-feature-control datalist {
     display: flex;
     justify-content: space-between;
     margin-top: -6px;
-    padding: 0 7px; /* Align with slider thumb center */
+    padding: 0 7px;
 }
 
-.feature-control datalist option {
+.feature-control datalist option,
+.sub-feature-control datalist option {
     display: flex;
     justify-content: center;
     width: 2px;
@@ -881,8 +782,8 @@ body {
     padding: 0;
 }
 
-/* Add tick marks via pseudo-element since datalist rendering is inconsistent */
-.feature-control datalist option::before {
+.feature-control datalist option::before,
+.sub-feature-control datalist option::before {
     content: "";
     display: block;
     width: 1px;
@@ -897,7 +798,9 @@ body {
     color: var(--primary-700);
 }
 
-.feature-control input[type="checkbox"] {
+/* Shared checkbox styles */
+.feature-control input[type="checkbox"],
+.sub-feature-control input[type="checkbox"] {
     width: 18px;
     height: 18px;
     cursor: pointer;
@@ -909,7 +812,8 @@ body {
     border-radius: 4px;
 }
 
-.feature-control input[type="checkbox"]:checked {
+.feature-control input[type="checkbox"]:checked,
+.sub-feature-control input[type="checkbox"]:checked {
     background: var(--accent-500);
     border-color: var(--accent-500);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'%3E%3C/polyline%3E%3C/svg%3E");
@@ -918,7 +822,8 @@ body {
     background-repeat: no-repeat;
 }
 
-.feature-control input[type="checkbox"]:hover:not(:disabled) {
+.feature-control input[type="checkbox"]:hover:not(:disabled),
+.sub-feature-control input[type="checkbox"]:hover:not(:disabled) {
     border-color: var(--accent-500);
 }
 
@@ -1057,10 +962,6 @@ body {
 
 .icon-btn:hover:not(:disabled) {
     background: var(--accent-50);
-}
-
-.icon-btn:hover:not(:disabled) svg {
-    stroke: var(--accent-500);
 }
 
 .icon-btn:disabled {
