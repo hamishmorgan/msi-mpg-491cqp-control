@@ -1,7 +1,7 @@
 //! Feature row component for displaying and editing a single feature
 
 use crate::controls::ControlType;
-use crate::icons::{RefreshCw, RotateCcw};
+use crate::icons::{Lock, RefreshCw, RotateCcw};
 use dioxus::prelude::*;
 
 use super::feature_icons::feature_icon;
@@ -81,7 +81,7 @@ pub fn FeatureRow(
                 span { class: "feature-desc", {feature_desc} }
                 // Show lock reason if locked
                 if let Some(reason) = &lock_reason {
-                    span { class: "lock-reason", title: "{reason}", "🔒 {reason}" }
+                    span { class: "lock-reason", title: "{reason}", "{reason}" }
                 }
             }
 
@@ -192,6 +192,15 @@ pub fn FeatureRow(
                 }
 
                 div { class: "icon-btn-group",
+                    // Lock indicator - shown when feature is locked
+                    if let Some(reason) = &lock_reason {
+                        span {
+                            class: "icon-btn lock-indicator",
+                            title: "{reason}",
+                            Lock { stroke_width: 2 }
+                        }
+                    }
+
                     // Reset to default button - only shown when default is known
                     if default_value.is_some() {
                         {

@@ -467,6 +467,26 @@ pub fn Lightbulb(props: IconProps) -> Element {
 }
 
 #[component]
+pub fn Lock(props: IconProps) -> Element {
+    rsx! {
+        svg {
+            xmlns: "http://www.w3.org/2000/svg",
+            class: props.class,
+            width: props.size,
+            height: props.size,
+            view_box: "0 0 24 24",
+            fill: "{props.fill}",
+            stroke: "{props.color}",
+            stroke_width: props.stroke_width,
+            stroke_linecap: "round",
+            stroke_linejoin: "round",
+            rect { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2" }
+            path { d: "M7 11V7a5 5 0 0 1 10 0v4" }
+        }
+    }
+}
+
+#[component]
 pub fn Maximize(props: IconProps) -> Element {
     rsx! {
         svg {
