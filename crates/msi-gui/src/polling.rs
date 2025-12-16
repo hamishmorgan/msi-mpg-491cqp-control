@@ -47,13 +47,6 @@ use std::time::{Duration, Instant};
 /// Debounce delay before sending pending feature changes
 const DEBOUNCE_DELAY: Duration = Duration::from_millis(300);
 
-/// Number of refresh commands to send in parallel (pipeline depth)
-///
-/// Higher values reduce total refresh time but may overwhelm USB.
-/// The I/O thread processes these sequentially, but we avoid the
-/// round-trip delay back to the GUI between each read.
-const PIPELINE_DEPTH: usize = 8;
-
 /// Debouncer for feature value changes
 ///
 /// Accumulates rapid value changes and sends only the final value
@@ -352,40 +345,27 @@ pub fn apply_response(state: &mut AppState, response: IoResponse) -> bool {
     }
 }
 
-/// Process the refresh queue, sending up to PIPELINE_DEPTH commands
+/// Process the refresh queue, sending the next command if available
 ///
-/// Returns the number of commands sent.
-pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<IoCommand>) -> usize {
+/// Returns true if a command was sent.
+pub fn process_refresh_queue(state: &mut AppState, cmd_tx: &Sender<IoCommand>) -> bool {
     use crate::state::RefreshRequest;
 
-    let mut sent = 0;
-
-    // Send up to PIPELINE_DEPTH commands to keep the I/O thread busy
-    while sent < PIPELINE_DEPTH {
-        let Some(request) = state.next_refresh() else {
-            break;
-        };
-
+    if let Some(request) = state.next_refresh() {
         let result = match request {
             RefreshRequest::Feature { code, name } => {
                 cmd_tx.send(IoCommand::RefreshFeature { code, name })
             }
             RefreshRequest::Group { group_id } => cmd_tx.send(IoCommand::RefreshGroup { group_id }),
         };
-
         if let Err(e) = result {
             tracing::error!("Failed to send refresh command: {}", e);
-            break;
+            return false;
         }
-
-        sent += 1;
+        true
+    } else {
+        false
     }
-
-    if sent > 1 {
-        tracing::debug!("Pipelined {} refresh commands", sent);
-    }
-
-    sent
 }
 
 /// Dismiss errors if they've been visible longer than the timeout
