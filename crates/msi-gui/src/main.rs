@@ -11,7 +11,7 @@ mod state;
 use components::{Header, SearchBar, Sidebar, render_feature_list};
 use dioxus::prelude::*;
 use msi_core::catalog::Catalog;
-use polling::{Debouncer, ResponseBatcher, process_refresh_queue, try_dismiss_errors};
+use polling::{Debouncer, apply_response, process_refresh_queue, try_dismiss_errors};
 use state::{AppState, IoCommand, IoResponse};
 use std::sync::mpsc::{self, Sender};
 use std::time::{Duration, Instant};
@@ -193,9 +193,8 @@ fn queue_all_features(state: &mut AppState, cmd_tx: &Sender<IoCommand>) {
 ///
 /// This runs as a coroutine that:
 /// 1. Awaits responses from the I/O thread (no busy polling)
-/// 2. Batches multiple responses arriving together to reduce re-renders
-/// 3. Processes the refresh queue when items complete
-/// 4. Periodically checks for error dismissal and debounce flushing
+/// 2. Processes the refresh queue when items complete
+/// 3. Periodically checks for error dismissal and debounce flushing
 fn spawn_response_handler(
     mut resp_rx: tokio_mpsc::UnboundedReceiver<IoResponse>,
     mut state: Signal<AppState>,
@@ -213,34 +212,16 @@ fn spawn_response_handler(
             tokio::select! {
                 response = resp_rx.recv() => {
                     match response {
-                        Some(first_resp) => {
-                            // Batch this response with any others immediately available
-                            let mut batcher = ResponseBatcher::new();
-                            batcher.add(first_resp);
+                        Some(resp) => {
+                            let is_connected = matches!(resp, IoResponse::Connected { .. });
+                            let mut app_state = state.write();
+                            let should_process_queue = apply_response(&mut app_state, resp);
 
-                            // Drain all immediately available responses
-                            while let Ok(resp) = resp_rx.try_recv() {
-                                batcher.add(resp);
-                            }
-
-                            // Apply all batched responses in a single state update
-                            let has_connected = batcher.has_connected();
-                            let should_process_queue = batcher.should_process_queue();
-                            let count = {
-                                let mut app_state = state.write();
-                                let count = batcher.apply(&mut app_state);
-
-                                // When newly connected, queue all features for refresh
-                                if has_connected {
-                                    queue_all_features(&mut app_state, &cmd_tx);
-                                } else if should_process_queue {
-                                    process_refresh_queue(&mut app_state, &cmd_tx);
-                                }
-                                count
-                            };
-
-                            if count > 1 {
-                                tracing::debug!("Batched {} responses into single state update", count);
+                            // When newly connected, queue all features for refresh
+                            if is_connected {
+                                queue_all_features(&mut app_state, &cmd_tx);
+                            } else if should_process_queue {
+                                process_refresh_queue(&mut app_state, &cmd_tx);
                             }
                         }
                         None => {

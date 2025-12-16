@@ -18,28 +18,9 @@
 //! ```
 //!
 //! This prevents USB spam and provides a smoother user experience.
-//!
-//! # Response Batching
-//!
-//! When loading features, many responses arrive in quick succession. To avoid
-//! triggering a re-render for each response, we batch them together:
-//!
-//! ```text
-//! Responses arrive:  [R1] [R2] [R3] [R4] [R5]  (within same frame)
-//!                      |    |    |    |    |
-//!                      v    v    v    v    v
-//! Batcher collects:  R1   R2   R3   R4   R5
-//!                                          |
-//!                                          | channel drained
-//!                                          v
-//! Single state.write():                   [all 5 applied at once]
-//! ```
-//!
-//! This reduces re-renders from N to 1 for N responses arriving together.
 
 use crate::state::{AppState, IoCommand, IoResponse};
 use dioxus::prelude::*;
-use msi_core::features::values::AnyValue;
 use std::collections::HashMap;
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -110,153 +91,6 @@ impl Debouncer {
     }
 }
 
-/// Batches multiple responses to apply them in a single state update
-///
-/// This reduces the number of re-renders when many responses arrive quickly.
-#[derive(Default)]
-pub struct ResponseBatcher {
-    /// Accumulated feature values to insert
-    feature_values: HashMap<String, Option<AnyValue>>,
-    /// Features to mark as no longer loading
-    completed_loading: Vec<String>,
-    /// Features to clear errors for
-    cleared_errors: Vec<String>,
-    /// Feature errors to set
-    feature_errors: HashMap<String, String>,
-    /// Names for group refresh completion
-    group_names: Vec<String>,
-    /// Whether a Connected response was received
-    connected: Option<(String, &'static msi_core::catalog::DeviceDefinition)>,
-    /// Whether a Disconnected response was received
-    disconnected: Option<String>,
-    /// Global error to set
-    error_message: Option<String>,
-    /// Whether to process the refresh queue after applying
-    should_process_queue: bool,
-}
-
-impl ResponseBatcher {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// Add a response to the batch
-    pub fn add(&mut self, response: IoResponse) {
-        match response {
-            IoResponse::Connected { info, definition } => {
-                self.connected = Some((info, definition));
-            }
-            IoResponse::Disconnected { error } => {
-                self.disconnected = Some(error);
-            }
-            IoResponse::AllValues { values } => {
-                self.group_names.extend(values.keys().cloned());
-                self.feature_values.extend(values);
-                self.should_process_queue = true;
-            }
-            IoResponse::FeatureValue { name, value } => {
-                self.completed_loading.push(name.clone());
-                self.feature_values.insert(name, value);
-                self.should_process_queue = true;
-            }
-            IoResponse::FeatureSet { name, value } => {
-                self.completed_loading.push(name.clone());
-                self.cleared_errors.push(name.clone());
-                self.feature_values.insert(name, Some(value));
-            }
-            IoResponse::FeatureError { name, message } => {
-                self.completed_loading.push(name.clone());
-                self.error_message = Some(format!("Failed to set {}: {}", name, message));
-                self.feature_errors.insert(name, message);
-                self.should_process_queue = true;
-            }
-        }
-    }
-
-    /// Check if the batch is empty
-    #[allow(dead_code)]
-    pub fn is_empty(&self) -> bool {
-        self.feature_values.is_empty()
-            && self.completed_loading.is_empty()
-            && self.feature_errors.is_empty()
-            && self.connected.is_none()
-            && self.disconnected.is_none()
-    }
-
-    /// Check if a Connected response was batched
-    pub fn has_connected(&self) -> bool {
-        self.connected.is_some()
-    }
-
-    /// Check if the refresh queue should be processed after applying
-    pub fn should_process_queue(&self) -> bool {
-        self.should_process_queue
-    }
-
-    /// Apply all batched responses to the app state in a single update
-    ///
-    /// Returns the number of responses that were applied.
-    pub fn apply(self, state: &mut AppState) -> usize {
-        let mut count = 0;
-
-        // Handle connection state changes first
-        if let Some((info, definition)) = self.connected {
-            state.monitor_info = Some(info);
-            state.definition = Some(definition);
-            state.error_message = None;
-            count += 1;
-        }
-
-        if let Some(error) = self.disconnected {
-            state.error_message = Some(error);
-            state.error_timestamp = Some(Instant::now());
-            state.reset_refresh();
-            state.is_refreshing = false;
-            count += 1;
-        }
-
-        // Apply feature values in bulk
-        if !self.feature_values.is_empty() {
-            count += self.feature_values.len();
-            state.feature_values.extend(self.feature_values);
-        }
-
-        // Mark loading complete
-        for name in &self.completed_loading {
-            state.loading_features.remove(name);
-        }
-
-        // Clear errors
-        for name in self.cleared_errors {
-            state.feature_errors.remove(&name);
-        }
-
-        // Set feature errors
-        if !self.feature_errors.is_empty() {
-            count += self.feature_errors.len();
-            state.feature_errors.extend(self.feature_errors);
-        }
-
-        // Complete group refresh if we had group names
-        if !self.group_names.is_empty() {
-            state.complete_group_refresh(&self.group_names);
-        } else {
-            // Complete individual refreshes
-            for name in &self.completed_loading {
-                state.complete_refresh(name);
-            }
-        }
-
-        // Set global error
-        if let Some(error) = self.error_message {
-            state.error_message = Some(error);
-            state.error_timestamp = Some(Instant::now());
-        }
-
-        count
-    }
-}
-
 /// Send a feature set command, resolving sub-features to their parent codes
 fn send_feature_command(
     state: &mut Signal<AppState>,
@@ -299,7 +133,6 @@ fn send_feature_command(
 /// Apply a response to the app state (pure logic, no Dioxus types)
 ///
 /// Returns true if a refresh completed and the queue should be processed.
-#[allow(dead_code)] // Used in tests
 pub fn apply_response(state: &mut AppState, response: IoResponse) -> bool {
     match response {
         IoResponse::Connected { info, definition } => {
