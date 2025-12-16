@@ -90,6 +90,7 @@ pub fn SubFeatureRow(
                                 let style_name = crosshair_style_name(style_val);
                                 rsx! {
                                     button {
+                                        key: "{style_val}",
                                         class: if is_selected { "btn-group-item btn-icon selected" } else { "btn-group-item btn-icon" },
                                         disabled: is_disabled,
                                         title: "{style_name}",

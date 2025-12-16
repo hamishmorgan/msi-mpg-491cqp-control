@@ -122,7 +122,7 @@ fn render_slider(
             if is_discrete {
                 datalist { id: "{datalist_id}",
                     for tick in min_val..=max_val {
-                        option { value: "{tick}" }
+                        option { key: "{tick}", value: "{tick}" }
                     }
                 }
             }
@@ -181,6 +181,7 @@ fn render_button_group(
                     let class = if is_selected { "btn-group-item selected" } else { "btn-group-item" };
                     rsx! {
                         button {
+                            key: "{val}",
                             class: class,
                             disabled: is_disabled,
                             aria_pressed: is_selected,
@@ -229,6 +230,7 @@ fn render_dropdown(
                     let val = enum_values[idx];
                     rsx! {
                         option {
+                            key: "{val}",
                             value: "{idx}",
                             selected: val == current,
                             {opt_name.clone()}

@@ -112,8 +112,9 @@ fn render_flat_list(
 
 /// Render a category subheading
 fn render_category_heading(category: Category) -> Element {
+    let key = category.as_str();
     rsx! {
-        h3 { class: "category-heading",
+        h3 { key: "{key}", class: "category-heading",
             {category_icon(category)}
             span { {category.as_str()} }
         }
@@ -134,6 +135,7 @@ fn render_composite_group(
 
     rsx! {
         CompositeFeatureGroup {
+            key: "{group_name}",
             group_name: group_name,
             group_display_name: group_display,
             group_description: group_desc,
@@ -194,6 +196,7 @@ fn render_regular_feature(
 
     rsx! {
         FeatureRow {
+            key: "{fname}",
             feature_name: fname,
             feature_display_name: fdisplay,
             feature_desc: fdesc,
