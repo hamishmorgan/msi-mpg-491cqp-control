@@ -80,6 +80,7 @@ pub fn CompositeFeatureGroup(
                             .collect();
                         rsx! {
                             SubFeatureRow {
+                                key: "{full_name}",
                                 sub_feature_name: full_name.clone(),
                                 sub_feature_display_name: sub_display,
                                 sub_feature_desc: sub_desc,

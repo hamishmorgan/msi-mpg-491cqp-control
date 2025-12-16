@@ -34,8 +34,10 @@ pub fn Sidebar(
             for category in categories {
                 {
                     let is_selected = selected_category == Some(*category);
+                    let key = category.as_str();
                     rsx! {
                         button {
+                            key: "{key}",
                             class: if is_selected { "selected" } else { "" },
                             aria_current: if is_selected { "page" } else { "false" },
                             onclick: move |_| {
