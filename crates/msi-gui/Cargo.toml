@@ -15,6 +15,9 @@ path = "src/main.rs"
 [dependencies]
 msi-core = { path = "../msi-core" }
 dioxus = { version = "0.7", features = ["desktop"] }
+directories = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tracing = { workspace = true }
 # Tokio for async channels and timers (dioxus provides rt, we need sync/time/macros)
 tokio = { version = "1", features = ["sync", "time", "macros"] }
