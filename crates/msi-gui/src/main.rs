@@ -25,7 +25,8 @@ fn main() {
             dioxus::desktop::Config::new().with_window(
                 dioxus::desktop::WindowBuilder::new()
                     .with_title("MSI Monitor Control")
-                    .with_inner_size(dioxus::desktop::LogicalSize::new(1024, 768)),
+                    .with_inner_size(dioxus::desktop::LogicalSize::new(1024, 768))
+                    .with_visible(false), // Start hidden to prevent white flash
             ),
         )
         .launch(App);
@@ -36,6 +37,11 @@ fn App() -> Element {
     let mut state = use_signal(AppState::default);
     let debouncer = use_signal(Debouncer::new);
     let mut theme = use_signal(config::ThemeConfig::load);
+
+    // Show window after first render (started hidden to prevent white flash)
+    use_effect(|| {
+        dioxus::desktop::window().set_visible(true);
+    });
 
     // Create the catalog once for the lifetime of the app
     let catalog = use_hook(Catalog::new);
