@@ -1,5 +1,9 @@
 # MSI MPG 491CQP Monitor Control
 
+[![CI](https://github.com/hamishmorgan/msi-mpg-491cqp-control/actions/workflows/ci.yml/badge.svg)](https://github.com/hamishmorgan/msi-mpg-491cqp-control/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Rust: 1.92+](https://img.shields.io/badge/Rust-1.92+-orange.svg)](https://www.rust-lang.org/)
+
 **Cross-platform monitor control for Linux, macOS, and Windows via USB HID protocol.**
 
 Control all aspects of your MSI MPG 491CQP monitor: display settings, gaming features, KVM switching, RGB lighting, OLED protection, and more—all from the command line or GUI.
