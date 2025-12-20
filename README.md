@@ -4,6 +4,8 @@
 
 Control all aspects of your MSI MPG 491CQP monitor: display settings, gaming features, KVM switching, RGB lighting, OLED protection, and more—all from the command line or GUI.
 
+![Screenshot of the App](docs/screenshot.png)
+
 ## Features
 
 - 🖥️ **GUI Application** - Modern, responsive interface for all monitor controls
