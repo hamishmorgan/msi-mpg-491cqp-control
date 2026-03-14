@@ -15,5 +15,5 @@ path = "src/main.rs"
 [dependencies]
 msi-core = { path = "../msi-core" }
 clap = { version = "4.5", features = ["derive"] }
-colored = "3.0"
+colored = "3.1"
 tracing = { workspace = true }
